@@ -1,0 +1,77 @@
+# Architecture — AI Commander v1
+
+Normative behavior lives in SPEC. These are logical modules, not mandated repository paths. Map them to existing files after M0.
+
+## Runtime boundary
+```text
+Browser / game simulation
+  Game World (ground truth) → NPC local Perception → Report bus
+           ↑                      ↓                     ↓
+   existing controls         Local Behavior FSM   Commander Memory
+           ↑                      ↑                     ↓
+    Movement & combat    Task Controller ← Orders ← Decision pipeline
+                                ↑            ↑            ↓
+                            RoomGraph     Validator   Context Builder
+                                                          ↓
+                                                  Async scheduler/client
+                                                          │ HTTP
+Stateless Commander server                                ↓
+  Request validation → fixed prompt → Provider adapter → structured response
+                                       ├ Mock (offline)
+                                       └ real provider (authorized only)
+Browser: whole-session sanitized diagnostics → settlement panel / export
+```
+
+The server never drives simulation ticks, does not receive engine state wholesale and need not retain conversation history or a game database. Browser owns accepted order state, memory and all floor lifecycle identifiers. Endpoint returns structured decision or error; provider cannot issue raw game actions.
+
+## Responsibilities
+| Logical module | Inputs | Outputs/ownership | Must not |
+|---|---|---|---|
+| Game world | simulation/input | canonical game state and time, collisions, game sound emissions | package player hidden state into Commander requests |
+| RoomGraph | actual floor layout/doors | neighbor/path/distance/radius; initialized or updated for changing topology | treat grid adjacency as guaranteed connectivity |
+| Navigation | task/local destination, geometry | room route + in-room movement, arrived/failed | teleport or read player truth outside observation |
+| TaskController | validated order, completion/interruption | one task + local progress, transitions | queue multiple assignments or reset identical active task |
+| Behavior FSM | current task and local sensor events | reactive behavior arbitration | wait on LLM for COMBAT or read others' vision |
+| Perception | engine geometry, player visibility/sound | legitimate visual obs and noisy sound clue | expose exact hidden truth |
+| ReportBus | typed events | dedup/route to memory, diagnostics | directly call provider |
+| CommanderMemory | map, agent state, reports | current state, floor history, stale markers | use session log to restore cross-floor tactical memory |
+| PriorityEvaluator | report and current state/last decision | urgency, reason | drop current state updates |
+| DecisionScheduler | triggers, clock, transport | one logical request, pending event set, retry/timeout | block game loop, retry infinitely at zero delay |
+| ContextBuilder | whitelisted memory snapshot | bounded immutable context | pass object references or unknowable information |
+| OrderValidator & Dispatcher | response, request metadata, live state | partial acceptance, rejected reasons, effective changes | bypass identity or live validity checks |
+| Transport/provider | context + rules | decision or typed error | store API keys in browser |
+| SessionLog | authorized events, request/dispatch outcomes | cross-floor diagnostics and export | feed log into Commander after floor reset |
+
+## Clocks and lifetime
+Audit current simulation tick and pause/lifecycle behavior. All in-game report/observation ages use a consistent simulation clock (ms recommended); timestamps must distinguish floor age or game age. HTTP timeout/backoff use monotonic wall-clock elapsed time; scheduler should not spawn decisions when the game is paused/ended. Request metadata binds sessionId + floorEpoch + decisionId + snapshotVersion, which remain local even if server simply echoes requestId. floorId alone is insufficient when restarting a run or revisiting an identifier.
+- New session: fresh IDs, logs, state; safe fallback.
+- New floor: increment floor epoch, cancel/invalidate old inflight, drop old pending and tactical state, initialize current agents/topology; keep session diagnostics.
+- Game over/victory: invalidate outstanding requests; stop scheduling; allow log export. No side effects from late responses.
+- Old promises may physically finish after cancellation; discard with token/epoch checks before effects. A timed-out request also cannot apply its late result. An abort signal is desirable, but not relied on for correctness.
+
+## Task vs behavior
+Two layers:
+```text
+Assigned task: ASSIGNED → EXECUTING ↔ INTERRUPTED
+                        ↘ COMPLETED / FAILED / CANCELLED
+Local behavior selected by priority every relevant transition:
+COMBAT > PURSUE > LOCAL_SEARCH > SOUND_INVESTIGATION > task > fallback
+```
+- Each task has its own identity and progress. Terminal tasks are not executed. Replacement causes cancellation and initializes new task state once. Interruptions preserve active task progress.
+- Active combat takes priority over any ordinary new task. A new non-identical task clears lower-priority autonomous behaviors when not in combat; ensure old callbacks cannot overwrite a current assignment. A same task is idempotent.
+- Pursuit and sound investigation use only legitimate sensed points; on failure/timeout transition without loops. On local recovery, choose latest task, not an old captured object.
+- Use existing movement/combat code as an adapter or refactor minimally. If engine unloads non-player rooms, audit how to simulate NPCs there before selecting full-floor tick/abstract state; preserve existing room loading semantics where possible.
+
+## Scheduler lifecycle sketch
+1. Report updates floor memory; mark relevant changes pending with priority/reason. Agent state feeds current state independently.
+2. When no request is active and cooldown/backoff permits, high event opens decision opportunity; medium batch expires; periodic tick considers meaningful outstanding changes. Coalesce floods (positions/damage/sound) without losing current snapshot or important event history.
+3. Build immutable context; capture metadata + pending revision and relevant event IDs through that snapshot. Start request, record last start; arrivals afterwards remain pending. Game keeps ticking.
+4. When response arrives, verify active token/epoch and not timed out. Parse envelope, validate each order against live state, dispatch only legitimate normalized commands, record errors and accepted tactical intent consistently. Clear inflight. For error, retain needed triggers for retry and keep current tasks.
+5. Reevaluate only genuinely new/unhandled work; avoid immediate endless re-call due solely to old events. On failure apply capped backoff. Reset after success; auth/config pause until reconfigured.
+6. Timer and async callbacks must be independently unit-testable (inject clocks and provider). Full-replacement batches, multi-LLM concurrency, hidden player tracking, per-tick API calls and automatic strategy injection are excluded.
+
+## Provider boundary and local dev
+Proposed endpoint: POST /api/commander/decide with versioned request/response; retain existing framework/style where possible. Browser local config sets base URL, mock/off switch and request timeout; backend uses env vars for model selection/key, limited request bodies, schema validation, and redacted errors. Mock must be reachable without key or network provider. Use same contract for all providers. A hosted backend might need CORS restricted to the game's known origin, request authentication or abuse protection, quotas and monitoring; CORS alone is not authorization. No deployment or live paid request is permitted by this package. Actual framework/host/API model remains M0/user choice.
+
+## Observability
+Log enough to correlate session/floor/decision/request/task/event IDs and reason codes. Use sanitized structured records only, not entire engine objects, model internals, secrets, or private prompts beyond the intended game rules/context. Session logs are never read by memory except explicitly constructing allowed state from actual reports. Export at game over using stable schema. Consider developer-only debug view later; not v1 requirement.

@@ -1,0 +1,128 @@
+# Test Plan — offline-first
+No existing tests or tools have been audited yet. Test IDs are acceptance contracts, not claims tests already exist. M0 selects actual harness: reuse repository tests/runner; add lightweight unit tests or documented reproducible browser/manual tests if required. Prefer deterministic tests with fixtures, seeded RNG, injected clock and controllable promises; scripts must not call a paid provider. Record each run and command in PROGRESS.
+
+## Baseline (M0 and M12)
+| ID | Scenario | Expected |
+|---|---|---|
+| REG-01 | Existing start/restart, input, movement, room transitions, map, encounter/combat, death/escape and settlement | Existing behavior preserved except intentional AI additions |
+| REG-02 | Commander disabled and backend absent | Game stays playable, NPC fallback and local reaction continue |
+| REG-03 | Existing game build/test/lint (if defined) | No introduced regression; pre-existing issues separately documented |
+
+## Navigation (M1)
+Use a small synthetic graph with non-grid connection topology and disconnected node, plus fixture from actual generated floor.
+| ID | Scenario | Expected |
+|---|---|---|
+| NAV-01 | A connected to B, B to C/D, D to E; radius 0/1/2 around B | {B}, {A,B,C,D}, {A,B,C,D,E}; no disconnected nodes |
+| NAV-02 | Nearby room separated by missing doorway | Not treated as direct edge; shortest legal path or unreachable |
+| NAV-03 | Same start and target, missing room, disconnected route | Same room valid, unknown/unreachable clear failure; no infinite loops |
+| NAV-04 | Valid cross-room target in actual game and blocked destination | Follow traversable door(s) and geometry, no teleport/wall crossing; blocked target failure |
+| NAV-05 | Active route invalidated by topology/lifecycle change | Revalidate, reroute or report failure; no old-floor movement |
+
+## Tasks and autonomy (M2/M3)
+| ID | Scenario | Expected |
+|---|---|---|
+| TASK-01 | MOVE room/point reached | Complete once then fallback |
+| TASK-02 | GUARD and IDLE | Persistent until replacement; normal local sensing; GUARD moves then maintains position, IDLE does not relocate without reactive behavior |
+| TASK-03 | SEARCH valid room | Four inset corners+center visited via legal navigation; report once when all complete |
+| TASK-04 | Search point obstructed or unreachable | Adjust to nearby legal/reachable point where possible; otherwise report incomplete/failure; never falsely claim full search |
+| TASK-05 | SEARCH interrupted after 3 of 5 legitimate visits | Remaining points only on resume; no progress reset |
+| TASK-06 | PATROL radius 0 and larger radius | After entering range, patrol stays in reachable graph radius; persistent |
+| TASK-07 | INVESTIGATE known clue | Use only estimated point, bounded completion/failure then fallback |
+| TASK-08 | New non-identical valid command | Cancel old task, assign one new task, no stale completion/callback overwriting new |
+| TASK-09 | No active task before assignment/after completion/failure | Current-room fallback patrol, sensors remain active |
+| AUT-01 | Vision acquired while executing any lower priority behavior | SPOTTED once, COMBAT immediately, task saved |
+| AUT-02 | Sight lost in combat | LOST once with true last observation, pursue that location only |
+| AUT-03 | Actual last observation is in another reachable room | May follow legitimate point across rooms; no unobserved player tracking |
+| AUT-04 | Reach LKP and no reacquisition | Bounded local search then completion report and effective task/fallback |
+| AUT-05 | Impossible LKP or timeout | Terminate bounded attempt cleanly; no indefinite stuck state |
+| AUT-06 | Reacquire in pursuit/local search/sound investigation | SPOTTED again and COMBAT; no hidden state access |
+| AUT-07 | Hear sound during ordinary task | Report estimated clue and investigate; finish/resume unless superseded |
+| AUT-08 | Hear sound during higher priority pursuit/combat | Report sound but preserve higher priority |
+| AUT-09 | New valid task during PURSUE/LOCAL_SEARCH/SOUND_INVESTIGATION | Non-identical order ends lower-priority autonomous behavior and activates new task |
+| AUT-10 | New valid task during COMBAT | Update saved task, maintain live local combat; never resurrect cancelled task when resuming |
+| AUT-11 | Repeated identical active task during interruption | No reset or reactive behavior cancellation |
+| AUT-12 | Agent dies during navigation/investigation | Stop activity, remove active observer and ignore subsequent commands |
+
+## Perception and reports (M4)
+| ID | Scenario | Expected |
+|---|---|---|
+| SEN-01 | Actual sight vs behind geometry / outside perception | Only legitimate visibility produces observation |
+| SEN-02 | Frames visible → lost → visible | One SPOTTED per acquisition, one LOST per loss, position updates only while visible |
+| SEN-03 | Player moves away unseen after loss | Last observed position frozen, no hidden coordinate update |
+| SEN-04 | Walking/knife compared with Sprint/Dash/gunfire | Only configured audible actions generate eligible NPC signals; sprint and dash same loudness class, gunfire higher |
+| SEN-05 | Weak vs strong received strength and threshold | Weaker strength has wider configured Gaussian spread; below threshold no clue; seeded samples reproduce result |
+| SEN-06 | Sample the same heard event over several frames | One stored estimate per detection, no frame-by-frame random re-sampling |
+| SEN-07 | Estimated point obstructed/off map | Project to valid point or skip with reason; never substitute raw true source |
+| SEN-08 | Sound-only observation | Event includes estimate/time/type, not actual player position, hidden state, or uncertainty radius |
+| SEN-09 | Damage/death, task result, local and sound investigation outcomes | Authorized payload and unique IDs, correct timestamps, duplicate event handled |
+
+Use fixed deterministic RNG for precise assertions. For distribution sanity, repeated seeded samples should show the expected relationship between configured standard deviation and error spread; avoid flaky statistical thresholding.
+
+## Memory/context (M5/M7)
+| ID | Scenario | Expected |
+|---|---|---|
+| MEM-01 | E01 sees player, E02 sees too, E01 loses | Global VISIBLE with correct remaining active observer |
+| MEM-02 | Last living observer loses sight/dies | Global LOST with latest legitimate observation retained |
+| MEM-03 | No sight yet; sound only | UNKNOWN and independent sound clue |
+| MEM-04 | Older report arrives after newer observation | Latest by observation time remains; no regression due to arrival order |
+| MEM-05 | Clue expires, later context built | Mark expired; floor history retains it, context selector bounded; not presented as live truth |
+| MEM-06 | Search record NOT_DETECTED | Never represents guaranteed absence |
+| MEM-07 | Floor change and delayed events | Tactical memory/history, previous intent and observers cleared; old epoch ignored; session log retained |
+| CTX-01 | Build context while actual player hidden | Contains only whitelisted observations/own agent data and authorized map; no hidden location/HP/inventory/raw sound |
+| CTX-02 | Context created, events mutate memory during pending request | Existing input immutable; next input reflects latest legal state |
+| CTX-03 | Many events/clues, old intent, partial feedback | Bounded relevant context with timestamps, selected stale annotations, prior intent and feedback; core data survives truncation |
+| CTX-04 | Prompt inspection | Correct audited rules, available orders/limitations/objective, no tactical prescriptions or secret credentials |
+
+## Order Processing (M6)
+| ID | Scenario | Expected |
+|---|---|---|
+| ORD-01 | Valid individual order and no other entries | Only named enemy receives assignment |
+| ORD-02 | Empty orders | Legal no change; tactical intent can update |
+| ORD-03 | Valid order mixed with invalid room or unknown NPC | Valid independent accepted; invalid rejected, prior task preserved |
+| ORD-04 | Broken JSON/bad top-level shape | Entire response rejected/logged; no mutation |
+| ORD-05 | Unsupported command, illegal coordinate, unreachable room, unauthorized clue, negative/fractional radius | Rejected with reason, unaffected tasks preserved |
+| ORD-06 | Duplicate orders for same agent | No more than one assignment; reject conflicting group as documented; other valid agents unaffected |
+| ORD-07 | Identical active SEARCH (3 points visited), identical PATROL | Preserve task ID/progress; completed task may be assigned anew |
+| ORD-08 | Dead NPC or changed floor during inference | Reject NPC order or whole mismatched request as applicable |
+| ORD-09 | Observations changed, but valid current-room target | Not rejected solely for changed snapshot revision; apply if legal, pending changes considered |
+| ORD-10 | Late response after timeout, restart, game end | No commands or intent applied to stale run |
+
+## Scheduler (M8)
+Use controllable fake clock, provider resolution/rejection and abort observation. Test wall clock timeout separately from simulation time and pause policy.
+| ID | Scenario | Expected |
+|---|---|---|
+| SCH-01 | High priority event when eligible | One request begins; game executes ticks during inference |
+| SCH-02 | More high/medium events while in-flight | Accumulate, update memory immediately; never concurrently dispatch two logical requests |
+| SCH-03 | Multiple events within min interval | No request start <2 s since previous start; eligible pending work eventually evaluated |
+| SCH-04 | Medium events near each other | 2 s batching with high-priority override subject to min interval; no starvation |
+| SCH-05 | Periodic 15 s, no significant pending information or work | Check occurs, no needless API request |
+| SCH-06 | Minor same-room movement vs observed room change; repeated small damage vs meaningful damage | Routine coalescing, meaningful shifts elevated; latest information retained |
+| SCH-07 | Request times out at 10 s then resolves late | Invalidate, ignore late resolution, log and preserve task/continue game |
+| SCH-08 | Failure streak, rate limit, success | Bounded exponential backoff with provider delay respected; reset after success |
+| SCH-09 | Invalid credentials/config | Pause real calls, visible error/diagnostic, mock/off remains usable |
+| SCH-10 | Floor switch, pause, restart or finish while pending | Invalidate old epochs/finished game; no accidental old state mutations or decisions during inactive play |
+| SCH-11 | Pending event version arrives after snapshot; completion of previous request | Earlier consumed events acknowledged correctly; new meaningful pending changes preserved; no endless duplicate loop |
+
+## Provider/transport, UI and full session (M7/M9–M13)
+| ID | Scenario | Expected |
+|---|---|---|
+| API-01 | Mock provider with no key | End-to-end legal decision loop works |
+| API-02 | Local mock endpoint, malformed request, oversized input | Valid structured result; invalid requests rejected with sanitized error |
+| API-03 | Server stopped, timeout/invalid external JSON/rate limit | No simulation freeze; error logged, tasks/fallback continue |
+| API-04 | Inspect front-end source/build/log/export/env examples | No real credentials, auth headers or raw secret configuration |
+| API-05 | Approved bounded real test | Confirm model returns legal JSON/partial updates, usage if available, record latency and actual costs where known; skip if unauthorized |
+| LOG-01 | Two floors with several decisions and invalid orders | Whole session diagnostics retained; previous floor absent from new floor context |
+| LOG-02 | Finish game and open collapsible panels | Readable stats, event/decision entries, original restart still works |
+| LOG-03 | Export JSON | Parseable UTF-8, schemaVersion, session/floor correlation and sanitized events/request metadata; no secret; unavailable token usage omitted/null documented |
+| E2E-01 | Full game in offline/no Commander and mock modes | No regression, valid transitions, original end conditions |
+| E2E-02 | Stress burst of reports/failing provider | Bounded request rate, responsiveness, no unbounded logging or stuck tasks |
+| DEP-01 | Hosted test only after approval | Auth/abuse limits, TLS, configured origins, budget controls, secret isolation, failure-safe UI and tested rollback |
+
+## Test reporting template
+- Date/time, branch, revision or working-tree state:
+- Milestone/task/test IDs:
+- Exact commands and exit codes:
+- Passed/failed/skipped:
+- Manual scenario/fixture and reproducible expected/actual evidence:
+- Failure reason/blocker and next step:
+- Confirm no paid or external provider requests unless authorized:

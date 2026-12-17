@@ -1,0 +1,99 @@
+# Implementation Roadmap — resumable task checklist
+Status as of 2026-12-18: not started. All work is on the proposed dedicated feature branch. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+
+## M0 — Repository audit (required before code)
+- [ ] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
+- [ ] M0.2 Locate game loop, map/room/door definitions, room transition/loading, coordinate transforms, NPC spawn/movement/collision, existing combat and NPC perception; document actual game scope and current architecture.
+- [ ] M0.3 Audit walking/sprint/dash/gunfire/knife/player and NPC sound cues, visual detection, game clocks/pause, settlement UI, floor and session lifecycle.
+- [ ] M0.4 Run existing baseline tests/build or record manual baseline; verify game works without backend and preserve a regression checklist. Record exact commands/results.
+- [ ] M0.5 Record actual integration points, reusable functions, test framework and missing functionality in PROGRESS. Resolve implementation-only gaps: target coordinates/units, path/radius conventions, point validation/tolerances, sound timing/attenuation, thresholds, timeouts, bounded logging/context, default provider/dev startup. List decision blockers separately.
+**Gate:** audit backed by real code paths and baseline evidence; task list adapted before coding; critical unresolved product decisions escalated. Do not assume the historical 3×25 rooms or a specific code layout.
+
+## M1 — Room Graph & Navigation (M0)
+- [ ] M1.1 Build/adapt graph from real floor connections; paths, neighbors, radius and unreachable handling.
+- [ ] M1.2 Connect room route to actual legal movement/door transitions, including off-player-room simulation as required.
+- [ ] M1.3 Implement room-local navigation/arrival and stuck/unreachable outcomes, reuse existing geometry.
+- [ ] M1.4 Test graph distances, disconnected paths, cross-room navigation and collisions.
+**Gate:** game NPC can reach valid targets across actual connected rooms without teleporting or getting stuck; unreachable routes fail cleanly; existing player movement unchanged.
+
+## M2 — Task Controller (M1)
+- [ ] M2.1 Implement single assignment lifecycle, replacement/cancellation, effective task and persisted local progress.
+- [ ] M2.2 Implement MOVE, GUARD, IDLE.
+- [ ] M2.3 Implement SEARCH with four inset corners + center, obstacle-safe validation, visit tracking; distinguish failure vs completed search.
+- [ ] M2.4 Implement PATROL graph-radius allowed set; transit, persistent patrol and radius 0.
+- [ ] M2.5 Implement INVESTIGATE using known clue estimates; use fixture/temporary injected authorized clue registry until M4/M5.
+- [ ] M2.6 Implement fallback current-room patrol, terminal handling and behavior integration hooks.
+**Gate:** six commands independently runnable with deterministic fixtures; true completion/termination semantics; no task queue; task progress survives temporary interruption.
+
+## M3 — Autonomous Behavior (M2; stub authorized sensors until M4)
+- [ ] M3.1 Establish Behavior arbitration by specified priority; preserve existing local combat. Perception can be injected/mock-tested.
+- [ ] M3.2 Implement LKP tracking, bounded pursuit and local search state transitions; no hidden position access.
+- [ ] M3.3 Implement sound investigation state with bounds and estimated point; integrate interruption/new task behavior.
+- [ ] M3.4 Handle resuming latest task, retaining search progress, same-task no-op and combat priority; cover death/lifecycle cancellation.
+**Gate:** fixture events drive correct state transitions including reacquisition, new orders and timeout. Tasks resume only if still active.
+
+## M4 — Perception & Report (M1, M3; may develop portions alongside earlier tests)
+- [ ] M4.1 Connect real visual observations and occlusion/range rules; emit SPOTTED on acquisition incl. reacquisition, LOST on loss and coalesced updates while visible.
+- [ ] M4.2 Extend/reuse actual sound emissions and hearing; normal walk/knife inaudible; sprint/dash medium; gunfire high. Apply configured game attenuation, threshold and single sampled Gaussian estimate per heard event; deterministic test RNG.
+- [ ] M4.3 Add typed reports for task outcomes, damage/death, local search and sound investigation completion; dedupe and floor identity checks.
+- [ ] M4.4 Connect real events to autonomous behaviors. Verify no hidden engine truth reaches reports.
+**Gate:** actual game sensors generate authorized reports and NPC reactions; no phantom visibility, sound leakage or per-frame resampling.
+
+## M5 — Commander Memory (M4)
+- [ ] M5.1 CurrentState, actual floor topology and own-agent snapshot; per-observer player state and latest legitimate observation.
+- [ ] M5.2 EventHistory, clue records and expiration, search records; bounded selector input; floor reset and old event rejection.
+- [ ] M5.3 Begin minimal session diagnostics sink for all events (extend UI/export M11).
+**Gate:** multiple-observer cases, out-of-order observations, stale clues/old epochs and floor transitions pass; no cross-floor tactical leak.
+
+## M6 — Order Processing (M2, M5)
+- [ ] M6.1 Build parser/envelope and per-order validator; verify target validity, reachability, clue ID, duplicates, and live NPC identity.
+- [ ] M6.2 Implement dispatcher for partial acceptance/update, idempotent task matching, current COMBAT preservation and log reasons.
+- [ ] M6.3 Add request token/session/floor correlation/invalidation primitives; mock stale responses before full scheduler.
+**Gate:** valid independent orders applied, invalid rejected with reason, same task keeps progress, absent orders preserve tasks, wrong-floor/dead NPC not affected.
+
+## M7 — Mock Commander (M5, M6)
+- [ ] M7.1 Build ContextBuilder whitelist using immutable snapshot, authorized time/status and bounded relevant events; attach tactical intent/feedback.
+- [ ] M7.2 Build Provider interface and deterministic local MockProvider/fixture scripted responses; no network credentials.
+- [ ] M7.3 Wire full pipeline in manually controlled/mock mode: event → memory → context → decision → validator → autonomous NPC; support backend-off/fallback mode.
+**Gate (offline command system):** actual game scenario with mock orders exercises six commands and partial/empty output; no hidden player data or network need. Debug traces show requests/outcomes.
+
+## M8 — Decision Scheduler (M7)
+- [ ] M8.1 Dynamic event priority evaluator and meaningful-state change logic; coalesce repetitive event floods while updating knowledge.
+- [ ] M8.2 Single in-flight + pending events, 2 s minimum request interval, 2 s medium batch, 15 s periodic check, 10 s timeout; config and injected clocks.
+- [ ] M8.3 Handle asynchronous stale/cancelled response, request lifecycle, floor/session reset and late promise isolation.
+- [ ] M8.4 Implement failure classification, bounded backoff, rate-limit handling, success reset, auth/config pause, safe no-Commander continuity.
+**Gate:** deterministic fake provider/fake-clock tests cover events during requests, timeout, late response, retries, floor/reset and pause/end; gameplay stays responsive.
+
+## M9 — Local Commander Server (M7/M8)
+- [ ] M9.1 Select existing-compatible local server/framework in audit; expose narrow structured decision endpoint, strict body size/schema and sanitized errors.
+- [ ] M9.2 Provider adapter(s), mock server route, static six-part mechanics-aware minimal prompt and local config/env example with no secrets.
+- [ ] M9.3 Browser transport integration and local run instructions, off/mock toggle and clear status; no database. Check CORS/local-only defaults and key isolation.
+**Gate:** local end-to-end transport using mock provider without paid access, browser resumes after server stop and restart; no secret in bundles/logs. Document exact local start commands.
+
+## M10 — Real LLM Integration (M9; approval gated)
+- [ ] M10.1 Select provider/model with user and verify current official API docs/structured output requirements, latency and budget.
+- [ ] M10.2 Implement configured real provider adapter, usage reporting when supported, strict response parsing and timeout/cancellation.
+- [ ] M10.3 With explicit user authorization/configuration only, perform small bounded live test; record results and cost/latency if known.
+**Gate (AI RTS):** authorized live LLM can return legal actions using only permitted context; malformed or delayed output cannot freeze simulation. If no authorization, keep mock usable, record BLOCKED and continue permitted independent tests/UI.
+
+## M11 — Session Log & UI (M5, M6, M8; independent of real provider)
+- [ ] M11.1 Session diagnostics across floors, request input/output, latency, optional usage, errors, order validation and state/task transitions; redact credentials. JSON schema version.
+- [ ] M11.2 Add settlement screen collapsible AI statistics, event history and decision records while preserving original UI/restart.
+- [ ] M11.3 Export JSON from browser; include game result and all floor segments; no database needed.
+**Gate:** complete offline/mock session can export valid JSON; floor reset does not erase log; no hidden-source leakage in context or secrets in log.
+
+## M12 — Integration Testing & balance (M1–M9, M11; real tests depend on M10)
+- [ ] M12.1 Full playable session in off and mock modes, floors/restart/game end, memory and stale isolation, original gameplay regression.
+- [ ] M12.2 Tune configurable detection, navigation/arrival, timeouts and decision frequency empirically; document results and chosen defaults.
+- [ ] M12.3 Review security and game responsiveness under outage, malformed output and event flood, ensure log export.
+- [ ] M12.4 If M10 approved, run bounded real-provider comparative test and record observations. Otherwise clearly label unverified live integration.
+**Gate (analyzable game):** offline regression and integration gates pass; real provider claims limited to actual authorized evidence; no unresolved critical defects.
+
+## M13 — Cloud deployment (separate approval gate; after local integration)
+- [ ] M13.1 Research current host/LLM usage costs, limits, hosting compatibility and security. Choose host with user; no assumption of free compute/model inference.
+- [ ] M13.2 Plan server credentials via secret env vars, request limits, authentication/abuse prevention, allowed origins, budget caps, TLS, monitoring, rollback and failure-safe frontend.
+- [ ] M13.3 Only after consent deploy, test limited real traffic and document exact endpoint/config and teardown.
+**Gate:** approval plus verified deployment and safeguards; not required for offline v1.
+
+## Separate follow-up: overnight Codex continuation (not in scope of feature implementation)
+User requested discussion after specification is ready. Use the tracked task/checkpoint/Git process above first. Windows PowerShell Supervisor + Task Scheduler + Codex CLI may be feasible. Before implementation, verify current official CLI flags, non-interactive invocation, authentication, actual usage-limit behavior/reset observability, safe exit classification, job lock, capped retries, stop conditions and clean shutdown. Do not assume automatic resumption at exact reset time or bypass service limits. Never silently run paid APIs or grant broad unattended approvals. Do not install/enable supervisor without user authorization.
