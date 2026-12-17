@@ -1,83 +1,52 @@
 # BLIND SPOT AI Commander — Resume checkpoint
-**Last updated:** 2026-12-18 (spec package creation).
-**Status:** Specification drafted from confirmed design discussion; implementation not started.
 
-## Resume instructions
-1. Read AGENTS.md and all feature docs. Reconcile any existing repository instructions first.
-2. Inspect current repository and Git status; preserve existing user work. Select/create feature/ai-commander only if safe.
-3. Begin M0.1 in TASKS.md. Do not assume filenames, current floor layout, framework, or functionality exist.
-4. After each small testable increment, checkpoint and commit locally per AGENTS. If interrupted, next session starts here and verifies actual Git/worktree.
+Last updated: 2026-12-18. Branch: feature/ai-commander. M0 BLOCKED (local Git write permission);
+M1–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
-## Snapshot
-| Field | Value |
-|---|---|
-| Repository | Historical reference: https://github.com/chenghao55/blind-spot (not accessed/audited) |
-| Current source revision | Unknown; determine in M0 |
-| Branch | Proposed feature/ai-commander; not created by this package |
-| Milestone | M0 — ready to begin |
-| Last completed implementation task | None |
-| Baseline build/tests | Not run |
-| Actual game architecture | Unknown until audit |
-| Live API / deployed endpoint | None established or verified |
-| Paid/API activity | None authorized or performed for this package |
-| Next action | Read repository instructions, inspect Git status and audit sources |
+## Resume
+Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
+continue the first eligible unchecked task. Preserve unfinished changes. Do not
+start feature code until M0.5 closes the audit gate. No external provider or
+deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
-## Milestone status
-| M | Status |
-|---|---|
-| M0 audit | READY |
-| M1 room graph/navigation | NOT_STARTED |
-| M2 task controller | NOT_STARTED |
-| M3 local autonomous behavior | NOT_STARTED |
-| M4 perception/report | NOT_STARTED |
-| M5 memory | NOT_STARTED |
-| M6 order processing | NOT_STARTED |
-| M7 mock pipeline | NOT_STARTED |
-| M8 scheduler | NOT_STARTED |
-| M9 local server | NOT_STARTED |
-| M10 live LLM | APPROVAL_GATED |
-| M11 log/UI | NOT_STARTED |
-| M12 integration/balance | NOT_STARTED |
-| M13 cloud deployment | APPROVAL_GATED |
+## Audit evidence
 
-Statuses: READY, IN_PROGRESS, DONE, BLOCKED, NOT_STARTED, APPROVAL_GATED. Keep TASKS checkbox state and this summary consistent. Approval-gated live/deployment work must not stop unrelated mock/testing tasks.
+### M0.1 — instructions, repository and tooling
+- Starting HEAD: 431707d; branch already feature/ai-commander; status and diff
+  empty. No preceding uncommitted supervisor work was present.
+- Only repository instruction file found: root AGENTS.md. Read README.md,
+  root SPEC.md and all docs/ai-commander documents. No scoped instructions found.
+- Tracked runtime: index.html plus three assets/audio/*.mp3 files. No package
+  manifest, build configuration, test runner, dependencies or compilation step.
+  README instructs opening index.html locally in a desktop browser.
+- Root SPEC.md is historical (five floors, pistol start, no minimap); README and
+  actual CONFIG reflect later mechanics. Commander SPEC explicitly supersedes
+  historical floor assumptions and requires preserving actual game behavior.
+  Preserve root SPEC as history; do not revert gameplay to its old values.
+- Available local JavaScript runtime: node.exe v24.19.0. No installation needed.
+- Verification (PowerShell): `node.exe --version`; `git diff --check` — exit 0.
+  Git Bash equivalents: `node.exe --version`; `git diff --check`.
+- No game code changed; source inspection is the acceptance evidence for this
+  audit task. Runtime baseline is M0.4, not yet verified.
 
-## Current blockers / unknowns
-- No repository worktree or source code has been supplied/inspected in this packaging task. Existing AGENTS.md contents are unknown.
-- Build/test commands, current navigation/sensing, room lifecycle, coordinate conventions and settlement UI need M0 evidence.
-- Real LLM model/provider, actual credentials/costs and deployment require explicit user choice/authorization.
-- Unattended usage-limit resume is not configured or verified. It is a separate follow-up; consult current official CLI documentation and confirm behavior before designing a supervisor.
+## Activity log
+| Date | Task | Evidence / result | Next |
+|---|---|---|---|
+| 2026-12-18 | M0.1 | Audit evidence collected; local commit blocked by Git write permission | Restore authorized Git access |
 
-## Audit record (fill during M0)
-- Existing instructions and relevant file paths:
-- Git branch/HEAD/status:
-- Existing build/run/test commands and results:
-- Current floor/map generation/door representation:
-- Room-local/world coordinates:
-- NPC lifecycle and simulation across rooms:
-- Existing movement, vision/combat/sound:
-- Existing settlement and logging:
-- Timing/pause conventions:
-- Reusable code and integration points:
-- Defaults chosen, rationale and units:
-- Confirmed requirements conflicting with actual code, if any:
-- Independent tasks that can proceed:
-- Approval questions/blockers:
+## Latest checkpoint
+- Inspected: M0.1; remains unchecked because required local commit failed. Starting/prior commit 431707d.
+- Changed: TASKS.md and PROGRESS.md only; reviewed diff, no runtime changes.
+- Blocker: both Git staging and commit failed: cannot create .git/index.lock (Permission denied). No local commit was made. Real provider/model/budget and cloud remain
+  approval gated. No secrets inspected, external requests or paid APIs used.
+- Next exact action: restore authorized Git metadata write access in this environment, review and commit M0.1 evidence, then trace M0.2 map/door geometry, navigation, floor simulation,
+  enemy lifecycle and existing local combat; document reusable code paths.
 
-## Activity log (append per increment)
-| Date/time | Task ID | Summary | Tests/evidence | Status | Next |
-|---|---|---|---|---|---|
-| 2026-12-18 | — | Consolidated planned engineering documents from the design discussion | No repository tests run | SPEC_READY | M0.1 |
-
-## Latest checkpoint detail (replace each increment, preserve activity log)
-- Current task and branch:
-- Starting/previous verified commit:
-- Files changed:
-- Implementation notes / decisions:
-- Commands tested and exit results:
-- Remaining issues / failed or skipped tests:
-- Uncommitted work (if any) and reason:
-- Next exact action and dependencies:
-- Stop reason (if applicable):
-- External API use/approval status:
-- Follow-up after spec ready: discuss Codex unattended continuation on Windows; do not configure automatically.
+## Stop evidence
+PowerShell: `git add docs/ai-commander/TASKS.md docs/ai-commander/PROGRESS.md` and
+`git commit -m 'docs(commander): audit repository instructions and tooling (M0.1)'`.
+Git Bash: `git add docs/ai-commander/TASKS.md docs/ai-commander/PROGRESS.md` and
+`git commit -m 'docs(commander): audit repository instructions and tooling (M0.1)'`.
+Both failed with exit 128: Unable to create .git/index.lock: Permission denied.
+The command batch exited 1. No permission bypass or global setting changes attempted.
+Uncommitted TASKS/PROGRESS audit checkpoint intentionally preserved. No runtime files changed.
