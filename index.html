@@ -578,6 +578,7 @@
   <script src="commander/room-graph.js"></script>
   <script src="commander/local-navigation.js"></script>
   <script src="commander/task-controller.js"></script>
+  <script src="commander/behavior.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -847,9 +848,10 @@
     }
     // Opt-in command adapter. Caller supplies trusted lifecycle scope; M6 will
     // validate external orders before dispatch. Ordinary NPCs remain unchanged.
-    function enableEnemyTasks(f, enemy, scope, getClue = () => null) {
+    function enableEnemyTasks(f, enemy, scope, getClue = () => null, getReactions = () => ({})) {
       if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
       if (typeof getClue !== 'function') throw new TypeError('clue lookup must be a function');
+      if (typeof getReactions !== 'function') throw new TypeError('reaction lookup must be a function');
       const tasks = BlindSpotTaskController.createTaskController({ ...scope, enemyId: enemy.id });
       if (enemy.taskExecution) enemy.taskExecution.dispose();
       const epoch = navigationEpoch;
@@ -881,7 +883,7 @@
         },
         interrupt(visible = false) {
           const task = tasks.getEffectiveTask();
-          if (live()) behavior = 'COMBAT';
+          if (live()) behavior = BlindSpotBehavior.selectBehavior({ combat: true });
           if (live() && task?.order.type === 'SEARCH' && visible) searchDetected = true;
           if (live() && task) tasks.interrupt(task.taskId);
         },
@@ -890,8 +892,16 @@
           if (!live()) { executor.dispose(); return false; }
           const task = tasks.getEffectiveTask();
           if (game.mode !== 'PLAYING' || dt === 0) return true;
+          // M3.2/M3.3 supply bounded local reaction execution; M4 connects
+          // authorized sensors. Injected eligibility permits offline arbitration
+          // tests now, without treating legacy damage/alert data as observations.
+          const { pursue = false, localSearch = false, soundInvestigation = false } = getReactions();
+          behavior = BlindSpotBehavior.selectBehavior({ pursue, localSearch, soundInvestigation, hasTask: !!task });
+          if (['PURSUE', 'LOCAL_SEARCH', 'SOUND_INVESTIGATION'].includes(behavior)) {
+            if (task) tasks.interrupt(task.taskId);
+            return true;
+          }
           if (!task) {
-            behavior = 'FALLBACK_PATROL';
             // Fallback is local execution, never an invented assignment. Anchor
             // to the room occupied after termination, including portal recovery.
             const id = roomAt(enemy.x, enemy.y);
@@ -916,7 +926,6 @@
             }
             return true;
           }
-          behavior = 'ASSIGNED_TASK';
           tasks.start(task.taskId);
           if (task.order.type === 'IDLE') {
             tasks.setProgress(task.taskId, { phase: 'HOLDING' }); return true;

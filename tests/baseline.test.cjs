@@ -10,10 +10,11 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 4, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 5, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
+  assert.equal(scripts[3][0], '<script src="commander/behavior.js"></script>');
   const context2d = Object.fromEntries([
     'setTransform', 'fillRect', 'strokeRect', 'save', 'restore', 'translate',
     'scale', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip',
@@ -53,9 +54,59 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/local-navigation.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/task-controller.js'), 'utf8'),
     context, { filename: 'commander/task-controller.js', timeout: 10000 });
-  vm.runInContext(scripts[3][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/behavior.js'), 'utf8'),
+    context, { filename: 'commander/behavior.js', timeout: 10000 });
+  vm.runInContext(scripts[4][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
+
+test('behavior arbitration yields tasks and fallback to local reactions while preserving combat', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'arbitration',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:0,flash:0,stepDistance:0}; f.enemies=[e];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    let reactions={}, reads=0;
+    const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'},()=>null,
+      ()=>{reads++; return reactions;});
+    exec.assign({enemyId:e.id,type:'MOVE',target:{roomId:'0',position:{x:240,y:150}}});
+    updateEnemies(.04,blockers(f));
+    const saved=exec.getTask(), before={x:e.x,y:e.y};
+    const check = expected => {
+      updateEnemies(.04,blockers(f));
+      return exec.getBehavior()===expected && distance(e,before)===0 &&
+        exec.getTask().status==='INTERRUPTED' &&
+        JSON.stringify(exec.getTask().progress)===JSON.stringify(saved.progress);
+    };
+    reactions={pursue:true,localSearch:true,soundInvestigation:true};
+    if(!check('PURSUE')) return 'pursuit';
+    reactions.pursue=false; if(!check('LOCAL_SEARCH')) return 'search';
+    reactions.localSearch=false; if(!check('SOUND_INVESTIGATION')) return 'sound';
+    const same=exec.assign(saved.order);
+    if(same.changed || same.task.taskId!==saved.taskId) return 'same order';
+    const readBefore=reads; pause(); exec.tick(.04); resume();
+    if(reads!==readBefore || distance(e,before)!==0) return 'pause';
+    Object.assign(game.player,{x:e.x+40,y:e.y});
+    for(let i=0;i<100 && !game.effects.some(effect=>effect.enemy);i++) updateEnemies(.04,blockers(f));
+    if(exec.getBehavior()!=='COMBAT' || e.state!=='aim' || reads!==readBefore ||
+      !game.effects.some(effect=>effect.enemy) || distance(e,before)!==0) return 'existing combat';
+    exec.assign({enemyId:e.id,type:'IDLE',target:null});
+    updateEnemies(.04,blockers(f));
+    if(exec.getBehavior()!=='COMBAT' || exec.getTask().status!=='INTERRUPTED') return 'replacement in combat';
+    Object.assign(game.player,{x:-1000,y:-1000});
+    e.alerted=false; e.lostSight=0; reactions={}; updateEnemies(.04,blockers(f));
+    if(exec.getBehavior()!=='ASSIGNED_TASK' || exec.getTask().order.type!=='IDLE' ||
+      exec.getTask().status!=='EXECUTING') return 'latest resume';
+    exec.cancel(); reactions={soundInvestigation:true}; updateEnemies(.04,blockers(f));
+    if(exec.getBehavior()!=='SOUND_INVESTIGATION') return 'fallback interrupted';
+    reactions={}; updateEnemies(.04,blockers(f));
+    if(exec.getBehavior()!=='FALLBACK_PATROL') return 'fallback resume';
+    e.hp=0; updateEnemies(.04,blockers(f));
+    const finalReads=reads; exec.tick(.04);
+    return exec.getBehavior()===null && reads===finalReads ? 'ok' : 'disposal';
+  })()`), 'ok');
+});
 
 test('offline boot and seeded 10-building generation baseline', () => {
   const run = boot();

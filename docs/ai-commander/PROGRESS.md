@@ -1,13 +1,53 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2 COMPLETE; M3-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2 COMPLETE; M3 IN_PROGRESS (M3.1 complete); M4-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M3.1 (behavior arbitration by priority, preserving existing local combat), as documented
+continue M3.2 (authorized LKP tracking, bounded pursuit and local search), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M3.1 (2026-12-18, prior HEAD ab756d4)
+- Started clean on feature/ai-commander; read root instructions and seven feature
+  documents, inspected status/diff/history. No interrupted work or ownership
+  ambiguity. Completed one small task, M3.1; M3 gate remains open.
+- Added pure commander/behavior.js priority selector with boolean eligibility:
+  COMBAT > PURSUE > LOCAL_SEARCH > SOUND_INVESTIGATION > ASSIGNED_TASK >
+  FALLBACK_PATROL. It retains no targets/observations or queued reactions.
+- Opt-in enableEnemyTasks accepts trusted synchronous getReactions as its fifth
+  argument (default empty). Reaction eligibility suspends task/fallback ticks,
+  preserving effective assignment/progress. Existing combat/alert grace still
+  execute first and bypass lower-priority callback reads; no observation is
+  inferred from legacy alerted/lastSeen data. Ordinary NPC behavior is unchanged.
+- Two unit tests cover all 32 eligibility combinations, input isolation, invalid
+  booleans and stateless selection. Actual-game VM fixture verifies competing
+  reactions, stationary interrupted task/progress, identical assignment, pause,
+  actual combat firing, replacement during combat, latest-task/fallback resume
+  and death disposal. Browser module loading harness updated for fifth script.
+- Focused PowerShell: `node.exe --test tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/behavior.test.cjs`.
+  Exit 0, 2 passed, 0 failed, 80ms.
+- Focused PowerShell: `node.exe --test --test-name-pattern='behavior arbitration' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='behavior arbitration' tests/baseline.test.cjs`.
+  Exit 0, 1 passed, 0 failed, 787ms. No failed test runs this increment.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Exit 0, 49 passed, 0 failed, 46306ms. Runtime/tests unchanged after this run.
+- Reviewed runtime, new module/tests, decision and tracking diffs. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0 (line-ending warnings
+  only). TASKS/PROGRESS updated; changes left unstaged for host checkpoint.
+- Limits: eligibility injection is a trusted test/integration seam, not a
+  reaction executor or external order interface. Bounded pursuit/local search
+  and sound execution remain M3.2/M3.3; new-order reaction cancellation M3.4;
+  actual sensor/report wiring M4. Browser pixels/input/audio and full playthrough
+  remain unverified. No blocker, Git metadata writes, external requests, secrets,
+  paid APIs, deployment, global changes or background services.
+- Next exact action: M3.2 add copied per-enemy authorized visual observations
+  and frozen LKP; route only to that point with 20s pursuit cap, then bounded
+  4s local search. Test hidden-player motion independence, cross-room pursuit,
+  reacquisition, unreachable/timeout and latest effective task resumption.
 
 ## Latest supervisor increment - M2.6 (2026-12-18, prior HEAD 15adaa5)
 - Started clean on feature/ai-commander; read instructions and all seven feature
