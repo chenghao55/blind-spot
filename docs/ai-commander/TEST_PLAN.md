@@ -118,6 +118,27 @@ Use controllable fake clock, provider resolution/rejection and abort observation
 | E2E-02 | Stress burst of reports/failing provider | Bounded request rate, responsiveness, no unbounded logging or stuck tasks |
 | DEP-01 | Hosted test only after approval | Auth/abuse limits, TLS, configured origins, budget controls, secret isolation, failure-safe UI and tested rollback |
 
+## Audited offline baseline and browser regression checklist (M0.4)
+Run locally using built-in Node, with no installation:
+- PowerShell: `node.exe --test tests/baseline.test.cjs`
+- Git Bash: `node.exe --test tests/baseline.test.cjs`
+
+The six baseline tests execute the shipped script in a seeded VM. They cover
+10 generated buildings (750 rooms), start/pause/resume/end/restart, door movement
+and sight blocking, sensor cone/range/occlusion and the existing alert exception,
+stair state persistence/exit, reload/heal timing and sprint/dash cancellation.
+Canvas/DOM are stubs, audio unavailable and network forbidden by the fixture.
+Passing this suite does not constitute a browser playthrough or Commander E2E.
+
+Preserve these manual browser checks when integrating feature code (not yet run):
+- [ ] Local index.html: menu, keyboard/mouse controls, resize and readable HUD.
+- [ ] Directional darkness/occlusion, minimap discovery and hidden footstep hints.
+- [ ] Door E interaction/open/close obstruction, furniture search once, legal movement/dash.
+- [ ] Knife sector/stealth, pistol single-click/collision, NPC turning/aim/damage/death.
+- [ ] Pause/controls/blur/hidden tab freezes timers; resume and restart confirmation work.
+- [ ] Down/up stairs retain world state; safe arrival, 1F exit, death/victory/restart.
+- [ ] Optional audio playback and failed audio loading both leave gameplay usable.
+
 ## Test reporting template
 - Date/time, branch, revision or working-tree state:
 - Milestone/task/test IDs:

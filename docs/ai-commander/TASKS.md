@@ -2,10 +2,10 @@
 Status as of 2026-12-18: M0 audit in progress on feature/ai-commander. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
-- [ ] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
-- [ ] M0.2 Locate game loop, map/room/door definitions, room transition/loading, coordinate transforms, NPC spawn/movement/collision, existing combat and NPC perception; document actual game scope and current architecture.
-- [ ] M0.3 Audit walking/sprint/dash/gunfire/knife/player and NPC sound cues, visual detection, game clocks/pause, settlement UI, floor and session lifecycle.
-- [ ] M0.4 Run existing baseline tests/build or record manual baseline; verify game works without backend and preserve a regression checklist. Record exact commands/results.
+- [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
+- [x] M0.2 Locate game loop, map/room/door definitions, room transition/loading, coordinate transforms, NPC spawn/movement/collision, existing combat and NPC perception; document actual game scope and current architecture.
+- [x] M0.3 Audit walking/sprint/dash/gunfire/knife/player and NPC sound cues, visual detection, game clocks/pause, settlement UI, floor and session lifecycle.
+- [x] M0.4 Run existing baseline tests/build or record manual baseline; verify game works without backend and preserve a regression checklist. Record exact commands/results.
 - [ ] M0.5 Record actual integration points, reusable functions, test framework and missing functionality in PROGRESS. Resolve implementation-only gaps: target coordinates/units, path/radius conventions, point validation/tolerances, sound timing/attenuation, thresholds, timeouts, bounded logging/context, default provider/dev startup. List decision blockers separately.
 **Gate:** audit backed by real code paths and baseline evidence; task list adapted before coding; critical unresolved product decisions escalated. Do not assume the historical 3×25 rooms or a specific code layout.
 
