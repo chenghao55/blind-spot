@@ -111,6 +111,6 @@
     });
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { createTaskController };
-  else root.BlindSpotTaskController = Object.freeze({ createTaskController });
+  if (typeof module === 'object' && module.exports) module.exports = { createTaskController, normalizeOrder };
+  else root.BlindSpotTaskController = Object.freeze({ createTaskController, normalizeOrder });
 })(globalThis);

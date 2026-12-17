@@ -82,6 +82,25 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M5.1: current-state.js reuses the report bus for typed payload whitelisting,
+scope checks and deduplication, draining its private validation buffer per event.
+Own-agent tasks reuse exported normalizeOrder; local task progress is omitted.
+Map/agent/observation inputs and returned snapshots are copied field by field.
+Snapshots carry simulation-ms snapshotAt and revision; refreshes cannot move time
+backwards or change the roster. Death is terminal for an enemy ID in this epoch.
+Each observer orders sight transitions by report timestamp, with loss winning
+equal-time ties and event ID breaking remaining ties. Last observation instead
+uses observedAt; equal observations from one observer choose the lexically greatest
+serialized observation, and equal observedAt across observers choose the smallest
+enemy ID. These stable ties prevent arrival order changing knowledge. A dead
+observer can contribute historical LKP but cannot become active again. Same-tick
+damage retains the lowest HP; older damage cannot overwrite a newer own snapshot.
+The opt-in game adapter copies actual links, staircase destinations and exit
+locations in room-local pixels, plus own agents; legacy aim maps to COMBAT.
+Its lifetime follows navigationEpoch/current floor. Automatic refresh/report
+consumption remains M7; history, clue retention and expiry remain M5.2. This
+module never reads player truth, sensor caches, raw sound or session diagnostics.
+
 M4.2: opt-in enableEnemyHearing receives synchronous player-action emissions;
 raw sources remain inside the engine adapter. Apply M0.5 ranges/attenuation and
 threshold before four RNG draws (separate Box-Muller draws per axis). Store one

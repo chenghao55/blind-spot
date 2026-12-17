@@ -580,6 +580,7 @@
   <script src="commander/task-controller.js"></script>
   <script src="commander/behavior.js"></script>
   <script src="commander/report-bus.js"></script>
+  <script src="commander/current-state.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -854,6 +855,30 @@
     // Opt-in command adapter. Caller supplies trusted lifecycle scope; M6 will
     // validate external orders before dispatch. Ordinary NPCs remain unchanged.
     let reportSerial = 0;
+    function ownAgentSnapshots(f) {
+      const local = p => {
+        const roomId = roomAt(p.x, p.y), c = center(roomId);
+        return { roomId: String(roomId), x: p.x - c.x + CONFIG.room / 2, y: p.y - c.y + CONFIG.room / 2 };
+      };
+      return f.enemies.map(e => ({ enemyId: e.id, position: local(e), hp: e.hp,
+        alive: e.hp > 0, task: e.taskExecution?.getTask() || null,
+        behavior: e.taskExecution?.getBehavior() || (e.hp > 0 && e.state === 'aim' ? 'COMBAT' : 'FALLBACK_PATROL') }));
+    }
+    // Opt-in copied state seam; M7 will own automatic refresh/report consumption.
+    function createFloorCurrentState(f, scope) {
+      if (floorNow() !== f) throw new Error('inactive floor');
+      const epoch = navigationEpoch;
+      const localExit = (p, type) => {
+        const c = center(p.roomId);
+        return { id: p.id, type, roomId: String(p.roomId),
+          x: p.x - c.x + CONFIG.room / 2, y: p.y - c.y + CONFIG.room / 2,
+          ...(type === 'STAIRS' ? { toFloor: String(p.toFloor) } : {}) };
+      };
+      return BlindSpotCurrentState.createCurrentState({ ...scope, snapshotAt: game.runTime * 1000,
+        floorMap: { floorId: String(f.number), rooms: f.rooms.map(r => ({ id: String(r.id), neighbors: r.links.map(String) })),
+          exits: [...f.stairs.map(st => localExit(st, 'STAIRS')), ...(f.exit ? [localExit(f.exit, 'EXIT')] : [])] },
+        enemies: ownAgentSnapshots(f) }, () => epoch === navigationEpoch && floorNow() === f);
+    }
     function enableFloorReports(f, scope) {
       if (floorNow() !== f) throw new Error('inactive floor');
       const epoch = navigationEpoch;

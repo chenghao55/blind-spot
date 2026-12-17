@@ -1,13 +1,62 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3/M4 COMPLETE; M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3/M4 COMPLETE; M5 IN_PROGRESS; M6-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M5.1 (floor CurrentState, actual topology/own-agent snapshots and per-observer knowledge), as documented
+continue M5.2 (floor history, clue retention/expiration, search records and bounded selection), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M5.1 (2026-12-18, prior HEAD 9a890e6)
+- Started clean on feature/ai-commander; inspected root instructions, all seven
+  feature documents and Git status/diff/history. No unfinished changes or ownership
+  ambiguity. Completed one task, M5.1; M5 gate remains open.
+- Added commander/current-state.js with copied/whitelisted topology, own agents,
+  tasks (without local progress), observer state, latest legitimate observation,
+  snapshotAt and revision. Reuses report bus validation/deduplication and exported
+  task-order normalization. No engine player object or session log input.
+- Multiple live observers aggregate independently; a loss cannot clear another
+  observer. Transition ordering uses report time; LKP uses observedAt. Stable
+  equal-time ties are documented in DECISIONS. Death removes active sight and
+  prevents resurrection; delayed damage cannot roll back newer own snapshots.
+  Sound and negative search findings do not change global visual knowledge.
+- Opt-in createFloorCurrentState/ownAgentSnapshots adapters copy actual room.links,
+  staircase destinations and exit positions, converting floor pixels to room-local
+  pixels. Existing aim maps to COMBAT. Navigation epoch/current floor guard seals
+  updates after lifecycle invalidation. No automatic tick/drain wiring yet (M7).
+- Five unit tests cover aggregation, delayed/tied reports, terminal death,
+  atomic roster refresh, whitelist/copy isolation, damage ordering, malformed/map/
+  identity/time rejection and fresh epochs. Actual-game VM fixture verifies real
+  map/stairs/exit/agent task conversion, strict visual reports, hidden player
+  changes leaving knowledge unchanged and lifecycle sealing.
+- Focused PowerShell: `node.exe --test tests/current-state.test.cjs`.
+  Git Bash: `node.exe --test tests/current-state.test.cjs`.
+  Exit 0, 5 passed, 0 failed, 308ms.
+- Focused PowerShell: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`.
+  Exit 0, 1 passed, 0 failed, 1155ms. Initial fixture runs failed from assuming
+  the starting floor had an exit and incorrect player/reset identifiers; corrected
+  to explicit floor 1, game.player and invalidateEnemyRoutes. No existing game
+  behavior changed to accommodate the fixture. Review corrected legacy combat
+  mapping from nonexistent combat state to the actual aim state before full run.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs tests/current-state.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs tests/current-state.test.cjs`.
+  Exit 0, 79 passed, 0 failed, 95204ms. Runtime/tests unchanged after full run.
+- Reviewed new module/tests and runtime/normalizer/harness/decisions/test-plan/
+  checklist/checkpoint diff. PowerShell: `git diff --check`; Git Bash:
+  `git diff --check` - exit 0, line-ending warnings only. Changes remain unstaged
+  for host checkpoint; no Git metadata writes or background processes.
+- Limits: this is opt-in CurrentState only; accepted sound/search reports are
+  validated but not retained here until M5.2 adds history/clues/search records.
+  Do not drain live reports into it for the full pipeline before that work.
+  Automatic floor setup remains M7, browser visuals/input/audio/playthrough M12.
+  No blockers, external/paid requests, secrets, global changes or deployments.
+- Next exact action: M5.2 extend the same sanitized acceptance boundary with
+  floor EventHistory, copied clue records marked expired at the audited 15s age,
+  search records and bounded relevant selection. Retain expired clues/history,
+  reject old epochs and test floor reset without reading prior session logs.
 
 ## Latest supervisor increment - M4.4 (2026-12-18, prior HEAD 8ec6b28)
 - Started clean on feature/ai-commander; read root instructions and all seven

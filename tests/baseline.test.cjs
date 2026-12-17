@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 6, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 7, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -58,9 +58,50 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/behavior.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/report-bus.js'), 'utf8'),
     context, { filename: 'commander/report-bus.js', timeout: 10000 });
-  vm.runInContext(scripts[5][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/current-state.js'), 'utf8'),
+    context, { filename: 'commander/current-state.js', timeout: 10000 });
+  vm.runInContext(scripts[6][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
+
+test('CurrentState copies actual floor links, stairs/exits and own agents without hidden player data', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); game.currentFloor=1; const f=floorNow(), scope={sessionId:'s',floorEpoch:'f'};
+    const e=f.enemies[0], ex=enableEnemyTasks(f,e,scope);
+    ex.assign({enemyId:e.id,type:'IDLE',target:null});
+    const bus=enableFloorReports(f,scope), memory=createFloorCurrentState(f,scope);
+    const first=memory.snapshot();
+    if(first.player.status!=='UNKNOWN' || first.enemies.length!==f.enemies.length) return 'initial';
+    for(const r of f.rooms) if(JSON.stringify([...r.links].map(String).sort())!==
+      JSON.stringify(first.floorMap.rooms.find(s=>s.id===String(r.id)).neighbors)) return 'links';
+    if(first.floorMap.exits.length!==f.stairs.length+1 ||
+       !first.floorMap.exits.some(p=>p.type==='EXIT' && p.roomId===String(f.exit.roomId))) return 'exits';
+    for(const st of f.stairs) {
+      const p=first.floorMap.exits.find(p=>p.id===st.id);
+      if(p.type!=='STAIRS' || p.toFloor!==String(st.toFloor) ||
+        p.x!==st.x-center(st.roomId).x+150 || p.y!==st.y-center(st.roomId).y+150) return 'stairs';
+    }
+    const own=first.enemies.find(s=>s.enemyId===e.id);
+    if(own.task.order.type!=='IDLE' || 'progress' in own.task || 'lastSeen' in own) return 'agent';
+    const vision=enableEnemyVision(f,e,scope);
+    const p=center(roomAt(e.x,e.y)); f.furniture=[];
+    Object.assign(e,{x:p.x,y:p.y,angle:0}); Object.assign(game.player,{x:p.x+55,y:p.y});
+    vision.sample(blockers(f));
+    for(const r of bus.takeReports()) if(memory.applyReport(r,game.runTime*1000)!=='ACCEPTED') return 'report';
+    const visible=memory.snapshot();
+    if(visible.player.status!=='VISIBLE' || visible.player.lastKnown.position.x!==205) return 'sight';
+    Object.assign(game.player,{x:1400,y:1400,hp:7});
+    const before=JSON.stringify(memory.snapshot().player);
+    memory.syncAgents(ownAgentSnapshots(f),game.runTime*1000);
+    if(JSON.stringify(memory.snapshot().player)!==before) return 'hidden leak';
+    own.task.order.type='MOVE'; first.floorMap.rooms[0].neighbors=[];
+    if(memory.snapshot().enemies.find(s=>s.enemyId===e.id).task.order.type!=='IDLE') return 'copy';
+    invalidateEnemyRoutes();
+    return memory.syncAgents(ownAgentSnapshots(f),game.runTime*1000)==='STALE_SCOPE' &&
+      memory.applyReport({},game.runTime*1000)==='STALE_SCOPE' ? 'ok' : 'stale';
+  })()`), 'ok');
+});
 
 test('real perception drives combat, latest coalesced LKP pursuit and hidden-motion-independent recovery', () => {
   const scenario = hiddenRoom => {

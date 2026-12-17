@@ -226,6 +226,21 @@ Preserve these manual browser checks when integrating feature code (not yet run)
 - [ ] Down/up stairs retain world state; safe arrival, 1F exit, death/victory/restart.
 - [ ] Optional audio playback and failed audio loading both leave gameplay usable.
 
+## M5.1 automated evidence
+M5.1 automated evidence: five CurrentState unit tests cover independent live
+observers, out-of-order observations/transitions, deterministic equal-time ties,
+death removal, stale scopes/duplicate IDs, map/roster/time validation, copied
+whitelisted snapshots, atomic refresh failure, damage ordering and sound/search
+not implying visibility/absence. One actual-game CurrentState fixture verifies
+real links, stairs/exits, room-local coordinates, own tasks, real visual reports,
+hidden-player changes leaving memory unchanged and lifecycle invalidation.
+Automatic pipeline wiring and browser playthrough remain M7/M12.
+
+- PowerShell: `node.exe --test tests/current-state.test.cjs`
+- Git Bash: `node.exe --test tests/current-state.test.cjs`
+- PowerShell: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`
+
 ## Test reporting template
 - Date/time, branch, revision or working-tree state:
 - Milestone/task/test IDs:
