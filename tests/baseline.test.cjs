@@ -185,6 +185,93 @@ test('task executor lifecycle reset cancels saved controllers and routes', () =>
   })()`), true);
 });
 
+test('SEARCH visits five points, retains three visits through combat and records actual detection', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'search',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      aim:0,cooldown:999,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    const order={enemyId:e.id,type:'SEARCH',target:{roomId:'6'}};
+    const first=c.assign(order).task;
+    for(let i=0;i<2000 && (c.getTask().progress.visitedPoints?.length??0)<3;i++) {
+      const before={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+      if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) return 'movement';
+    }
+    const saved=c.getTask().progress;
+    if(JSON.stringify(saved.visitedPoints)!=='[0,1,2]' || saved.adjustments.length) return 'three visits';
+    Object.assign(game.player,{x:e.x-50,y:e.y}); e.angle=Math.PI;
+    updateEnemies(.04,blockers(f));
+    if(c.getTask().status!=='INTERRUPTED' || e.state!=='aim') return 'combat';
+    const same=c.assign(order);
+    if(same.changed || same.task.taskId!==first.taskId || JSON.stringify(same.task.progress)!==JSON.stringify(saved)) return 'same progress';
+    Object.assign(game.player,{x:-1000,y:-1000});
+    for(let i=0;i<2000 && c.getTask().status!=='COMPLETED';i++) updateEnemies(.04,blockers(f));
+    const done=c.getTask();
+    if(done.status!=='COMPLETED' || done.progress.result!=='DETECTED' ||
+      JSON.stringify(done.progress.visitedPoints)!=='[0,1,2,3,4]' || distance(e,{x:450,y:450})>4) return 'completion';
+    const again=c.assign(order).task;
+    if(again.taskId===first.taskId || Object.keys(again.progress).length) return 'terminal reuse';
+    for(let i=0;i<2000 && c.getTask().status!=='COMPLETED';i++) updateEnemies(.04,blockers(f));
+    if(c.getTask().progress.result!=='NOT_DETECTED') return 'historical detection';
+    c.assign({enemyId:e.id,type:'SEARCH',target:{roomId:'7'}}); updateEnemies(.04,blockers(f));
+    const old=e.navigation; c.assign({enemyId:e.id,type:'IDLE',target:null});
+    const at={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+    return old.tick(.04).reason==='INVALIDATED' && distance(at,e)===0 ? 'ok' : 'replacement';
+  })()`), 'ok');
+});
+
+test('SEARCH crosses rooms and adjusts obstructed corners and center to reachable points', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(), d=f.doors[0];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const room=d.roomB, origin={x:room%5*300,y:Math.floor(room/5)*300};
+    f.furniture=[{bounds:{x:origin.x+24,y:origin.y+24,w:24,h:24}},
+      {bounds:{x:origin.x+138,y:origin.y+138,w:24,h:24}}];
+    const e={id:'search',...center(d.roomA),roomId:d.roomA,radius:11,hp:50,angle:0,
+      aim:0,cooldown:999,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    c.assign({enemyId:e.id,type:'SEARCH',target:{roomId:String(room)}});
+    for(let i=0;i<4000 && !['COMPLETED','FAILED'].includes(c.getTask().status);i++) {
+      const before={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+      if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) return 'movement';
+    }
+    const task=c.getTask(), p=task.progress;
+    if(task.status!=='COMPLETED' || p.result!=='NOT_DETECTED' || p.visitedPoints.length!==5) return 'completion';
+    if(JSON.stringify(p.adjustments.map(a=>a.index))!=='[0,4]') return 'adjustments';
+    for(const a of p.adjustments) if(distance(a.from,a.to)>60 ||
+      !canStand({x:origin.x+a.to.x,y:origin.y+a.to.y},11,blockers(f))) return 'invalid adjustment';
+    return e.roomId===room && d.open ? 'ok' : 'transit';
+  })()`), 'ok');
+});
+
+test('SEARCH fails incomplete for unreachable points and bounded dynamic blockage without false visits', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'search',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      aim:0,cooldown:999,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    const order={enemyId:e.id,type:'SEARCH',target:{roomId:'6'}};
+    f.furniture=[{bounds:{x:310,y:310,w:100,h:100}}];
+    c.assign(order); updateEnemies(.04,blockers(f));
+    if(c.getTask().status!=='FAILED' || c.getTask().progress.result!=='INCOMPLETE' ||
+      c.getTask().progress.visitedPoints.length) return 'impossible points';
+    f.furniture=[]; c.assign(order); updateEnemies(.04,blockers(f));
+    f.enemies.push({id:'block',x:336,y:336,radius:11,hp:50});
+    for(let i=0;i<1000 && c.getTask().status!=='FAILED';i++) c.tick(.04);
+    const failed=c.getTask();
+    if(failed.status!=='FAILED' || failed.progress.reason!=='STUCK' ||
+      failed.progress.result!=='INCOMPLETE' || failed.progress.visitedPoints.length) return 'dynamic blockage';
+    const at={x:e.x,y:e.y};
+    for(let i=0;i<20;i++) c.tick(.04);
+    return distance(at,e)===0 && JSON.stringify(c.getTask())===JSON.stringify(failed) ? 'ok' : 'terminal stability';
+  })()`), 'ok');
+});
+
 test('local NPC adapter detours with real radius/collision and bounds dynamic blockers', () => {
   const run = boot();
   const result = run(`(() => {

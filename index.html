@@ -811,6 +811,40 @@
       enemy.navigation = controller; enemy.target = null;
       return controller;
     }
+    // Validate five search destinations against the room's reachable geometry.
+    // Probe controllers only plan; they never tick or move the real actor.
+    function enemySearchPlan(f, enemy, roomId) {
+      const path = BlindSpotRoomGraph.createRoomGraph(f.rooms).findPath(roomAt(enemy.x, enemy.y), roomId);
+      if (!path) return null;
+      let entry = enemy;
+      if (path.length > 1) {
+        const from = path[path.length - 2];
+        const door = roomDoors(f, roomId).find(d => d.roomA === from || d.roomB === from);
+        if (!door) return null;
+        entry = doorApproach(door, roomId);
+      } else {
+        const door = roomDoors(f, roomId).find(d => distance(enemy, d) <= 32.01);
+        const c = center(roomId);
+        if (door && (Math.abs(enemy.x - c.x) > CONFIG.room / 2 - enemy.radius ||
+            Math.abs(enemy.y - c.y) > CONFIG.room / 2 - enemy.radius)) entry = doorApproach(door, roomId);
+      }
+      const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
+      const probe = { ...enemy, x: entry.x, y: entry.y };
+      const reachable = p => localEnemyNavigation(f, roomId, probe,
+        { x: origin.x + p.x, y: origin.y + p.y }).getResult().status !== 'FAILED';
+      const desired = [{ x: 36, y: 36 }, { x: 264, y: 36 }, { x: 264, y: 264 },
+        { x: 36, y: 264 }, { x: 150, y: 150 }];
+      const grid = Array.from({ length: 441 }, (_, i) => ({ x: i % 21 * 15, y: Math.floor(i / 21) * 15 }));
+      const searchPoints = [], adjustments = [];
+      for (const [index, point] of desired.entries()) {
+        const selected = reachable(point) ? point : grid.filter(p => distance(p, point) <= 60)
+          .sort((a, b) => distance(a, point) - distance(b, point) || a.y - b.y || a.x - b.x).find(reachable);
+        if (!selected) return null;
+        searchPoints.push({ ...selected });
+        if (distance(point, selected) > 0) adjustments.push({ index, from: { ...point }, to: { ...selected } });
+      }
+      return { roomId: String(roomId), searchPoints, adjustments, visitedPoints: [], detected: false };
+    }
     // Opt-in command adapter. Caller supplies trusted lifecycle scope; M6 will
     // validate external orders before dispatch. Ordinary NPCs remain unchanged.
     function enableEnemyTasks(f, enemy, scope) {
@@ -818,7 +852,7 @@
       const tasks = BlindSpotTaskController.createTaskController({ ...scope, enemyId: enemy.id });
       if (enemy.taskExecution) enemy.taskExecution.dispose();
       const epoch = navigationEpoch;
-      let disposed = false, route = null;
+      let disposed = false, route = null, searchDetected = false;
       const clearRoute = () => {
         if (route && enemy.navigation === route) enemy.navigation = null;
         route = null; enemy.target = null;
@@ -829,9 +863,9 @@
         getTask: tasks.getTask,
         assign(order) {
           if (!live()) throw new Error('inactive task executor');
-          if (!['MOVE', 'GUARD', 'IDLE'].includes(order?.type)) throw new TypeError('unsupported executor command');
+          if (!['MOVE', 'GUARD', 'IDLE', 'SEARCH'].includes(order?.type)) throw new TypeError('unsupported executor command');
           const result = tasks.assign(order, game.runTime * 1000);
-          if (result.changed) { clearRoute(); enemy.navigation = null; }
+          if (result.changed) { clearRoute(); enemy.navigation = null; searchDetected = false; }
           return result;
         },
         cancel() {
@@ -839,8 +873,9 @@
           if (!live() || !task) return false;
           const cancelled = tasks.cancel(task.taskId); clearRoute(); return cancelled;
         },
-        interrupt() {
+        interrupt(visible = false) {
           const task = tasks.getEffectiveTask();
+          if (live() && task?.order.type === 'SEARCH' && visible) searchDetected = true;
           if (live() && task) tasks.interrupt(task.taskId);
         },
         tick(dt) {
@@ -855,6 +890,33 @@
           }
           const target = task.order.target, roomId = Number(target.roomId);
           const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
+          if (task.order.type === 'SEARCH') {
+            const progress = task.progress.searchPoints ? task.progress : enemySearchPlan(f, enemy, roomId);
+            if (!progress) {
+              tasks.setProgress(task.taskId, { phase: 'FAILED', reason: 'UNREACHABLE_SEARCH_POINTS',
+                result: 'INCOMPLETE', visitedPoints: [], detected: searchDetected });
+              tasks.finish(task.taskId, 'FAILED'); clearRoute(); return true;
+            }
+            progress.detected ||= searchDetected;
+            const index = progress.visitedPoints.length, point = progress.searchPoints[index];
+            const destination = { x: origin.x + point.x, y: origin.y + point.y };
+            if (!route || (route.getResult().status === 'ARRIVED' && distance(enemy, destination) > 4)) {
+              route = routeEnemy(f, enemy, roomId, destination);
+            }
+            const result = route.tick(dt);
+            progress.phase = 'SEARCHING'; progress.reason = result.reason;
+            if (result.status === 'ARRIVED') {
+              progress.visitedPoints.push(index); clearRoute();
+              if (progress.visitedPoints.length === 5) {
+                progress.phase = 'COMPLETED'; progress.result = progress.detected ? 'DETECTED' : 'NOT_DETECTED';
+              }
+            } else if (result.status === 'FAILED') {
+              progress.phase = 'FAILED'; progress.result = 'INCOMPLETE'; clearRoute();
+            }
+            tasks.setProgress(task.taskId, progress);
+            if (progress.phase === 'COMPLETED' || progress.phase === 'FAILED') tasks.finish(task.taskId, progress.phase);
+            return true;
+          }
           const point = task.order.type === 'GUARD' ? target : target.position;
           const destination = point ? { x: origin.x + point.x, y: origin.y + point.y } : center(roomId);
           if (!route || (route.getResult().status === 'ARRIVED' && distance(enemy, destination) > 4)) {
@@ -1177,7 +1239,7 @@
         if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) || (e.alerted && lineClear(e, p, boxes));
         if (sees) {
-          if (e.taskExecution) e.taskExecution.interrupt();
+          if (e.taskExecution) e.taskExecution.interrupt(inEnemyVision(e, p, boxes));
           e.alerted = true; e.state = 'aim'; e.target = null; e.lastSeen = { x: p.x, y: p.y }; e.lostSight = CONFIG.enemyAlertGrace;
           e.angle = turnTowards(e.angle, angle, (e.hitAlert ? CONFIG.enemyHitTurnSpeed : CONFIG.enemyTurnSpeed) * dt);
           const aligned = Math.abs(angleDiff(angle, e.angle)) <= CONFIG.enemyAimTolerance;

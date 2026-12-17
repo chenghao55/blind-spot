@@ -367,3 +367,40 @@ Uncommitted TASKS/PROGRESS audit checkpoint intentionally preserved. No runtime 
   nearest reachable adjustment within 60px, explicit adjustment/visited progress,
   failure/incomplete distinction and retained visits through interruption. Test
   furniture obstruction and bounded unreachable paths using the actual geometry.
+
+## Latest checkpoint - M2.3 (2026-12-18, prior HEAD de0b734)
+- Started clean on feature/ai-commander; read root instructions and all seven
+  feature documents, inspected status/diff/history. No unfinished work or ownership
+  ambiguity. Completed one focused task, M2.3; M2 gate remains open.
+- SEARCH now plans four 36px inset corners then center, using real NPC-radius
+  geometry from the current room position or final portal approach. Obstructed
+  or unreachable points select the nearest reachable 15px grid point within
+  60px, recording original/adjusted room-local coordinates. No candidate means
+  FAILED/INCOMPLETE; bounded route failure preserves visits and its reason.
+- Existing routeEnemy handles cross-room travel and collision-safe visits.
+  Only actual arrival adds a visit. Same active order and combat interruption
+  retain points/visits; replacement clears search state and invalidates old
+  navigation. Completion records DETECTED or NOT_DETECTED using strict local
+  sight during the assignment, never a guarantee of hidden player absence.
+  Existing alerted combat exception is excluded from search detection data.
+- Three actual-game VM fixtures cover cross-room transit, blocked corner/center
+  adjustment, legal speed/clearance, three-of-five visits retained through combat,
+  identical-order no-op, replacement, terminal reuse, unreachable points,
+  living-actor blockage with bounded STUCK and stable failed outcomes.
+- Focused PowerShell: `node.exe --test --test-name-pattern='SEARCH' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='SEARCH' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 3218ms.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Exit 0, 37 passed, 0 failed, 60680ms. Runtime/tests unchanged after this run.
+- Reviewed runtime/test/decision/tracking diff. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0, line-ending warnings only. TASKS and
+  PROGRESS updated; all changes remain unstaged for host checkpoint.
+- Limits: opt-in trusted task adapter; typed reports remain M4, full behavior
+  arbitration M3 and fallback integration M2.6. Browser pixels/input/audio and
+  complete playable sessions remain unverified. No blocker, external requests,
+  secrets, paid APIs, background processes or Git metadata writes.
+- Next exact action: M2.4 implement PATROL using reachable graph-radius room
+  sets, legal transit into range, persistent movement within range and radius 0.
+  Test initial transit from outside the range, local geometry, interruptions,
+  replacement, and prevention of out-of-range movement during patrol phase.
