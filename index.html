@@ -847,8 +847,9 @@
     }
     // Opt-in command adapter. Caller supplies trusted lifecycle scope; M6 will
     // validate external orders before dispatch. Ordinary NPCs remain unchanged.
-    function enableEnemyTasks(f, enemy, scope) {
+    function enableEnemyTasks(f, enemy, scope, getClue = () => null) {
       if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
+      if (typeof getClue !== 'function') throw new TypeError('clue lookup must be a function');
       const tasks = BlindSpotTaskController.createTaskController({ ...scope, enemyId: enemy.id });
       if (enemy.taskExecution) enemy.taskExecution.dispose();
       const epoch = navigationEpoch;
@@ -863,7 +864,7 @@
         getTask: tasks.getTask,
         assign(order) {
           if (!live()) throw new Error('inactive task executor');
-          if (!['MOVE', 'GUARD', 'IDLE', 'SEARCH'].includes(order?.type)) throw new TypeError('unsupported executor command');
+          if (!['MOVE', 'GUARD', 'IDLE', 'SEARCH', 'PATROL', 'INVESTIGATE'].includes(order?.type)) throw new TypeError('unsupported executor command');
           const result = tasks.assign(order, game.runTime * 1000);
           if (result.changed) { clearRoute(); enemy.navigation = null; searchDetected = false; }
           return result;
@@ -888,8 +889,91 @@
           if (task.order.type === 'IDLE') {
             tasks.setProgress(task.taskId, { phase: 'HOLDING' }); return true;
           }
+          if (task.order.type === 'INVESTIGATE') {
+            let progress = task.progress;
+            const finish = (status, reason = null) => {
+              progress.phase = status; progress.reason = reason;
+              tasks.setProgress(task.taskId, progress); tasks.finish(task.taskId, status); clearRoute();
+            };
+            if (!progress.estimatedPosition) {
+              // Lookup is a floor-scoped authorized registry, never the sound
+              // emitter or player. Copy only the permitted estimate once.
+              const clue = getClue(task.order.target.clueId), p = clue?.estimatedPosition;
+              const age = game.runTime * 1000 - clue?.detectedAt;
+              if (!clue || clue.clueId !== task.order.target.clueId || !p ||
+                  typeof p.roomId !== 'string' || !/^(0|[1-9]\d*)$/.test(p.roomId) ||
+                  !Number.isSafeInteger(Number(p.roomId)) || ![p.x, p.y, clue.detectedAt].every(Number.isFinite) ||
+                  p.x < 0 || p.x >= CONFIG.room || p.y < 0 || p.y >= CONFIG.room || clue.detectedAt < 0 || age < 0) {
+                finish('FAILED', 'UNKNOWN_CLUE'); return true;
+              }
+              if (clue.expired || age >= 15000) { finish('FAILED', 'EXPIRED_CLUE'); return true; }
+              progress = { phase: 'NAVIGATING', clueId: clue.clueId,
+                estimatedPosition: { roomId: p.roomId, x: p.x, y: p.y }, elapsed: 0, observed: 0 };
+            }
+            progress.elapsed += dt;
+            if (progress.elapsed >= 20) { finish('FAILED', 'TIMED_OUT'); return true; }
+            const p = progress.estimatedPosition, id = Number(p.roomId), c = center(id);
+            const destination = { x: c.x - CONFIG.room / 2 + p.x, y: c.y - CONFIG.room / 2 + p.y };
+            if (!route || (route.getResult().status === 'ARRIVED' && distance(enemy, destination) > 4)) {
+              route = routeEnemy(f, enemy, id, destination);
+            }
+            const result = route.tick(dt);
+            if (result.status === 'FAILED') { finish('FAILED', result.reason); return true; }
+            if (result.status === 'ARRIVED') {
+              progress.phase = 'OBSERVING'; progress.observed += dt;
+              if (progress.observed >= 3) { finish('COMPLETED'); return true; }
+            } else progress.phase = 'NAVIGATING';
+            tasks.setProgress(task.taskId, progress); return true;
+          }
           const target = task.order.target, roomId = Number(target.roomId);
           const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
+          if (task.order.type === 'PATROL') {
+            const graph = BlindSpotRoomGraph.createRoomGraph(f.rooms);
+            const topology = JSON.stringify(f.rooms.map(r => [r.id, r.links]));
+            const progress = task.progress.allowedRooms ? task.progress : {
+              phase: 'TRANSIT', allowedRooms: graph.getRoomsWithinRadius(roomId, target.radius),
+              topology, visits: {}, completedLegs: 0, pointIndex: 0, points: null, destinationRoom: null
+            };
+            const failPatrol = reason => {
+              progress.phase = 'FAILED'; progress.reason = reason;
+              tasks.setProgress(task.taskId, progress); tasks.finish(task.taskId, 'FAILED'); clearRoute();
+            };
+            if (progress.topology !== topology) { failPatrol('TOPOLOGY_CHANGED'); return true; }
+            const currentRoom = roomAt(enemy.x, enemy.y);
+            if (progress.destinationRoom === null) {
+              // Enter at the nearest reachable member. Thereafter every room leg
+              // is a single allowed edge, so shortest routes cannot leave range.
+              const reachable = progress.allowedRooms.filter(id => graph.getDistance(currentRoom, id) !== null);
+              reachable.sort((a, b) => graph.getDistance(currentRoom, a) - graph.getDistance(currentRoom, b) || a - b);
+              if (!reachable.length) { failPatrol('UNREACHABLE'); return true; }
+              progress.destinationRoom = reachable[0];
+            }
+            if (!progress.points) {
+              const plan = enemySearchPlan(f, enemy, progress.destinationRoom);
+              if (!plan) { failPatrol('UNREACHABLE_PATROL_POINTS'); return true; }
+              progress.points = plan.searchPoints; progress.adjustments = plan.adjustments;
+            }
+            const point = progress.points[progress.pointIndex], c = center(progress.destinationRoom);
+            const destination = { x: c.x - CONFIG.room / 2 + point.x, y: c.y - CONFIG.room / 2 + point.y };
+            if (!route || (route.getResult().status === 'ARRIVED' && distance(enemy, destination) > 4)) {
+              route = routeEnemy(f, enemy, progress.destinationRoom, destination);
+            }
+            const result = route.tick(dt);
+            if (result.status === 'FAILED') { failPatrol(result.reason); return true; }
+            if (progress.allowedRooms.includes(roomAt(enemy.x, enemy.y))) progress.phase = 'PATROLLING';
+            if (result.status === 'ARRIVED') {
+              clearRoute(); progress.completedLegs++; progress.pointIndex++;
+              if (progress.pointIndex === progress.points.length) {
+                const id = progress.destinationRoom;
+                progress.visits[id] = (progress.visits[id] || 0) + 1;
+                const neighbors = graph.getNeighbors(id).filter(next => progress.allowedRooms.includes(next));
+                neighbors.sort((a, b) => (progress.visits[a] || 0) - (progress.visits[b] || 0) || a - b);
+                progress.destinationRoom = neighbors[0] ?? id;
+                progress.points = null; progress.pointIndex = 0;
+              }
+            }
+            tasks.setProgress(task.taskId, progress); return true;
+          }
           if (task.order.type === 'SEARCH') {
             const progress = task.progress.searchPoints ? task.progress : enemySearchPlan(f, enemy, roomId);
             if (!progress) {

@@ -1,13 +1,68 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2 IN_PROGRESS (M2.1/M2.2 complete); M3-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2 IN_PROGRESS (M2.1-M2.5 complete); M3-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M2.3 (five-point SEARCH using the task controller and route adapter), as documented
+continue M2.6 (fallback current-room patrol, terminal handling and behavior hooks), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M2.5 (2026-12-18, prior HEAD 9a4da3c)
+- Completed M2.4 and M2.5 this session. M2 gate remains open for M2.6.
+- INVESTIGATE uses an injected trusted floor-scoped clue lookup, default empty.
+  It copies only ID/estimated room-local position once, rejects malformed,
+  unknown, future or >=15s-old/expired clues, navigates with existing collision
+  handling, then observes for 3 active seconds. Total execution is capped at 20s;
+  pause/combat freeze timers. Same orders preserve progress, replacement clears
+  routes, and death/lifecycle invalidation uses the existing executor hooks.
+- Three actual-game fixtures verify cross-room estimated-point arrival and
+  whitelist copying, registry mutation isolation, persistent observation progress,
+  pause/combat/same-order/replacement, lifecycle disposal, unknown/expired/bad
+  clues, unreachable points, living-actor STUCK and total timeout. No raw source
+  or player state is read to resolve an investigation target.
+- Focused PowerShell: `node.exe --test --test-name-pattern='INVESTIGATE' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='INVESTIGATE' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 5831ms; no failed INVESTIGATE runs.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Exit 0, 43 passed, 0 failed, 80701ms. No runtime/test changes after this run.
+- Reviewed runtime/tests and decision/tracking diffs. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0, line-ending warnings only. TASKS and
+  PROGRESS updated; all changes left unstaged for host checkpoint.
+- No blocker, network/provider requests, secrets, paid APIs, background services
+  or Git metadata writes. This is opt-in offline/VM verification; real hearing,
+  typed reports/registry and full reactive arbitration remain M3-M5, browser
+  pixels/input/audio remain unverified. No live integration claims.
+- Next exact action: M2.6 verify fallback before assignment and after each finite
+  task's completion/failure/cancellation, current-room anchoring after cross-room
+  travel and doorway termination, bounded recovery and continued local sensing.
+  Preserve effective-task progress and expose behavior hooks for M3.
+
+## Latest supervisor increment - M2.4 (2026-12-18, prior HEAD 9a4da3c)
+- Started clean on feature/ai-commander; inspected status/diff/history and read
+  AGENTS and all seven feature docs. No interrupted work or ownership ambiguity.
+- PATROL enters the nearest reachable member of the actual graph-radius set,
+  cycles collision-validated local points and chooses least-visited allowed
+  neighbors. Radius zero repeats locally. Patrol legs use single allowed edges;
+  progress survives combat and identical orders; replacement invalidates routes.
+  Impossible geometry, topology changes and living blockers fail boundedly.
+- Focused PowerShell: `node.exe --test --test-name-pattern='PATROL' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='PATROL' tests/baseline.test.cjs`.
+  Final exit 0, 3 passed, 0 failed, 9495ms. Two prior runs each had 2 pass/1 fail:
+  corrected fixture counter initialization, then placed its visible player inside
+  the room rather than behind a wall. No production fixes needed for these failures.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Exit 0, 40 passed, 0 failed, 73930ms. Reviewed runtime/test diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings only.
+- TASKS and PROGRESS updated; changes unstaged for host checkpoint. No Git writes,
+  network, secrets, paid APIs or background services. Simulation/VM evidence only;
+  browser pixels/input/audio remain unverified. Typed reports remain M4.
+- Next: M2.5 bounded INVESTIGATE from a temporary injected authorized clue registry;
+  resolve/copy estimated room-local position only, reject unknown/expired clues,
+  test arrival/observation, interruptions, timeout, replacement and route failure.
 
 ## Audit evidence
 
