@@ -735,6 +735,7 @@
     function invalidateEnemyRoutes() {
       navigationEpoch++;
       for (const f of game.floors) for (const e of f.enemies) {
+        if (e.visualSensor) { e.visualSensor.dispose(); e.visualSensor = null; }
         if (e.taskExecution) { e.taskExecution.dispose(); e.taskExecution = null; }
         if (e.navigation) { e.navigation = null; e.target = null; }
       }
@@ -1440,6 +1441,59 @@
         && Math.abs(angleDiff(Math.atan2(target.y - e.y, target.x - e.x), e.angle)) <= CONFIG.enemyViewAngle / 2
         && lineClear(e, target, boxes);
     }
+    let visualSensorSerial = 0;
+    // Opt-in strict sensor/report seam. M4.3 supplies the shared report bus;
+    // M4.4 connects these observations to the existing reactive executor.
+    function enableEnemyVision(f, enemy, scope, updateIntervalMs = 250) {
+      if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
+      if (![scope?.sessionId, scope?.floorEpoch, enemy.id].every(v => typeof v === 'string' && v.trim()))
+        throw new TypeError('visual scope must contain nonempty string identities');
+      if (!Number.isFinite(updateIntervalMs) || updateIntervalMs <= 0) throw new RangeError('invalid visual interval');
+      const sessionId = scope.sessionId, floorEpoch = scope.floorEpoch, enemyId = enemy.id;
+      const epoch = navigationEpoch, serial = ++visualSensorSerial;
+      if (enemy.visualSensor) enemy.visualSensor.dispose();
+      let disposed = false, visible = false, lastObservation = null, lastReportedAt = -Infinity;
+      let sequence = 0, pending = [], dropped = 0;
+      const live = () => !disposed && epoch === navigationEpoch && floorNow() === f &&
+        f.enemies.includes(enemy) && enemy.hp > 0 && enemy.visualSensor === sensor;
+      const emit = (type, key, observation, timestamp) => {
+        if (pending.length === 64) { pending.shift(); dropped++; }
+        pending.push({ eventId: `${sessionId}:${floorEpoch}:${enemyId}:vision:${serial}:${++sequence}`,
+          sessionId, floorEpoch, enemyId, timestamp,
+          payload: { type, [key]: structuredClone(observation) } });
+      };
+      const sensor = Object.freeze({
+        sample(boxes) {
+          if (!live()) { sensor.dispose(); return false; }
+          if (game.mode !== 'PLAYING') return false;
+          const now = game.runTime * 1000, player = game.player;
+          // Never read hidden coordinates to construct an observation on loss.
+          if (!player || !inEnemyVision(enemy, player, boxes)) {
+            if (visible) emit('PLAYER_LOST', 'lastKnown', lastObservation, now);
+            visible = false; return true;
+          }
+          const roomId = roomAt(player.x, player.y), origin = {
+            x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
+          lastObservation = { position: { roomId: String(roomId), x: player.x - origin.x,
+            y: player.y - origin.y }, observedAt: now };
+          if (!visible || now - lastReportedAt >= updateIntervalMs) {
+            emit(visible ? 'PLAYER_POSITION_UPDATED' : 'PLAYER_SPOTTED', 'observation', lastObservation, now);
+            lastReportedAt = now;
+          }
+          visible = true; return true;
+        },
+        getState() {
+          if (!live()) sensor.dispose();
+          return structuredClone({ visible, lastObservation, dropped });
+        },
+        takeReports() {
+          if (!live()) sensor.dispose();
+          const reports = structuredClone(pending); pending = []; return reports;
+        },
+        dispose() { disposed = true; visible = false; lastObservation = null; pending = []; }
+      });
+      enemy.visualSensor = sensor; return sensor;
+    }
     function turnTowards(current, target, amount) {
       const angle = current + clamp(angleDiff(target, current), -amount, amount);
       return Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -1470,6 +1524,7 @@
     function updateEnemies(dt, boxes) {
       const f = floorNow(), p = game.player;
       for (const e of f.enemies) {
+        if (e.visualSensor) e.visualSensor.sample(boxes);
         if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) || (e.alerted && lineClear(e, p, boxes));
         if (sees) {

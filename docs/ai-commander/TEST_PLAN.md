@@ -124,6 +124,15 @@ command execution, fallback, sensing or reactive behavior integration.
 
 Use fixed deterministic RNG for precise assertions. For distribution sanity, repeated seeded samples should show the expected relationship between configured standard deviation and error spread; avoid flaky statistical thresholding.
 
+M4.1 automated evidence: three `strict visual sensor` fixtures in
+tests/baseline.test.cjs cover SEN-01 through SEN-03, room-local conversion,
+250ms report coalescing while retaining the last actual visible tick, immediate
+reacquisition, scope/copy isolation, independent observers, pause/resume, death,
+replacement/reset/menu invalidation and the bounded temporary report seam.
+Actual furniture/closed-door blockers reject sight; opening the same door permits
+sight. Legacy alert/lastSeen do not create reports. Real report-bus consumers and
+autonomous sensor wiring remain M4.3/M4.4; browser playthrough remains M12.
+
 ## Memory/context (M5/M7)
 | ID | Scenario | Expected |
 |---|---|---|

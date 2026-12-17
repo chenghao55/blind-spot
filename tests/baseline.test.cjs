@@ -60,6 +60,95 @@ function boot(seed = 20261218) {
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
+test('strict visual sensor reports acquisition, coalesced updates, frozen loss and reacquisition', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'visual',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      aim:0,cooldown:100,flash:0}; f.enemies=[e];
+    const scope={sessionId:'fixture',floorEpoch:'vision'};
+    const sensor=enableEnemyVision(f,e,scope); scope.floorEpoch='mutated';
+    Object.assign(game.player,{x:e.x+40,y:e.y});
+    const frame=(time)=>{ game.runTime=time; updateEnemies(0,blockers(f)); };
+    frame(1); const first=sensor.takeReports();
+    if(first.length!==1 || first[0].payload.type!=='PLAYER_SPOTTED' ||
+      first[0].floorEpoch!=='vision' || first[0].timestamp!==1000 ||
+      first[0].payload.observation.position.roomId!=='6' ||
+      first[0].payload.observation.position.x!==190) return 'acquire';
+    first[0].payload.observation.position.x=-1;
+    game.player.x+=10; frame(1.1);
+    if(sensor.takeReports().length || sensor.getState().lastObservation.position.x!==200) return 'coalesce';
+    frame(1.25); const update=sensor.takeReports();
+    if(update.length!==1 || update[0].payload.type!=='PLAYER_POSITION_UPDATED') return 'update';
+    game.player.x+=5; frame(1.3); const last=sensor.getState().lastObservation;
+    Object.assign(game.player,{x:e.x-50,y:e.y}); frame(1.31);
+    const lost=sensor.takeReports();
+    if(lost.length!==1 || lost[0].payload.type!=='PLAYER_LOST' ||
+      JSON.stringify(lost[0].payload.lastKnown)!==JSON.stringify(last) ||
+      last.observedAt!==1300 || sensor.getState().visible) return 'loss';
+    game.player.y+=70; frame(1.32);
+    if(sensor.takeReports().length || JSON.stringify(sensor.getState().lastObservation)!==JSON.stringify(last)) return 'hidden refresh';
+    Object.assign(game.player,{x:e.x+35,y:e.y}); frame(1.33);
+    const reacquired=sensor.takeReports();
+    if(reacquired.length!==1 || reacquired[0].payload.type!=='PLAYER_SPOTTED') return 'reacquire';
+    if(new Set([...first,...update,...lost,...reacquired].map(r=>r.eventId)).size!==4) return 'identity';
+    if(Object.keys(reacquired[0].payload.observation).sort().join(',')!=='observedAt,position') return 'payload';
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('strict visual sensor rejects cone, range, furniture and closed doors despite combat alert', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'geometry',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:100,flash:0,alerted:true,lastSeen:{x:999,y:999}}; f.enemies=[e];
+    const sensor=enableEnemyVision(f,e,{sessionId:'fixture',floorEpoch:'geometry'});
+    const sample=(x,y,boxes)=>{ Object.assign(game.player,{x,y}); game.runTime+=.04;
+      sensor.sample(boxes); return sensor.takeReports(); };
+    if(sample(e.x-40,e.y,[]).length || sample(e.x+301,e.y,[]).length ||
+      sample(e.x,e.y+40,[]).length) return 'range/cone';
+    if(sample(e.x+80,e.y,[{x:e.x+20,y:e.y-30,w:20,h:60}]).length) return 'furniture';
+    const d=f.doors[0], a=doorApproach(d,d.roomA), b=doorApproach(d,d.roomB);
+    Object.assign(e,a); e.angle=Math.atan2(b.y-a.y,b.x-a.x); d.open=false;
+    if(sample(b.x,b.y,blockers(f)).length) return 'closed door';
+    d.open=true;
+    const open=sample(b.x,b.y,blockers(f));
+    if(open.length!==1 || open[0].payload.type!=='PLAYER_SPOTTED') return 'open door';
+    d.open=false; const loss=sample(b.x,b.y,blockers(f));
+    if(loss.length!==1 || loss[0].payload.type!=='PLAYER_LOST') return 'door loss';
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('strict visual sensor isolates observers, bounds pending reports and disposes stale lifetimes', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const a={id:'a',...center(0),hp:50,angle:0}, b={id:'b',...center(0),hp:50,angle:Math.PI};
+    f.enemies=[a,b]; Object.assign(game.player,{x:a.x+30,y:a.y});
+    const scope={sessionId:'fixture',floorEpoch:'lifetime'};
+    const sa=enableEnemyVision(f,a,scope), sb=enableEnemyVision(f,b,scope);
+    sa.sample([]); sb.sample([]);
+    if(!sa.getState().visible || sb.getState().visible || sb.takeReports().length) return 'observer isolation';
+    sa.takeReports(); pause(); game.player.x=a.x-30; game.runTime+=1; sa.sample([]);
+    if(!sa.getState().visible || sa.takeReports().length) return 'pause';
+    resume(); sa.sample([]);
+    if(sa.takeReports()[0]?.payload.type!=='PLAYER_LOST') return 'resume';
+    for(let i=0;i<100;i++){game.runTime+=.3; game.player.x=a.x+(i%2?30:-30); sa.sample([]);}
+    if(sa.takeReports().length!==64 || sa.getState().dropped!==35) return 'bounded';
+    a.hp=0; sa.sample([]);
+    if(sa.getState().visible || sa.getState().lastObservation || sa.takeReports().length) return 'death';
+    a.hp=50; const replacement=enableEnemyVision(f,a,scope); replacement.sample([]);
+    if(sa.sample([])!==false) return 'revive stale';
+    invalidateEnemyRoutes();
+    if(replacement.sample([])!==false || replacement.getState().lastObservation || a.visualSensor) return 'reset';
+    const fresh=enableEnemyVision(f,a,{...scope,floorEpoch:'new'}); fresh.sample([]);
+    menu(); if(fresh.sample([])!==false || fresh.takeReports().length) return 'menu';
+    return 'ok';
+  })()`), 'ok');
+});
+
 test('behavior arbitration yields tasks and fallback to local reactions while preserving combat', () => {
   const run = boot();
   assert.equal(run(`(() => {

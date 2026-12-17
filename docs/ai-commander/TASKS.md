@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M3 complete on feature/ai-commander; M4.1 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M3 and M4.1 complete on feature/ai-commander; M4.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -38,7 +38,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate:** fixture events drive correct state transitions including reacquisition, new orders and timeout. Tasks resume only if still active.
 
 ## M4 — Perception & Report (M1, M3; may develop portions alongside earlier tests)
-- [ ] M4.1 Connect real visual observations and occlusion/range rules; emit SPOTTED on acquisition incl. reacquisition, LOST on loss and coalesced updates while visible.
+- [x] M4.1 Connect real visual observations and occlusion/range rules; emit SPOTTED on acquisition incl. reacquisition, LOST on loss and coalesced updates while visible. Three actual-game strict-sensor fixtures pass; full offline suite 60/60. Opt-in sensor keeps latest legitimate observation between 250ms reports, excludes legacy alerts, freezes loss data, isolates observers and clears stale lifetimes (PROGRESS). Shared bus/behavior consumption remain M4.3/M4.4.
 - [ ] M4.2 Extend/reuse actual sound emissions and hearing; normal walk/knife inaudible; sprint/dash medium; gunfire high. Apply configured game attenuation, threshold and single sampled Gaussian estimate per heard event; deterministic test RNG.
 - [ ] M4.3 Add typed reports for task outcomes, damage/death, local search and sound investigation completion; dedupe and floor identity checks.
 - [ ] M4.4 Connect real events to autonomous behaviors. Verify no hidden engine truth reaches reports.

@@ -1,13 +1,48 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3 COMPLETE; M4-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3 COMPLETE; M4 IN_PROGRESS (M4.1 complete); M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M4.1 (strict visual observations and acquisition/loss/update events), as documented
+continue M4.2 (real player sound emissions, hearing and estimated clues), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M4.1 (2026-12-18, prior HEAD 4703556)
+- Started clean on feature/ai-commander; read root instructions and all seven
+  feature docs, inspected Git status/diff/history. No unfinished changes or
+  ownership ambiguity. Completed one focused task; M4 gate remains open.
+- Added opt-in enableEnemyVision sampled by the real whole-floor enemy loop
+  before combat turning. Reuses strict 300px/120-degree/occlusion sight, excludes
+  legacy alerted/lastSeen damage data and omits weapon/hidden player properties.
+  Copies room-local visual data and trusted session/floor/enemy identity.
+- SPOTTED includes reacquisition, visible updates coalesce at configurable 250ms,
+  and LOST preserves the last actual observation/time even between reports.
+  Unique sensor/sequence event IDs, copied snapshots/reports, per-observer state,
+  pause freeze and death/replacement/reset/menu disposal are covered. Pending
+  reports are a bounded 64-entry drain seam with dropped count, not floor history;
+  M4.3 must consume it into the shared bus, M4.4 wires real reactive behavior.
+- Three actual-game VM fixtures cover cone/range/furniture, actual closed/open
+  doors, acquisition/loss/reacquisition, frozen loss after hidden movement,
+  coalescing, local coordinates, identity/copy isolation, independent observers,
+  pause/resume, bounded buffering and stale lifetime disposal.
+- Focused PowerShell: `node.exe --test --test-name-pattern='strict visual sensor' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='strict visual sensor' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 2326ms. No failing test runs.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Exit 0, 60 passed, 0 failed, 66892ms. Runtime/tests unchanged after full run.
+- Reviewed runtime/test/decision/test-plan/tracking diffs. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS and PROGRESS updated; all changes unstaged for host checkpoint.
+- No blocker, Git metadata writes, external/paid requests, secrets, deployment,
+  global setting changes or background services. Browser visuals/input/audio and
+  full playable sessions remain unverified. Ordinary NPC combat is unchanged.
+- Next exact action: M4.2 add actual sprint cadence/dash/gunfire emissions with
+  configured attenuation, threshold, independently sampled Gaussian axes and
+  legal estimate projection; walking/knife remain inaudible. Use deterministic
+  RNG, test once-per-listener/emission sampling and absence of raw source fields.
 
 ## Latest supervisor increment - M3.4 (2026-12-18, prior HEAD b1cf1a5)
 - Completed two tasks this session: M3.3 and M3.4. M3 fixture-driven simulation

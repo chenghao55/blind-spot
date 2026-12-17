@@ -1,6 +1,19 @@
 # Decision log — design source of truth
 Date of consolidation: 2026-12-18. Confirmed decisions below reflect the latest conversation; if a prior draft differs, use the current entry. SPEC captures the normative behavior. Implementation-level choices still require code audit, not further product speculation.
 
+## M4.1 implementation note
+Strict visual sensing is opt-in via enableEnemyVision, independent of legacy
+alert/damage combat state. Each whole-floor tick samples the existing cone/range/
+occlusion predicate before combat turns. Keep the latest actual observation every
+visible tick; report acquisition/reacquisition immediately, updates at configurable
+250ms intervals, and loss with the last observed point/time. Omit weapon (no
+observable-weapon rule). Reports carry copied trusted scope and unique sensor/
+sequence identities. Until M4.3 supplies the bus, takeReports drains a bounded
+64-entry pending seam with an explicit dropped counter; this is not floor history.
+Death/replacement and navigation lifecycle invalidation seal the sensor and clear
+its pending data. M4.4 connects these real observations to autonomous reactions;
+existing combat behavior is preserved at this increment.
+
 ## Confirmed
 | ID | Decision |
 |---|---|
