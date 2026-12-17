@@ -734,7 +734,9 @@
     let navigationEpoch = 0;
     function invalidateEnemyRoutes() {
       navigationEpoch++;
+      nextSprintSoundAt = 0;
       for (const f of game.floors) for (const e of f.enemies) {
+        if (e.hearingSensor) { e.hearingSensor.dispose(); e.hearingSensor = null; }
         if (e.visualSensor) { e.visualSensor.dispose(); e.visualSensor = null; }
         if (e.taskExecution) { e.taskExecution.dispose(); e.taskExecution = null; }
         if (e.navigation) { e.navigation = null; e.target = null; }
@@ -1411,6 +1413,7 @@
         if (p.pistolTimer > 0) return;
         if (!p.mag) { notice('彈匣已空 — 按 R 換彈'); return; } p.mag--; p.pistolTimer = CONFIG.pistolCooldown; p.flash = CONFIG.flashLife;
         sound.play('shot', CONFIG.shotVolume);
+        emitPlayerSound('GUNFIRE');
         const hit = cast(p, p.facing + rand(-CONFIG.pistolSpread, CONFIG.pistolSpread), SIZE * 1.5, boxes, enemies);
         if (hit.target) damageEnemy(hit.target, CONFIG.pistolDamage); game.effects.push({ type: 'bullet', x: p.x, y: p.y, tx: hit.x, ty: hit.y, time: CONFIG.bulletLife, enemy: false });
       } else if (p.knifeTimer <= 0) {
@@ -1442,6 +1445,84 @@
         && lineClear(e, target, boxes);
     }
     let visualSensorSerial = 0;
+    let hearingSerial = 0, nextSprintSoundAt = 0;
+    const HEARING = Object.freeze({ mediumRange: 360, highRange: 750, exponent: 1.4,
+      furnitureMultiplier: .5, threshold: .1, sigmaMin: 12, sigmaSpan: 78,
+      projectionRadius: 60, sprintIntervalMs: 500 });
+    // Raw emissions stay in this synchronous engine adapter. Only estimates leave it.
+    function emitPlayerSound(type) {
+      if (game.mode !== 'PLAYING' || !['SPRINT', 'DASH', 'GUNFIRE'].includes(type)) return;
+      const f = floorNow(), source = { x: game.player.x, y: game.player.y };
+      const hard = [...f.walls, ...f.doors.filter(d => !d.open).map(d => d.bounds)], boxes = blockers(f);
+      for (const e of f.enemies) if (e.hearingSensor) e.hearingSensor.hear(type, source, hard, boxes);
+    }
+    function enableEnemyHearing(f, enemy, scope, rng = Math.random, options = {}) {
+      if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
+      if (![scope?.sessionId, scope?.floorEpoch, enemy.id].every(v => typeof v === 'string' && v.trim()) ||
+          typeof rng !== 'function') throw new TypeError('invalid hearing scope or RNG');
+      const { sprintIntervalMs, ...hearingDefaults } = HEARING;
+      const config = { ...hearingDefaults, ...options };
+      if (Object.keys(options).some(k => !Object.hasOwn(hearingDefaults, k)) ||
+          Object.values(config).some(v => !Number.isFinite(v) || v <= 0) ||
+          config.threshold > 1 || config.furnitureMultiplier > 1 || config.projectionRadius > 60)
+        throw new RangeError('invalid hearing configuration');
+      const { sessionId, floorEpoch } = scope, enemyId = enemy.id;
+      const epoch = navigationEpoch, serial = ++hearingSerial;
+      if (enemy.hearingSensor) enemy.hearingSensor.dispose();
+      let disposed = false, sequence = 0, pending = [], diagnostics = [], dropped = 0;
+      const live = () => !disposed && epoch === navigationEpoch && floorNow() === f &&
+        f.enemies.includes(enemy) && enemy.hp > 0 && enemy.hearingSensor === sensor;
+      const append = (list, item) => { if (list.length === 64) { list.shift(); dropped++; } list.push(item); };
+      const normal = () => {
+        const u = rng(), v = rng();
+        if (![u, v].every(n => Number.isFinite(n) && n >= 0 && n < 1)) return NaN;
+        return Math.sqrt(-2 * Math.log(Math.max(Number.MIN_VALUE, u))) * Math.cos(TAU * v);
+      };
+      const sensor = Object.freeze({
+        hear(type, source, hard, boxes) {
+          if (!live()) { sensor.dispose(); return false; }
+          if (game.mode !== 'PLAYING' || !['SPRINT', 'DASH', 'GUNFIRE'].includes(type)) return false;
+          const range = type === 'GUNFIRE' ? config.highRange : config.mediumRange;
+          const strength = Math.max(0, 1 - distance(enemy, source) / range) ** config.exponent *
+            (lineClear(source, enemy, boxes) ? 1 : config.furnitureMultiplier);
+          if (strength < config.threshold || !lineClear(source, enemy, hard)) return false;
+          const sigma = config.sigmaMin + config.sigmaSpan * (1 - clamp(strength, 0, 1));
+          const sample = { x: source.x + normal() * sigma, y: source.y + normal() * sigma };
+          const legal = p => p.x >= enemy.radius && p.y >= enemy.radius &&
+            p.x <= SIZE - enemy.radius && p.y <= SIZE - enemy.radius && canStand(p, enemy.radius, boxes);
+          let estimate = Number.isFinite(sample.x) && Number.isFinite(sample.y) && legal(sample) ? sample : null;
+          if (!estimate && Number.isFinite(sample.x) && Number.isFinite(sample.y)) {
+            const candidates = [];
+            const left = Math.ceil((sample.x - config.projectionRadius) / 15) * 15;
+            const top = Math.ceil((sample.y - config.projectionRadius) / 15) * 15;
+            for (let row = 0; row <= 8; row++) {
+              for (let column = 0; column <= 8; column++) {
+                const x = left + column * 15, y = top + row * 15;
+                const p = { x, y };
+                if (distance(sample, p) <= config.projectionRadius && legal(p)) candidates.push(p);
+              }
+            }
+            candidates.sort((a, b) => distance(sample, a) - distance(sample, b) || a.y - b.y || a.x - b.x);
+            estimate = candidates[0];
+          }
+          if (!estimate) {
+            append(diagnostics, { timestamp: game.runTime * 1000, reason: 'NO_LEGAL_ESTIMATE' }); return false;
+          }
+          const id = `${sessionId}:${floorEpoch}:${enemyId}:hearing:${serial}:${++sequence}`;
+          const roomId = roomAt(estimate.x, estimate.y);
+          append(pending, { eventId: id, sessionId, floorEpoch, enemyId, timestamp: game.runTime * 1000,
+            payload: { type: 'SOUND_DETECTED', clue: { clueId: id, soundType: type,
+              detectedAt: game.runTime * 1000, estimatedPosition: { roomId: String(roomId),
+                x: estimate.x - roomId % CONFIG.grid * CONFIG.room,
+                y: estimate.y - Math.floor(roomId / CONFIG.grid) * CONFIG.room } } } });
+          return true;
+        },
+        takeReports() { if (!live()) sensor.dispose(); const result = structuredClone(pending); pending = []; return result; },
+        getState() { if (!live()) sensor.dispose(); return structuredClone({ diagnostics, dropped }); },
+        dispose() { disposed = true; pending = []; diagnostics = []; }
+      });
+      enemy.hearingSensor = sensor; return sensor;
+    }
     // Opt-in strict sensor/report seam. M4.3 supplies the shared report bus;
     // M4.4 connects these observations to the existing reactive executor.
     function enableEnemyVision(f, enemy, scope, updateIntervalMs = 250) {
@@ -1524,6 +1605,7 @@
     function updateEnemies(dt, boxes) {
       const f = floorNow(), p = game.player;
       for (const e of f.enemies) {
+        if (e.hp <= 0 && e.hearingSensor) e.hearingSensor.dispose();
         if (e.visualSensor) e.visualSensor.sample(boxes);
         if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) || (e.alerted && lineClear(e, p, boxes));
@@ -1580,10 +1662,12 @@
       const p = game.player; if (p.dash || p.dashCooldown > 0) return;
       const direction = movementInput(); if (!direction.x && !direction.y) { notice('按住移動方向，再按 Space 突進'); return; }
       cancelAction(); p.sprinting = false; p.dash = { ...direction, remaining: CONFIG.dashDuration }; p.dashCooldown = CONFIG.dashCooldown;
+      emitPlayerSound('DASH'); nextSprintSoundAt = game.runTime * 1000 + HEARING.sprintIntervalMs;
     }
     function update(dt) {
       game.runTime += dt; const p = game.player, f = floorNow(), boxes = blockers(f);
       const direction = movementInput(); p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+      const beforeMovement = { x: p.x, y: p.y }, wasDashing = !!p.dash;
       p.sprinting = !p.dash && moving() && sprintHeld();
       if (p.sprinting && p.action) { cancelAction(); notice('動作已中斷'); }
       if (p.dash) {
@@ -1593,6 +1677,9 @@
       } else {
         const speed = CONFIG.speed * (p.sprinting ? CONFIG.sprint : 1);
         moveActor(p, direction.x * speed * dt, direction.y * speed * dt, boxes, f.enemies);
+      }
+      if (!wasDashing && p.sprinting && distance(beforeMovement, p) > .02 && game.runTime * 1000 >= nextSprintSoundAt) {
+        emitPlayerSound('SPRINT'); nextSprintSoundAt = game.runTime * 1000 + HEARING.sprintIntervalMs;
       }
       resetCamera(); updateFacing(); updateAction(dt); p.knifeTimer = Math.max(0, p.knifeTimer - dt); p.pistolTimer = Math.max(0, p.pistolTimer - dt); p.flash = Math.max(0, p.flash - dt); p.hurt = Math.max(0, p.hurt - dt);
       game.stats.visitedRoomIds.add(`${game.currentFloor}:${roomAt(p.x, p.y)}`);

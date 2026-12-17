@@ -82,6 +82,19 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M4.2: opt-in enableEnemyHearing receives synchronous player-action emissions;
+raw sources remain inside the engine adapter. Apply M0.5 ranges/attenuation and
+threshold before four RNG draws (separate Box-Muller draws per axis). Store one
+copied room-local estimate per listener/emission; no frame resampling. Projection
+uses at most 81 grid candidates within 60px of the sample, NPC radius clearance,
+and deterministic distance/y/x ordering; no legal point records only
+NO_LEGAL_ESTIMATE/time. Pending reports and skip diagnostics each cap at 64 with
+a dropped counter until M4.3 consumes the seam. Hearing options validate before
+replacing a sensor; sprint cadence is global HEARING.sprintIntervalMs. Sprint
+requires actual movement, dash emits once at activation, successful player shots
+emit once; walk/knife/empty-mag/cooldown produce no emission. Floor reset resets
+cadence and disposes sensors. Real reaction wiring remains M4.4.
+
 | Date | Milestone / evidence | Choice / rationale |
 |---|---|---|
 | 2026-12-18 | M3.4 / reaction replacement fixtures | After successful changed assignment, terminate live pursuit/local-search/sound reactions as INTERRUPTED/NEW_TASK and invalidate their route. Do not clear authorized observation history or active visual combat. Failed normalization and identical active orders have no reaction side effects. Resume by reading the controller's latest effective assignment each tick; death/lifecycle disposal seals saved routes and executors. A subsequent legitimate sight loss can start a new response to the current observation. |

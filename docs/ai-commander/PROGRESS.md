@@ -1,13 +1,54 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3 COMPLETE; M4 IN_PROGRESS (M4.1 complete); M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3 COMPLETE; M4 IN_PROGRESS (M4.1-M4.2 complete); M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M4.2 (real player sound emissions, hearing and estimated clues), as documented
+continue M4.3 (typed outcome/damage/death reports and shared report bus), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M4.2 (2026-12-18, prior HEAD 95a9504)
+- Started clean on feature/ai-commander; read root instructions and seven feature
+  documents, inspected status/diff/history. No unfinished work or ownership ambiguity.
+  Completed one task; M4 gate remains open. All changes unstaged for host checkpoint.
+- Opt-in hearing sensors now receive actual moved sprint emissions at 500ms cadence,
+  dash once per activation and successful player gunfire once per shot. Walk, knife,
+  empty magazine and cooldown attempts are silent. Audio playback remains separate.
+- Uses audited 360/750px ranges, distance exponent 1.4, furniture multiplier .5,
+  walls/closed-door blocking and .1 threshold. Four deterministic RNG draws produce
+  independent Gaussian axes once per listener/emission. Sigma uses received strength.
+  Legal estimates retain room-local coordinates only; projection checks at most 81
+  candidates within 60px of the sample, never substitutes the true source. Failure
+  records sanitized NO_LEGAL_ESTIMATE/time. Reports/diagnostics cap at 64 each.
+- Four actual-game VM fixtures cover action hooks/cadence, medium/high strength,
+  threshold/furniture, actual closed/open doors, explicit Gaussian axes, no repeated
+  sampling, payload whitelist, off-map/obstacle projection and skip, configuration
+  validation before sensor replacement, pause/death/replacement/lifecycle disposal.
+- Focused PowerShell: `node.exe --test --test-name-pattern='hearing sensor' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='hearing sensor' tests/baseline.test.cjs`.
+  Final exit 0, 4 passed, 0 failed, 3598ms. Initial 3-test run failed the cadence
+  fixture at a floating-point boundary; checked just beyond 500ms, then 3/3 passed.
+  Added edge fixture initially failed twice: expected 15px then 30px while passing
+  empty blockers. Corrected to actual wall geometry; final four fixtures pass.
+- Interim full suite: 63/63 passed, 75645ms. Review then bounded projection loops
+  explicitly and added configuration/off-map fixture. Final full PowerShell:
+  `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Exit 0, 64 passed, 0 failed, 81895ms. Runtime/tests unchanged after final run.
+- Reviewed runtime/tests/decisions/test-plan/tracking diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS/PROGRESS updated. No Git metadata writes, external/paid requests,
+  secrets, global settings, deployment or background processes.
+- Limits: opt-in hearing report seam only; shared typed bus/deduplication M4.3,
+  real autonomous sensor consumption M4.4 and balance M12 remain. No browser
+  visuals/audio/input or full playable-session verification claimed. No blocker.
+- Next exact action: M4.3 build scoped typed report bus, dedupe/stale-epoch checks,
+  consume visual/hearing pending seams and emit task outcomes, damage/death,
+  local-search/sound-investigation completion exactly once. Preserve terminal
+  outcomes through disposal so death reporting cannot be lost. Test payload
+  whitelist, duplicate/stale rejection and real executor/combat outcomes.
 
 ## Latest supervisor increment - M4.1 (2026-12-18, prior HEAD 4703556)
 - Started clean on feature/ai-commander; read root instructions and all seven

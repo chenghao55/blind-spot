@@ -110,6 +110,18 @@ command execution, fallback, sensing or reactive behavior integration.
 | AUT-12 | Agent dies during navigation/investigation | Stop activity, remove active observer and ignore subsequent commands |
 
 ## Perception and reports (M4)
+M4.2 automated evidence: four `hearing sensor` browser-VM fixtures exercise
+actual sprint/dash/player-shot hooks, walk/knife/empty-mag/cooldown silence,
+500ms sprint cadence, same-class dash, threshold/high range/furniture attenuation,
+independent deterministic Gaussian axes, single sampling and sanitized payloads.
+Actual closed/open portals, NPC-radius projection, off-map skip/project, bounded
+pending reports/diagnostics, option validation atomicity, pause and sensor
+replacement/death/floor invalidation are covered. Real behavior consumption and
+shared report-bus deduplication remain M4.3/M4.4; balance remains M12.
+
+- PowerShell: `node.exe --test --test-name-pattern='hearing sensor' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='hearing sensor' tests/baseline.test.cjs`
+
 | ID | Scenario | Expected |
 |---|---|---|
 | SEN-01 | Actual sight vs behind geometry / outside perception | Only legitimate visibility produces observation |

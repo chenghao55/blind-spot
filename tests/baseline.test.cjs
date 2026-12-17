@@ -60,6 +60,122 @@ function boot(seed = 20261218) {
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
+test('hearing sensor uses received strength, independent Gaussian axes and sanitized stable reports', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'hear',...center(6),roomId:6,radius:11,hp:50}; f.enemies=[e];
+    const source={x:e.x+40,y:e.y}; let calls=0;
+    const values=[Math.exp(-.5),0,Math.exp(-2),.5];
+    const sensor=enableEnemyHearing(f,e,{sessionId:'s',floorEpoch:'f'},()=>values[calls++%4]);
+    const sigma=12+78*(1-(1-40/360)**1.4);
+    if(!sensor.hear('SPRINT',source,[],[])) return 'heard';
+    const first=sensor.takeReports()[0], p=first.payload.clue.estimatedPosition;
+    if(Math.abs(p.x-(190+sigma))>1e-8 || Math.abs(p.y-(150-2*sigma))>1e-8 || calls!==4) return 'gaussian';
+    if(Object.keys(first.payload.clue).sort().join(',')!=='clueId,detectedAt,estimatedPosition,soundType' ||
+        first.sessionId!=='s' || first.floorEpoch!=='f' || p.roomId!=='6') return 'whitelist';
+    const copy=JSON.stringify(first); source.x+=200;
+    for(let i=0;i<20;i++) sensor.takeReports();
+    if(calls!==4 || JSON.stringify(first)!==copy) return 'resampled';
+    source.x=e.x+40; sensor.hear('DASH',source,[],[]);
+    const dash=sensor.takeReports()[0];
+    if(JSON.stringify(dash.payload.clue.estimatedPosition)!==JSON.stringify(p) || dash.eventId===first.eventId) return 'medium';
+    sensor.hear('SPRINT',source,[],[{x:e.x+10,y:e.y-20,w:10,h:40}]);
+    const weak=sensor.takeReports()[0].payload.clue.estimatedPosition;
+    if(weak.x<=p.x || weak.y>=p.y) return 'attenuation';
+    source.x=e.x+359; const before=calls;
+    if(sensor.hear('SPRINT',source,[],[]) || calls!==before) return 'threshold';
+    if(!sensor.hear('GUNFIRE',source,[],[]) || calls!==before+4) return 'high range';
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('hearing sensor honors actual doors, legal projection, failure bounds and sensor lifetimes', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[]; const d=f.doors[0];
+    const a=doorApproach(d,d.roomA), b=doorApproach(d,d.roomB);
+    const e={id:'door-hear',...a,roomId:d.roomA,radius:11,hp:50}; f.enemies=[e];
+    Object.assign(game.player,b); let calls=0;
+    const sensor=enableEnemyHearing(f,e,{sessionId:'s',floorEpoch:'f'},()=>{calls++; return .5;});
+    emitPlayerSound('DASH'); if(calls || sensor.takeReports().length) return 'closed door';
+    d.open=true; emitPlayerSound('DASH');
+    if(calls!==4 || sensor.takeReports().length!==1) return 'open door';
+    Object.assign(e,center(6));
+    const source={x:e.x+50,y:e.y}, box={x:source.x-10,y:source.y-10,w:20,h:20};
+    if(!sensor.hear('DASH',source,[],[box])) return 'project';
+    const p=sensor.takeReports()[0].payload.clue.estimatedPosition;
+    const global={x:Number(p.roomId)%5*300+p.x,y:Math.floor(Number(p.roomId)/5)*300+p.y};
+    if(!canStand(global,11,[box]) || distance(global,source)===0) return 'illegal estimate';
+    if(sensor.hear('DASH',source,[],[{x:source.x-200,y:source.y-200,w:400,h:400}]) ||
+        sensor.getState().diagnostics.at(-1).reason!=='NO_LEGAL_ESTIMATE') return 'skip';
+    game.mode='PAUSED'; const before=calls; emitPlayerSound('DASH');
+    if(calls!==before || sensor.takeReports().length) return 'pause'; game.mode='PLAYING';
+    for(let i=0;i<70;i++) sensor.hear('DASH',source,[],[]);
+    if(sensor.takeReports().length!==64 || sensor.getState().dropped!==6) return 'bound';
+    const next=enableEnemyHearing(f,e,{sessionId:'s',floorEpoch:'new'},()=>.5);
+    if(sensor.hear('DASH',source,[],[])) return 'replacement';
+    e.hp=0; updateEnemies(0,blockers(f));
+    if(next.hear('DASH',source,[],[]) || next.takeReports().length) return 'death';
+    e.hp=50; const last=enableEnemyHearing(f,e,{sessionId:'s',floorEpoch:'last'},()=>.5);
+    invalidateEnemyRoutes();
+    return !last.hear('DASH',source,[],[]) && !e.hearingSensor ? 'ok' : 'lifecycle';
+  })()`),'ok');
+});
+
+test('hearing sensor bounds off-map samples and validates configuration without replacing a live sensor', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'edge',...center(0),roomId:0,radius:11,hp:50}; f.enemies=[e];
+    const scope={sessionId:'s',floorEpoch:'edge'}, source={x:25,y:25};
+    let calls=0;
+    const sensor=enableEnemyHearing(f,e,scope,()=>{calls++;return calls%2?Number.MIN_VALUE:.5;});
+    if(sensor.hear('GUNFIRE',source,[],[]) || calls!==4 || sensor.takeReports().length ||
+        sensor.getState().diagnostics.length!==1) return 'off map skip';
+    for(const options of [{threshold:NaN},{projectionRadius:Infinity},{projectionRadius:61},
+        {mediumRange:-1},{threshold:2},{sprintIntervalMs:10},{unknown:1}]) {
+      let rejected=false; try {enableEnemyHearing(f,e,scope,()=>.5,options);} catch {rejected=true;}
+      if(!rejected || e.hearingSensor!==sensor) return 'config';
+    }
+    // A sample just outside the map projects near that sample, not to the source.
+    let n=0; const values=[Math.exp(-.5),.5,Math.exp(-.5),.25];
+    const projected=enableEnemyHearing(f,e,scope,()=>values[n++%4],{sigmaMin:40,sigmaSpan:1});
+    if(!projected.hear('GUNFIRE',source,[],blockers(f))) return 'off map project';
+    const p=projected.takeReports()[0].payload.clue.estimatedPosition;
+    if(p.roomId!=='0' || p.x!==30 || p.y!==30 || !canStand(p,11,blockers(f))) return 'edge geometry';
+    return 'ok';
+  })()`),'ok');
+});
+
+test('hearing sensor receives actual sprint cadence, dash and successful gunfire only', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,center(6));
+    const e={id:'actions',x:game.player.x,y:game.player.y+80,roomId:6,radius:11,hp:50,
+      angle:Math.PI/2,aim:0,cooldown:999,flash:0}; f.enemies=[e];
+    const sensor=enableEnemyHearing(f,e,{sessionId:'s',floorEpoch:'actions'},()=>.5);
+    keys.add('KeyD'); update(.01); keys.clear(); attack();
+    if(sensor.takeReports().length) return 'walk knife';
+    keys.add('KeyD'); keys.add('ShiftLeft'); update(.01);
+    const sprint=sensor.takeReports();
+    if(sprint.length!==1 || sprint[0].payload.clue.soundType!=='SPRINT') return 'sprint';
+    for(let i=0;i<10;i++) update(.04);
+    if(sensor.takeReports().length) return 'cadence';
+    update(.11); if(sensor.takeReports().length!==1) return 'next sprint';
+    startDash(); startDash();
+    const dash=sensor.takeReports();
+    if(dash.length!==1 || dash[0].payload.clue.soundType!=='DASH') return 'dash';
+    update(.15); if(sensor.takeReports().length) return 'duplicate sprint';
+    keys.clear(); Object.assign(game.player,{weapon:'pistol',hasPistol:true,mag:2,pistolTimer:0});
+    attack(); attack(); const shot=sensor.takeReports();
+    if(shot.length!==1 || shot[0].payload.clue.soundType!=='GUNFIRE') return 'gunfire';
+    Object.assign(game.player,{mag:0,pistolTimer:0}); attack();
+    return sensor.takeReports().length===0 ? 'ok' : 'empty mag';
+  })()`),'ok');
+});
+
 test('strict visual sensor reports acquisition, coalesced updates, frozen loss and reacquisition', () => {
   const run = boot();
   assert.equal(run(`(() => {
