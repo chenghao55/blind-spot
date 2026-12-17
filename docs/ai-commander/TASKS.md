@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0/M1 and M2.1 complete on feature/ai-commander; M2.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0/M1 and M2.1/M2.2 complete on feature/ai-commander; M2.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -23,7 +23,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 
 ## M2 — Task Controller (M1)
 - [x] M2.1 Implement single assignment lifecycle, replacement/cancellation, effective task and persisted local progress. Six lifecycle unit tests plus browser-VM loading fixture; combined suite 31/31 (PROGRESS). Pure opt-in controller; command execution and behavior wiring remain below/M3.
-- [ ] M2.2 Implement MOVE, GUARD, IDLE.
+- [x] M2.2 Implement MOVE, GUARD, IDLE. Three actual-game executor fixtures pass; full offline suite 34/34. Opt-in execution preserves local combat, consumes route outcomes, holds persistent tasks and cancels stale/dead/lifecycle work (PROGRESS). Reports/full arbitration remain M3/M4.
 - [ ] M2.3 Implement SEARCH with four inset corners + center, obstacle-safe validation, visit tracking; distinguish failure vs completed search.
 - [ ] M2.4 Implement PATROL graph-radius allowed set; transit, persistent patrol and radius 0.
 - [ ] M2.5 Implement INVESTIGATE using known clue estimates; use fixture/temporary injected authorized clue registry until M4/M5.

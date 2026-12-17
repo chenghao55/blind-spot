@@ -42,6 +42,16 @@ input/audio or full game playthrough is claimed. Tasks/behavior FSM remain M2/M3
 
 ## Tasks and autonomy (M2/M3)
 
+M2.2 evidence: three actual-game VM fixtures cover MOVE room/point arrival,
+blocked-target failure and terminal reassignment; persistent GUARD/IDLE,
+combat interruption/latest-task resume, identical interrupted no-op, route
+replacement, invalid-shape atomicity, pause, cancellation, death and lifecycle
+disposal. Movement checks speed and collision clearance. Task outcome reports
+and full fallback/arbitration integration remain M2.6/M3/M4.
+
+- PowerShell: `node.exe --test --test-name-pattern='executor|GUARD and IDLE' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='executor|GUARD and IDLE' tests/baseline.test.cjs`
+
 M2.1 evidence: `tests/task-controller.test.cjs` covers assignment-only parts of
 TASK-05/08 and ORD-07: three retained SEARCH visits across interruption, same
 active order equality for six command shapes, replacement/cancellation, stale

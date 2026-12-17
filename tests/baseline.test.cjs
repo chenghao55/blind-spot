@@ -100,6 +100,91 @@ test('browser task lifecycle module loads offline without changing ordinary NPC 
   })()`), true);
 });
 
+test('MOVE executor reaches room and local point, fails blocked targets and permits reassignment', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(), d=f.doors[0]; f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'fixture',...center(d.roomA),roomId:d.roomA,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    const order={enemyId:e.id,type:'MOVE',target:{roomId:String(d.roomB)}};
+    const first=c.assign(order).task;
+    for(let i=0;i<2000 && c.getTask().status!=='COMPLETED';i++) {
+      const before={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+      if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) return 'illegal movement';
+    }
+    if(c.getTask().status!=='COMPLETED' || distance(e,center(d.roomB))>4 || e.navigation) return 'room arrival';
+    const second=c.assign(order).task;
+    if(first.taskId===second.taskId) return 'terminal reuse';
+    updateEnemies(.04,blockers(f));
+    if(c.getTask().status!=='COMPLETED') return 'repeat completion';
+    c.assign({enemyId:e.id,type:'MOVE',target:{roomId:String(d.roomB),position:{x:90,y:110}}});
+    const origin={x:d.roomB%5*300,y:Math.floor(d.roomB/5)*300};
+    for(let i=0;i<1000 && c.getTask().status!=='COMPLETED';i++) updateEnemies(.04,blockers(f));
+    if(c.getTask().status!=='COMPLETED' || distance(e,{x:origin.x+90,y:origin.y+110})>4) return 'local conversion';
+    f.furniture=[{bounds:{x:origin.x+140,y:origin.y+140,w:20,h:20}}];
+    c.assign(order); updateEnemies(.04,blockers(f));
+    return c.getTask().status==='FAILED' && c.getTask().progress.reason==='UNREACHABLE' && !e.navigation ? 'ok' : 'blocked';
+  })()`), 'ok');
+});
+
+test('GUARD and IDLE persist, preserve combat and resume latest assignment without stale movement', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'fixture',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    const guard={enemyId:e.id,type:'GUARD',target:{roomId:'6',x:90,y:110}};
+    c.assign(guard);
+    for(let i=0;i<1000 && c.getTask().progress.phase!=='HOLDING';i++) updateEnemies(.04,blockers(f));
+    if(c.getTask().status!=='EXECUTING' || distance(e,{x:390,y:410})>4) return 'guard arrival';
+    const at={x:e.x,y:e.y}; for(let i=0;i<30;i++) updateEnemies(.04,blockers(f));
+    if(distance(at,e)!==0) return 'guard drift';
+    Object.assign(game.player,{x:e.x+60,y:e.y}); e.angle=0; updateEnemies(.04,blockers(f));
+    if(e.state!=='aim' || c.getTask().status!=='INTERRUPTED') return 'combat priority';
+    const same=c.assign(guard); if(same.changed || same.task.status!=='INTERRUPTED') return 'same interruption';
+    const idle=c.assign({enemyId:e.id,type:'IDLE',target:null}).task;
+    updateEnemies(.04,blockers(f));
+    if(e.state!=='aim' || c.getTask().taskId!==idle.taskId) return 'replacement combat';
+    Object.assign(game.player,{x:-1000,y:-1000});
+    for(let i=0;i<200;i++) updateEnemies(.04,blockers(f));
+    if(distance(at,e)!==0 || c.getTask().status!=='EXECUTING' || c.getTask().progress.phase!=='HOLDING') return 'idle';
+    c.assign(guard); Object.assign(e,{x:440,y:440});
+    for(let i=0;i<1000 && (c.getTask().progress.phase!=='HOLDING');i++) updateEnemies(.04,blockers(f));
+    if(distance(e,{x:390,y:410})>4) return 'guard resume';
+    c.assign({enemyId:e.id,type:'MOVE',target:{roomId:'7'}}); updateEnemies(.04,blockers(f));
+    const old=e.navigation, before={x:e.x,y:e.y};
+    c.assign({enemyId:e.id,type:'IDLE',target:null}); updateEnemies(.04,blockers(f));
+    if(old.tick(.04).reason!=='INVALIDATED' || distance(before,e)!==0) return 'stale route';
+    const task=c.getTask();
+    try { c.assign({enemyId:e.id,type:'GUARD',target:{roomId:'6',x:NaN,y:0}}); return 'invalid accepted'; } catch {}
+    if(c.getTask().taskId!==task.taskId) return 'invalid mutation';
+    pause(); const paused=JSON.stringify(c.getTask()); c.tick(.04);
+    if(JSON.stringify(c.getTask())!==paused) return 'pause'; resume();
+    if(!c.cancel() || c.getTask().status!=='CANCELLED') return 'cancel';
+    c.assign(guard); e.hp=0; updateEnemies(.04,blockers(f));
+    if(c.getTask().status!=='CANCELLED') return 'death';
+    try { c.assign(guard); return 'dead assignment'; } catch {}
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('task executor lifecycle reset cancels saved controllers and routes', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(), e=f.enemies[0];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    c.assign({enemyId:e.id,type:'IDLE',target:null});
+    invalidateEnemyRoutes();
+    if(c.getTask().status!=='CANCELLED' || c.tick(.04)!==false || e.taskExecution) return false;
+    try { c.assign({enemyId:e.id,type:'IDLE',target:null}); return false; } catch {}
+    return true;
+  })()`), true);
+});
+
 test('local NPC adapter detours with real radius/collision and bounds dynamic blockers', () => {
   const run = boot();
   const result = run(`(() => {

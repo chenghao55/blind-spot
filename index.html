@@ -734,6 +734,7 @@
     function invalidateEnemyRoutes() {
       navigationEpoch++;
       for (const f of game.floors) for (const e of f.enemies) {
+        if (e.taskExecution) { e.taskExecution.dispose(); e.taskExecution = null; }
         if (e.navigation) { e.navigation = null; e.target = null; }
       }
     }
@@ -809,6 +810,71 @@
       }});
       enemy.navigation = controller; enemy.target = null;
       return controller;
+    }
+    // Opt-in command adapter. Caller supplies trusted lifecycle scope; M6 will
+    // validate external orders before dispatch. Ordinary NPCs remain unchanged.
+    function enableEnemyTasks(f, enemy, scope) {
+      if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
+      const tasks = BlindSpotTaskController.createTaskController({ ...scope, enemyId: enemy.id });
+      if (enemy.taskExecution) enemy.taskExecution.dispose();
+      const epoch = navigationEpoch;
+      let disposed = false, route = null;
+      const clearRoute = () => {
+        if (route && enemy.navigation === route) enemy.navigation = null;
+        route = null; enemy.target = null;
+      };
+      const live = () => !disposed && epoch === navigationEpoch && floorNow() === f &&
+        f.enemies.includes(enemy) && enemy.hp > 0 && enemy.taskExecution === executor;
+      const executor = Object.freeze({
+        getTask: tasks.getTask,
+        assign(order) {
+          if (!live()) throw new Error('inactive task executor');
+          if (!['MOVE', 'GUARD', 'IDLE'].includes(order?.type)) throw new TypeError('unsupported executor command');
+          const result = tasks.assign(order, game.runTime * 1000);
+          if (result.changed) { clearRoute(); enemy.navigation = null; }
+          return result;
+        },
+        cancel() {
+          const task = tasks.getEffectiveTask();
+          if (!live() || !task) return false;
+          const cancelled = tasks.cancel(task.taskId); clearRoute(); return cancelled;
+        },
+        interrupt() {
+          const task = tasks.getEffectiveTask();
+          if (live() && task) tasks.interrupt(task.taskId);
+        },
+        tick(dt) {
+          if (!Number.isFinite(dt) || dt < 0 || dt > .04) throw new RangeError('dt must be 0..0.04 simulation seconds');
+          if (!live()) { executor.dispose(); return false; }
+          const task = tasks.getEffectiveTask();
+          if (!task) return false;
+          if (game.mode !== 'PLAYING' || dt === 0) return true;
+          tasks.start(task.taskId);
+          if (task.order.type === 'IDLE') {
+            tasks.setProgress(task.taskId, { phase: 'HOLDING' }); return true;
+          }
+          const target = task.order.target, roomId = Number(target.roomId);
+          const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
+          const point = task.order.type === 'GUARD' ? target : target.position;
+          const destination = point ? { x: origin.x + point.x, y: origin.y + point.y } : center(roomId);
+          if (!route || (route.getResult().status === 'ARRIVED' && distance(enemy, destination) > 4)) {
+            route = routeEnemy(f, enemy, roomId, destination);
+          }
+          const result = route.tick(dt);
+          tasks.setProgress(task.taskId, { phase: result.status === 'ARRIVED' ? 'HOLDING' : 'NAVIGATING',
+            navigation: result.status, reason: result.reason });
+          if (result.status === 'FAILED' || (result.status === 'ARRIVED' && task.order.type === 'MOVE')) {
+            tasks.finish(task.taskId, result.status === 'FAILED' ? 'FAILED' : 'COMPLETED'); clearRoute();
+          }
+          return true;
+        },
+        dispose() {
+          if (disposed) return;
+          disposed = true; tasks.dispose(); clearRoute();
+        }
+      });
+      enemy.navigation = null; enemy.target = null; enemy.taskExecution = executor;
+      return executor;
     }
     // 1. Shell, menus, loop and HUD.
     function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; }
@@ -1108,9 +1174,10 @@
     function updateEnemies(dt, boxes) {
       const f = floorNow(), p = game.player;
       for (const e of f.enemies) {
-        if (e.hp <= 0) continue; e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
+        if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) || (e.alerted && lineClear(e, p, boxes));
         if (sees) {
+          if (e.taskExecution) e.taskExecution.interrupt();
           e.alerted = true; e.state = 'aim'; e.target = null; e.lastSeen = { x: p.x, y: p.y }; e.lostSight = CONFIG.enemyAlertGrace;
           e.angle = turnTowards(e.angle, angle, (e.hitAlert ? CONFIG.enemyHitTurnSpeed : CONFIG.enemyTurnSpeed) * dt);
           const aligned = Math.abs(angleDiff(angle, e.angle)) <= CONFIG.enemyAimTolerance;
@@ -1124,6 +1191,7 @@
             if (game.mode !== 'PLAYING') return;
           }
         } else if (e.alerted && e.lostSight > 0) {
+          if (e.taskExecution) e.taskExecution.interrupt();
           e.state = 'aim'; e.aim = 0; e.lostSight = Math.max(0, e.lostSight - dt);
           if (e.lastSeen) {
             const lastSeenAngle = Math.atan2(e.lastSeen.y - e.y, e.lastSeen.x - e.x);
@@ -1132,6 +1200,7 @@
           }
         } else {
           e.state = 'patrol'; e.aim = 0; e.alerted = false; e.lastSeen = null; e.lostSight = 0; e.hitAlert = false;
+          if (e.taskExecution && e.taskExecution.tick(dt)) continue;
           if (e.navigation) {
             // Task controller will consume terminal outcomes and choose the
             // next behavior. Never clamp a failed portal route into a room.

@@ -1,11 +1,11 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2 IN_PROGRESS (M2.1/M2.2 complete); M3-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M2.1 (single-assignment task lifecycle using the tested route adapter), as documented
+continue M2.3 (five-point SEARCH using the task controller and route adapter), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
@@ -331,3 +331,39 @@ Uncommitted TASKS/PROGRESS audit checkpoint intentionally preserved. No runtime 
   verify MOVE arrival/failed route, persistent GUARD/IDLE, interruptions and
   replacement without disrupting existing local combat. Lifecycle/fallback
   hooks will be completed in M2.6/M3; preserve bounded navigation outcomes.
+
+## Latest checkpoint - M2.2 (2026-12-18, prior HEAD f75d7a8)
+- Started clean on feature/ai-commander; inspected status/diff/history, root
+  instructions and all seven feature documents. No unfinished work or ownership
+  ambiguity. Completed one task, M2.2; M2 gate remains open.
+- Added opt-in enableEnemyTasks over the existing task controller and routeEnemy.
+  MOVE room/room-local point completes or fails with bounded navigation reason;
+  GUARD navigates then holds persistently, renavigating if displaced; IDLE holds
+  while the existing sensor/combat loop remains active. No backend required.
+- Existing combat and alert grace interrupt execution; identical active orders
+  preserve task identity/progress, replacement updates the saved task during
+  combat, and latest assignment resumes. Terminal/cancelled tasks release routes.
+  Death and existing navigation lifecycle reset dispose executors; stale saved
+  routes/controllers cannot move or accept assignments after invalidation.
+- Three actual-game VM fixtures test cross-room MOVE, local-point conversion,
+  blocked target, terminal reuse, persistent GUARD/IDLE, combat/latest assignment,
+  identical interruption, replacement, invalid-shape atomicity, pause, cancel,
+  death and reset. MOVE steps assert <=43px/s and legal circle clearance.
+- Focused PowerShell: `node.exe --test --test-name-pattern='executor|GUARD and IDLE' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='executor|GUARD and IDLE' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 2625ms.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Exit 0, 34 passed, 0 failed, 59270ms. No runtime/test changes after this run.
+- Reviewed runtime/test diff and tracking changes. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0, line-ending warnings only.
+  TASKS/PROGRESS updated; all changes unstaged for host checkpoint.
+- Limits: opt-in trusted scope only; external validation/reporting remains M4/M6,
+  full behavior arbitration M3 and fallback/controller integration M2.6. Existing
+  ordinary patrol handles no effective task. No browser pixels/input/audio or
+  complete session verification claimed. No blocker, network/provider requests,
+  secrets, background processes or Git metadata writes.
+- Next exact action: M2.3 extend executor with SEARCH: five ordered inset points,
+  nearest reachable adjustment within 60px, explicit adjustment/visited progress,
+  failure/incomplete distinction and retained visits through interruption. Test
+  furniture obstruction and bounded unreachable paths using the actual geometry.
