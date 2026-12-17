@@ -132,6 +132,31 @@ test('start, simulation, pause, resume, settlement and fresh restart without bac
   assert.equal(run("game.mode === 'VICTORY' && $('panel').innerHTML.includes('ESCAPED')"), true);
 });
 
+test('routed NPC ticks off-player-room, opens only at approach and crosses real doors legally', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f = floorNow(), d = f.doors[0];
+    const e = { ...center(d.roomA), id:'routed', roomId:d.roomA, radius:11, hp:50,
+      angle:0, aim:0, cooldown:99, flash:0, stepDistance:0 };
+    f.enemies = [e]; f.furniture = [];
+    Object.assign(game.player, center(24));
+    // An occluded player prevents combat from interrupting this route fixture.
+    const playerRoom = roomAt(game.player.x, game.player.y);
+    const shield = {x:game.player.x-20,y:game.player.y-20,w:40,h:40};
+    f.walls.push(shield);
+    if (playerRoom === d.roomA || playerRoom === d.roomB) return 'fixture';
+    const target = center(d.roomB), nav = routeEnemy(f, e, d.roomB, target);
+    for (let i=0; i<2000 && nav.getResult().status === 'MOVING'; i++) {
+      const before = {x:e.x,y:e.y}, wasOpen = d.open;
+      updateEnemies(.04, blockers(f));
+      if (!wasOpen && d.open && distance(e,d)>32.01) return 'remote open';
+      if (distance(before,e)>CONFIG.enemySpeed*.04+.00001) return 'speed';
+      if (!canStand(e,e.radius,blockers(f))) return 'collision';
+    }
+    return nav.getResult().status === 'ARRIVED' && distance(e,target)<=4 && e.roomId === d.roomB && d.open ? 'ok' : JSON.stringify(nav.getResult());
+  })()`), 'ok');
+});
+
 test('actual closed/open door geometry blocks movement and sight', () => {
   const run = boot();
   run(`startGame(); const f = floorNow(), d = f.doors[0];
@@ -142,6 +167,128 @@ test('actual closed/open door geometry blocks movement and sight', () => {
   assert.equal(run('distance(actor, b) > 10'), true);
   run('d.open = true; Object.assign(actor, a); moveActor(actor, b.x-a.x, b.y-a.y, blockers(f))');
   assert.equal(run('lineClear(a, b, blockers(f)) && distance(actor, b) < .001'), true);
+});
+
+test('furnished generated floors support multi-door routes in both directions with swept clearance', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    for (let seedCase=0; seedCase<3; seedCase++) {
+      const f = makeFloor(1); placeFurniture(f);
+      game.floors = [f]; game.currentFloor = 1; game.mode = 'PLAYING'; game.player = {x:-1000,y:-1000,radius:10,hp:100,facing:0};
+      const graph = BlindSpotRoomGraph.createRoomGraph(f.rooms);
+      const goal = f.rooms.reduce((best,r) => graph.getDistance(0,r.id)>graph.getDistance(0,best) ? r.id : best,0);
+      if (graph.getDistance(0,goal)<3) return 'fixture too short';
+      for (const [from,to] of [[0,goal],[goal,0]]) {
+        for (const d of f.doors) d.open = seedCase === 1;
+        const e = {...center(from), roomId:from, radius:11, hp:50, angle:Math.PI, stepDistance:0};
+        f.enemies = [e]; const nav = routeEnemy(f,e,to);
+        for (let i=0; i<12000 && nav.getResult().status === 'MOVING'; i++) {
+          const before={x:e.x,y:e.y}; nav.tick(.04);
+          if (distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) return 'collision/speed';
+          const length=distance(before,e);
+          if (length>0 && blockers(f).some(b => rectHit(before,{x:(e.x-before.x)/length,y:(e.y-before.y)/length},
+            {x:b.x-11,y:b.y-11,w:b.w+22,h:b.h+22},length)!==null)) return 'sweep';
+        }
+        if (nav.getResult().status !== 'ARRIVED' || distance(e,center(to))>4) return JSON.stringify({seedCase,from,to,...nav.getResult()});
+      }
+    }
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('route failures are bounded for absent links/doors, blocked targets and dynamic portal occupants', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    const f=makeFloor(1); game.floors=[f]; game.currentFloor=1; game.mode='PLAYING'; game.player={x:-1000,y:-1000,radius:10,hp:100,facing:0};
+    const d=f.doors[0], e={...center(d.roomA),roomId:d.roomA,radius:11,hp:50,angle:0,stepDistance:0};
+    f.enemies=[e];
+    const check = (nav,reason) => {
+      for(let i=0;i<2000 && nav.getResult().status==='MOVING';i++) nav.tick(.04);
+      return nav.getResult().status==='FAILED' && nav.getResult().reason===reason;
+    };
+    const links=f.rooms.map(r=>r.links); for(const r of f.rooms) r.links=[];
+    if(!check(routeEnemy(f,e,d.roomB),'UNREACHABLE')) return 'disconnected';
+    f.rooms.forEach((r,i)=>r.links=links[i]);
+    f.doors=f.doors.filter(o=>o!==d);
+    if(!check(routeEnemy(f,e,d.roomB),'UNREACHABLE')) return 'missing portal';
+    f.doors.push(d);
+    const target={...center(d.roomA)}; target.x+=60;
+    f.furniture.push({bounds:{x:target.x-20,y:target.y-20,w:40,h:40}});
+    if(!check(routeEnemy(f,e,d.roomA,target),'UNREACHABLE')) return 'blocked destination';
+    f.furniture=[]; Object.assign(e,doorApproach(d,d.roomA));
+    const nav=routeEnemy(f,e,d.roomB); nav.tick(.04);
+    if(nav.getResult().phase!=='CROSS') return 'not crossing';
+    f.enemies.push({...doorApproach(d,d.roomB),radius:11,hp:50});
+    if(!check(nav,'STUCK') || !canStand(e,11,blockers(f),f.enemies,e)) return 'dynamic collision';
+    const before={x:e.x,y:e.y}; nav.tick(.04);
+    return distance(before,e)===0 ? 'ok' : 'terminal motion';
+  })()`), 'ok');
+});
+
+test('routes freeze on pause, yield to local combat and invalidate on topology, replacement and death', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(), d=f.doors[0]; f.furniture=[];
+    const e={...center(d.roomA),roomId:d.roomA,radius:11,hp:50,angle:0,aim:0,cooldown:99,flash:0,stepDistance:0};
+    f.enemies=[e]; let nav=routeEnemy(f,e,d.roomB);
+    pause(); const before={x:e.x,y:e.y}; for(let i=0;i<100;i++) nav.tick(.04);
+    if(distance(before,e)!==0 || nav.getResult().status!=='MOVING') return 'pause';
+    resume(); Object.assign(game.player,{x:e.x+40,y:e.y});
+    updateEnemies(.04,blockers(f)); if(distance(before,e)!==0 || e.state!=='aim') return 'combat';
+    const old=nav; nav=routeEnemy(f,e,d.roomA);
+    if(old.tick(.04).reason!=='INVALIDATED' || distance(before,e)!==0) return 'replacement';
+    f.rooms[d.roomA].links=[];
+    if(nav.tick(.04).reason!=='TOPOLOGY_CHANGED') return 'topology';
+    nav=routeEnemy(f,e,d.roomA); e.hp=0;
+    return nav.tick(.04).reason==='INVALIDATED' && distance(before,e)===0 ? 'ok' : 'death';
+  })()`), 'ok');
+});
+
+test('actual stairs including revisit, menu, end and restart invalidate saved route references', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const top=floorNow(), d=top.doors[0];
+    const e={...center(d.roomA),roomId:d.roomA,radius:11,hp:50,angle:0,stepDistance:0};
+    top.enemies=[e]; const nav=routeEnemy(top,e,d.roomB), before={x:e.x,y:e.y};
+    const down=top.stairs.find(s=>s.toFloor===2); Object.assign(game.player,down); interact();
+    if(game.currentFloor!==2) return 'stairs fixture';
+    const up=floorNow().stairs.find(s=>s.id===down.id); Object.assign(game.player,up); interact();
+    if(floorNow()!==top || nav.tick(.04).reason!=='INVALIDATED' || distance(before,e)!==0) return 'revisit';
+    let next=routeEnemy(top,e,d.roomB); menu(); resume();
+    if(next.tick(.04).reason!=='INVALIDATED') return 'menu';
+    next=routeEnemy(top,e,d.roomB); finish(true); resume();
+    if(next.tick(.04).reason!=='INVALIDATED') return 'end';
+    next=routeEnemy(top,e,d.roomB); startGame();
+    return next.tick(.04).reason==='INVALIDATED' && distance(before,e)===0 ? 'ok' : 'restart';
+  })()`), 'ok');
+});
+
+test('replacement inside a doorway and reset recovery never snap or abandon a valid target', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(), d=f.doors[0]; f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={...doorApproach(d,d.roomA),roomId:d.roomA,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const first=routeEnemy(f,e,d.roomB);
+    for(let i=0;i<100;i++) {
+      first.tick(.04);
+      if(distance(e,d)<5) break;
+    }
+    if(distance(e,d)>=5) return 'doorway fixture';
+    const next=routeEnemy(f,e,d.roomA);
+    if(first.tick(.04).reason!=='INVALIDATED') return 'stale replacement';
+    for(let i=0;i<1000 && next.getResult().status==='MOVING';i++) {
+      const before={x:e.x,y:e.y}; next.tick(.04);
+      if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) return 'replacement collision';
+    }
+    if(next.getResult().status!=='ARRIVED') return JSON.stringify(next.getResult());
+    Object.assign(e,{x:d.x,y:d.y}); e.roomId=roomAt(e.x,e.y);
+    routeEnemy(f,e,d.roomB); invalidateEnemyRoutes();
+    const before={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+    if(distance(before,e)>43*.04+.00001) return 'reset snap';
+    return e.navigation && e.navigation.getResult().status==='MOVING' ? 'ok' : 'no recovery';
+  })()`), 'ok');
 });
 
 test('normal sight obeys cone/range/occlusion; existing alert exception is explicit', () => {

@@ -1,11 +1,11 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
-Last updated: 2026-12-18. Branch: feature/ai-commander. M0 COMPLETE;
-M1 IN_PROGRESS (M1.1/M1.3 complete); M2–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
+M2–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M1.2 (door/route integration using the tested local planner), as documented
+continue M2.1 (single-assignment task lifecycle using the tested route adapter), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
@@ -196,7 +196,7 @@ deployment is authorized. Supervisor/scheduling configuration is out of scope.
 | 2026-12-18 | M0.3 | Audited vision vs damage alert, player-only footstep hints, optional audio, pause/clock, stairs and settlement; diff check passes. | M0.4 offline baseline |
 | 2026-12-18 | M0.4 | Offline baseline 6/6 pass, 10 seeded buildings/750 rooms; runtime unchanged; regression checklist recorded. | M0.5 audit gate |
 
-## Latest checkpoint
+## Prior checkpoint — M1.3
 - Completed M1.3 this Supervisor session, starting HEAD f0efab3 on
   feature/ai-commander. Initial status/diff empty; no interrupted work to overwrite.
 - Added commander/local-navigation.js: 15px cardinal grid BFS, bounded to 441
@@ -235,3 +235,62 @@ Git Bash: `git add docs/ai-commander/TASKS.md docs/ai-commander/PROGRESS.md` and
 Both failed with exit 128: Unable to create .git/index.lock: Permission denied.
 The command batch exited 1. No permission bypass or global setting changes attempted.
 Uncommitted TASKS/PROGRESS audit checkpoint intentionally preserved. No runtime files changed.
+## Supervisor increment M1.2 — 2026-12-18
+- Started clean on feature/ai-commander at 3a15d26; read all feature documents,
+  root instructions and Git history/status/diff. No unfinished work or ownership ambiguity.
+- Added opt-in routeEnemy adapter: actual link BFS, room-local approach, physical
+  door opening within 32.01px (32px plus numeric tolerance), straight swept portal
+  crossing, then local destination navigation. Existing movement/turn speed,
+  radius, collisions, living actors and player footstep hints are reused.
+- Whole-current-floor updateEnemies ticks routes after existing local combat;
+  routes hold terminal outcomes for the M2 controller. No tasks/provider wired yet.
+  Route replacement, death, topology changes and lifecycle invalidation fail safely;
+  pause freezes route execution. Floor/menu/end/restart hooks invalidate routes.
+- PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs`.
+  Exit 0, 19 passed, 0 failed, 17737ms. Added actual-game closed-door/off-player-room
+  test asserts approach-only opening, <=43px/s steps and collision-safe arrival.
+- Initial test before loop integration: 18 passed/1 failed, route remained MOVING;
+  completed updateEnemies hook and reran successfully. Python was unavailable;
+  no installs were attempted. Reviewed runtime/test diff; PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` — exit 0 (line-ending warnings only).
+- Changes unstaged for host. No external requests, Git metadata writes or secrets.
+  Next: M1.4 expand multiple-door/furnished geometry, blocked route and lifecycle
+  regression cases; navigation gate stays open until those tests pass.
+
+## Latest checkpoint — M1.4 (2026-12-18, prior HEAD 3a15d26)
+- Completed two tasks this session: M1.2 and M1.4. M1 simulation navigation gate
+  closed; next task is M2.1. All changes remain unstaged for host checkpoint.
+- Five additional baseline tests verify six directional routes over three seeded,
+  furnished generated floors (longest routes from room 0, both directions, doors
+  closed/open). Each step checks speed, physical circle clearance and conservative
+  swept rectangle clearance. No teleporting or hidden player-state dependency.
+- Failure fixtures cover disconnected links, missing physical doors, separately
+  blocked destination, living portal occupant (bounded STUCK), stable terminal
+  failure, changed topology, route replacement and death. Lifecycle fixtures use
+  actual down/up stairs with revisit, plus pause/resume, menu/end/restart; saved
+  references cannot move after invalidation. Existing local combat takes priority.
+- Review found replacement/reset inside a doorway needed legal recovery to the
+  current room's approach. Added shared portal geometry/recovery and a regression
+  test; fallback boundary recovery also prevents the old patrol clamp snapping
+  an NPC after route reset. Terminal recovery remains for M2 to consume.
+- Initial expanded fixtures: 2 pass/2 fail because player was null and footstep UI
+  requires a player. Corrected fixture to a distant player; all 6 focused route
+  tests pass (13119ms). No production footstep code change required.
+- PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs`.
+  Exit 0, 24 passed, 0 failed, 33707ms. Then strengthened the blocked-destination
+  fixture to keep the starting actor outside the obstacle. PowerShell:
+  `node.exe --test --test-name-pattern='route failures' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='route failures' tests/baseline.test.cjs`.
+  Exit 0, 1 passed, 0 failed, 179ms. Runtime unchanged after the full suite.
+- Reviewed runtime, tests and tracking diff; PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` — exit 0, line-ending warnings only.
+- Limits: simulation/VM evidence only; browser pixels/input/audio and complete
+  playable sessions remain unverified. Conservative geometry may reject tight
+  paths; it fails rather than clips. No tasks, Commander provider or network added.
+  No blocker, paid requests, secrets, background processes or Git writes.
+- Next exact action: M2.1 implement/test one effective assignment per NPC,
+  cancellation/replacement, same-active-order no-op, persistent local progress
+  through interruptions and terminal reassignment. Reuse routeEnemy outcomes;
+  M2.6 will consume terminal navigation and restore fallback current-room patrol.

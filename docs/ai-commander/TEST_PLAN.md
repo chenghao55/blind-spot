@@ -22,11 +22,23 @@ M1.1 evidence: five `tests/room-graph.test.cjs` unit tests cover NAV-01–03's
 graph-only cases plus validation, snapshot isolation and directed/cyclic links.
 The baseline VM loads the browser module and checks a real generated floor's
 625 room-pair routes and closed/open-door structural equivalence. NAV-04–05's
-movement/lifecycle cases remain pending; graph results do not prove NPC traversal.
+movement/lifecycle cases are now covered by M1.2/M1.4 below; graph results alone do not prove NPC traversal.
 Run both suites:
 
 - PowerShell: `node.exe --test tests/baseline.test.cjs tests/room-graph.test.cjs`
 - Git Bash: `node.exe --test tests/baseline.test.cjs tests/room-graph.test.cjs`
+
+M1.2/M1.4 evidence: the baseline VM tests actual off-player-room route ticks,
+six multi-door routes in both directions across three furnished generated floors
+(closed doors and already-open doors), continuous swept clearance, speed and
+arrival. Explicit failures cover disconnected links, missing doors, blocked
+destinations and dynamic portal occupants. Pause, combat priority, topology,
+replacement, death, actual stair revisits, menu, finish and restart are covered,
+including replacement/reset while standing in a doorway. No browser rendering,
+input/audio or full game playthrough is claimed. Tasks/behavior FSM remain M2/M3.
+
+- PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs`
+- Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs`
 
 ## Tasks and autonomy (M2/M3)
 
