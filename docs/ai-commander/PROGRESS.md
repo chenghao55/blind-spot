@@ -1,13 +1,48 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2 COMPLETE; M3 IN_PROGRESS (M3.1 complete); M4-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2 COMPLETE; M3 IN_PROGRESS (M3.1-M3.2 complete); M4-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M3.2 (authorized LKP tracking, bounded pursuit and local search), as documented
+continue M3.3 (bounded autonomous sound investigation using authorized estimates), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M3.2 (2026-12-18, prior HEAD 6972702)
+- Started clean on feature/ai-commander; read AGENTS and all seven feature
+  documents, inspected status/diff/history. No unfinished changes or ownership
+  ambiguity. Completed one task, M3.2; M3 gate remains open.
+- Opt-in executor now accepts trusted observeVisual observations, copying only
+  room-local position and observedAt. Rejects malformed/unknown/future/non-newer
+  observations atomically. Loss freezes the last legitimate point; repeated loss
+  cannot restart pursuit. No legacy lastSeen/damage data populates this state.
+- Pursuit reuses bounded collision-safe routeEnemy across rooms with a 20s active
+  cap. Arrival scans in place at normal turn speed for 4s; completion/unreachable/
+  timeout outcomes remain in a copied getReaction snapshot for M4 reporting.
+  No hidden target refresh or independent room expansion. Pause/combat suspend
+  execution; reacquisition clears reaction navigation and preserves combat priority.
+- Three actual-game VM fixtures cover copied observations/snapshots, identical
+  trajectories under different hidden player positions, physical cross-room speed/
+  clearance, malformed/stale data, bounded blocked/STUCK/timeout cases, stable
+  results, reacquisition, three retained SEARCH visits, same-order identity,
+  task resumption, pause, death and lifecycle disposal.
+- Focused PowerShell: `node.exe --test --test-name-pattern='LKP' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='LKP' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 3118ms. No failed runs this increment.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Exit 0, 52 passed, 0 failed, 49410ms. Runtime/tests unchanged after this run.
+- Reviewed runtime/test and decision/tracking diffs. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0 (line-ending warnings only). TASKS/PROGRESS
+  updated; changes left unstaged for host checkpoint. No Git metadata writes,
+  external requests, secrets, paid APIs, global changes or background services.
+- Limits: trusted fixture sensor seam only. Actual vision/report wiring remains
+  M4; autonomous sound execution M3.3 and new-order reaction cancellation M3.4.
+  Browser pixels/input/audio and complete playable sessions remain unverified.
+  No blocker. Next exact action: M3.3 accept copied authorized sound estimates,
+  preserve higher-priority pursuit/search/combat, bound navigation/observation,
+  and test interruption, estimate isolation, timeout and effective-task resumption.
 
 ## Latest supervisor increment - M3.1 (2026-12-18, prior HEAD ab756d4)
 - Started clean on feature/ai-commander; read root instructions and seven feature

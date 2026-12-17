@@ -857,6 +857,8 @@
       const epoch = navigationEpoch;
       let disposed = false, route = null, searchDetected = false;
       let behavior = 'FALLBACK_PATROL', fallbackRoom = null, fallbackWait = 0;
+      let lastObservation = null, visualActive = false, reaction = null;
+      const reactionLimits = Object.freeze({ pursuitSeconds: 20, searchSeconds: 4 });
       const clearRoute = () => {
         if (route && enemy.navigation === route) enemy.navigation = null;
         route = null; enemy.target = null;
@@ -866,6 +868,31 @@
       const executor = Object.freeze({
         getTask: tasks.getTask,
         getBehavior: () => disposed ? null : behavior,
+        getReaction: () => disposed ? null : structuredClone({
+          visible: visualActive, lastObservation, reaction, limits: reactionLimits
+        }),
+        // Trusted local sensor seam until M4 wires strict vision. Null means
+        // loss of sight, never a fresh sample of hidden engine coordinates.
+        observeVisual(observation) {
+          if (!live() || game.mode !== 'PLAYING') return false;
+          if (observation === null) {
+            if (!visualActive) return false;
+            visualActive = false; clearRoute();
+            reaction = { phase: 'PURSUE', lastKnown: structuredClone(lastObservation), elapsed: 0, searched: 0, result: null };
+            return true;
+          }
+          const p = observation?.position, at = observation?.observedAt;
+          if (!p || typeof p.roomId !== 'string' || !/^(0|[1-9]\d*)$/.test(p.roomId) ||
+              !f.rooms.some(r => r.id === Number(p.roomId)) ||
+              ![p.x, p.y, at].every(Number.isFinite) || p.x < 0 || p.x >= CONFIG.room ||
+              p.y < 0 || p.y >= CONFIG.room || at < 0 || at > game.runTime * 1000 ||
+              (lastObservation && at <= lastObservation.observedAt)) return false;
+          lastObservation = { position: { roomId: p.roomId, x: p.x, y: p.y }, observedAt: at };
+          visualActive = true; reaction = null; clearRoute();
+          const task = tasks.getEffectiveTask();
+          if (task) tasks.interrupt(task.taskId);
+          behavior = 'COMBAT'; return true;
+        },
         assign(order) {
           if (!live()) throw new Error('inactive task executor');
           if (!['MOVE', 'GUARD', 'IDLE', 'SEARCH', 'PATROL', 'INVESTIGATE'].includes(order?.type)) throw new TypeError('unsupported executor command');
@@ -892,11 +919,36 @@
           if (!live()) { executor.dispose(); return false; }
           const task = tasks.getEffectiveTask();
           if (game.mode !== 'PLAYING' || dt === 0) return true;
-          // M3.2/M3.3 supply bounded local reaction execution; M4 connects
-          // authorized sensors. Injected eligibility permits offline arbitration
-          // tests now, without treating legacy damage/alert data as observations.
+          // M4 supplies actual authorized observations. Legacy damage/alert
+          // coordinates are never used to create or update the frozen LKP.
           const { pursue = false, localSearch = false, soundInvestigation = false } = getReactions();
-          behavior = BlindSpotBehavior.selectBehavior({ pursue, localSearch, soundInvestigation, hasTask: !!task });
+          behavior = BlindSpotBehavior.selectBehavior({ combat: visualActive,
+            pursue: pursue || reaction?.phase === 'PURSUE',
+            localSearch: localSearch || reaction?.phase === 'LOCAL_SEARCH', soundInvestigation, hasTask: !!task });
+          if (behavior === 'COMBAT') { if (task) tasks.interrupt(task.taskId); return true; }
+          if (reaction && ['PURSUE', 'LOCAL_SEARCH'].includes(reaction.phase)) {
+            if (task) tasks.interrupt(task.taskId);
+            const finish = (result, reason = null) => {
+              reaction.phase = 'DONE'; reaction.result = result; reaction.reason = reason; clearRoute();
+            };
+            if (reaction.phase === 'PURSUE') {
+              reaction.elapsed += dt;
+              if (reaction.elapsed >= reactionLimits.pursuitSeconds) { finish('TIMED_OUT'); return true; }
+              const p = reaction.lastKnown.position, id = Number(p.roomId), c = center(id);
+              if (!route) route = routeEnemy(f, enemy, id,
+                { x: c.x - CONFIG.room / 2 + p.x, y: c.y - CONFIG.room / 2 + p.y });
+              const result = route.tick(dt);
+              if (result.status === 'FAILED') { finish('UNREACHABLE', result.reason); return true; }
+              if (result.status === 'ARRIVED') { clearRoute(); reaction.phase = 'LOCAL_SEARCH'; }
+            } else {
+              // Observe in place at the legitimate LKP, scanning at normal turn
+              // speed. No additional target, hidden position or room expansion.
+              enemy.angle = turnTowards(enemy.angle, enemy.angle + Math.PI / 2, CONFIG.enemyTurnSpeed * dt);
+              reaction.searched += dt;
+              if (reaction.searched >= reactionLimits.searchSeconds) finish('COMPLETED');
+            }
+            return true;
+          }
           if (['PURSUE', 'LOCAL_SEARCH', 'SOUND_INVESTIGATION'].includes(behavior)) {
             if (task) tasks.interrupt(task.taskId);
             return true;
@@ -1058,6 +1110,7 @@
         dispose() {
           if (disposed) return;
           disposed = true; tasks.dispose(); clearRoute();
+          lastObservation = null; visualActive = false; reaction = null;
         }
       });
       enemy.navigation = null; enemy.target = null; enemy.taskExecution = executor;

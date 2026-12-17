@@ -817,6 +817,118 @@ test('replacement inside a doorway and reset recovery never snap or abandon a va
   })()`), 'ok');
 });
 
+test('authorized LKP pursuit crosses rooms, ignores hidden motion and resumes the effective task', () => {
+  function scenario(hidden) {
+    const run=boot();
+    return run(`(() => {
+      startGame(); const f=floorNow(), d=f.doors[0]; f.furniture=[];
+      const e={id:'lkp',...doorApproach(d,d.roomA),roomId:d.roomA,radius:11,hp:50,
+        angle:0,aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+      Object.assign(game.player,{x:${hidden},y:-1000});
+      const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+      exec.assign({enemyId:e.id,type:'IDLE',target:null}); updateEnemies(.04,blockers(f));
+      const saved=exec.getTask(), point=doorApproach(d,d.roomB), c=center(d.roomB);
+      const observation={position:{roomId:String(d.roomB),x:point.x-c.x+150,y:point.y-c.y+150},observedAt:0,hidden:'discard'};
+      if(!exec.observeVisual(observation) || !exec.observeVisual(null)) throw Error('observation');
+      observation.position.x=0;
+      const frozen=exec.getReaction(); frozen.reaction.lastKnown.position.x=0;
+      const trace=[];
+      for(let i=0;i<700 && exec.getReaction().reaction.phase!=='DONE';i++) {
+        const before={x:e.x,y:e.y}; game.runTime+=.04; updateEnemies(.04,blockers(f));
+        if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) throw Error('illegal movement');
+        trace.push([e.x,e.y,exec.getBehavior()]);
+        if(exec.getTask().status!=='INTERRUPTED') throw Error('task not saved');
+      }
+      const state=exec.getReaction();
+      if(state.reaction.result!=='COMPLETED' || state.reaction.searched<4 ||
+          distance(e,point)>4 || roomAt(e.x,e.y)!==d.roomB || state.visible ||
+          state.lastObservation.observedAt!==0 || 'hidden' in state.lastObservation) throw Error('result');
+      const done=JSON.stringify(state); updateEnemies(.04,blockers(f));
+      if(exec.getBehavior()!=='ASSIGNED_TASK' || exec.getTask().taskId!==saved.taskId ||
+          exec.getTask().status!=='EXECUTING' || JSON.stringify(exec.getReaction())!==done ||
+          exec.observeVisual(null)) throw Error('resume or repeated loss');
+      return JSON.stringify(trace);
+    })()`);
+  }
+  assert.equal(scenario(-1000),scenario(-2000));
+});
+
+test('LKP reactions bound unreachable, stuck and long pursuit without refreshing hidden targets', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'bounded-lkp',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    const observe = (roomId,x,y) => {
+      game.runTime+=1;
+      return exec.observeVisual({position:{roomId:String(roomId),x,y},observedAt:game.runTime*1000}) && exec.observeVisual(null);
+    };
+    f.furniture=[{bounds:{x:220,y:130,w:40,h:40}}];
+    if(!observe(0,240,150)) return 'setup';
+    exec.tick(.04);
+    if(exec.getReaction().reaction.result!=='UNREACHABLE') return 'unreachable';
+    f.furniture=[]; f.enemies.push({x:240,y:150,radius:11,hp:50});
+    observe(0,240,150);
+    for(let i=0;i<500 && exec.getReaction().reaction.phase!=='DONE';i++) exec.tick(.04);
+    if(exec.getReaction().reaction.reason!=='STUCK') return JSON.stringify(exec.getReaction());
+    f.enemies=[e]; Object.assign(e,center(0)); e.roomId=0;
+    const graph=BlindSpotRoomGraph.createRoomGraph(f.rooms);
+    const far=f.rooms.slice().sort((a,b)=>graph.getDistance(0,b.id)-graph.getDistance(0,a.id))[0].id;
+    observe(far,150,150);
+    for(let i=0;i<510 && exec.getReaction().reaction.phase!=='DONE';i++) exec.tick(.04);
+    const result=exec.getReaction().reaction;
+    if(result.result!=='TIMED_OUT' || result.elapsed<20 || result.elapsed>20.05) return JSON.stringify(result);
+    const stable=JSON.stringify(exec.getReaction());
+    exec.assign({enemyId:e.id,type:'IDLE',target:null}); exec.tick(.04);
+    return JSON.stringify(exec.getReaction())===stable && exec.getBehavior()==='ASSIGNED_TASK' ? 'ok' : 'terminal';
+  })()`),'ok');
+});
+
+test('LKP reacquisition, observation validation, pause and disposal preserve scope and task progress', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'reacquire',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    exec.assign({enemyId:e.id,type:'SEARCH',target:{roomId:'0'}});
+    for(let i=0;i<2500 && exec.getTask().progress.visitedPoints?.length!==3;i++) exec.tick(.04);
+    if(exec.getTask().progress.visitedPoints.length!==3) return 'search fixture';
+    const saved=exec.getTask();
+    const obs={position:{roomId:'0',x:e.x,y:e.y},observedAt:0};
+    if(exec.observeVisual(null) || !exec.observeVisual(obs) || !exec.observeVisual(null)) return 'initial sight';
+    exec.tick(.04); exec.tick(.04);
+    if(exec.getBehavior()!=='LOCAL_SEARCH') return 'local search';
+    const before=JSON.stringify(exec.getReaction());
+    for(const bad of [{...obs,observedAt:-1},{...obs,observedAt:1000},
+      {...obs,position:{roomId:'99',x:1,y:1}},{...obs,position:{roomId:'0',x:NaN,y:1}},obs]) {
+      if(exec.observeVisual(bad)) return 'bad observation accepted';
+    }
+    if(JSON.stringify(exec.getReaction())!==before) return 'invalid mutation';
+    pause(); exec.tick(.04);
+    if(exec.observeVisual(null) || JSON.stringify(exec.getReaction())!==before) return 'pause';
+    resume(); const same=exec.assign(saved.order);
+    if(same.changed || JSON.stringify(exec.getTask().progress)!==JSON.stringify(saved.progress)) return 'same';
+    game.runTime=1; obs.observedAt=1000;
+    if(!exec.observeVisual(obs) || exec.getReaction().reaction!==null) return 'reacquire';
+    exec.tick(.04);
+    if(exec.getBehavior()!=='COMBAT' || exec.getTask().status!=='INTERRUPTED') return 'priority';
+    exec.observeVisual(null);
+    for(let i=0;i<110;i++) exec.tick(.04);
+    if(exec.getTask().progress.visitedPoints.length!==3 || exec.getTask().taskId!==saved.taskId) return 'progress';
+    exec.tick(.04);
+    if(exec.getTask().status!=='EXECUTING') return 'resume';
+    e.hp=0; updateEnemies(.04,blockers(f));
+    if(exec.getReaction()!==null || exec.observeVisual(obs) || exec.tick(.04)!==false) return 'death';
+    e.hp=50; const next=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'2'});
+    next.observeVisual(obs); next.observeVisual(null); invalidateEnemyRoutes();
+    return next.getReaction()===null && !next.observeVisual(obs) ? 'ok' : 'lifecycle';
+  })()`),'ok');
+});
+
 test('normal sight obeys cone/range/occlusion; existing alert exception is explicit', () => {
   const run = boot();
   run('const observer = {x: 100, y: 100, angle: 0};');

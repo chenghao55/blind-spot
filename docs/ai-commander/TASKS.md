@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0/M1/M2 and M3.1 complete on feature/ai-commander; M3.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0/M1/M2 and M3.1-M3.2 complete on feature/ai-commander; M3.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -32,7 +32,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 
 ## M3 — Autonomous Behavior (M2; stub authorized sensors until M4)
 - [x] M3.1 Establish Behavior arbitration by specified priority; preserve existing local combat. Pure selector covers all 32 eligibility combinations; actual-game injected-reaction fixture verifies interruption, existing combat firing, latest-task/fallback resume, pause and death. Full offline suite 49/49 (PROGRESS). Reaction execution remains M3.2/M3.3; real sensors remain M4.
-- [ ] M3.2 Implement LKP tracking, bounded pursuit and local search state transitions; no hidden position access.
+- [x] M3.2 Implement LKP tracking, bounded pursuit and local search state transitions; no hidden position access. Three actual-game fixtures cover copied/frozen authorized observations, identical trajectories with different hidden player positions, cross-room pursuit, 20s timeout, unreachable/STUCK, 4s local scanning, reacquisition, retained three-of-five SEARCH visits, pause/death/lifecycle and task resumption (PROGRESS). Real sensor/report wiring remains M4.
 - [ ] M3.3 Implement sound investigation state with bounds and estimated point; integrate interruption/new task behavior.
 - [ ] M3.4 Handle resuming latest task, retaining search progress, same-task no-op and combat priority; cover death/lifecycle cancellation.
 **Gate:** fixture events drive correct state transitions including reacquisition, new orders and timeout. Tasks resume only if still active.
