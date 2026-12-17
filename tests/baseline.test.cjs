@@ -10,9 +10,10 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 3, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 4, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
+  assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
   const context2d = Object.fromEntries([
     'setTransform', 'fillRect', 'strokeRect', 'save', 'restore', 'translate',
     'scale', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip',
@@ -40,7 +41,7 @@ function boot(seed = 20261218) {
     return seed / 4294967296;
   };
   const context = vm.createContext({
-    Math: math, console, performance: { now: () => 1000 },
+    Math: math, console, structuredClone, performance: { now: () => 1000 },
     document: { getElementById: element, documentElement: element('root'), addEventListener() {} },
     window: { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener() {} },
     requestAnimationFrame() {},
@@ -50,7 +51,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/room-graph.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/local-navigation.js'), 'utf8'),
     context, { filename: 'commander/local-navigation.js', timeout: 10000 });
-  vm.runInContext(scripts[2][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/task-controller.js'), 'utf8'),
+    context, { filename: 'commander/task-controller.js', timeout: 10000 });
+  vm.runInContext(scripts[3][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -78,6 +81,22 @@ test('browser graph uses actual generated links, not adjacency or door open stat
     const door = f.doors[0], before = graph.getDistance(door.roomA, door.roomB);
     door.open = true;
     return before === 1 && graph.getDistance(door.roomA, door.roomB) === 1;
+  })()`), true);
+});
+
+test('browser task lifecycle module loads offline without changing ordinary NPC state', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame();
+    const e = floorNow().enemies[0], before = JSON.stringify(e);
+    const c = BlindSpotTaskController.createTaskController({
+      sessionId: 'fixture', floorEpoch: 'fixture-1', enemyId: e.id
+    });
+    const first = c.assign({ enemyId: e.id, type: 'IDLE', target: null }, 0).task;
+    c.start(first.taskId); c.interrupt(first.taskId);
+    const same = c.assign({ enemyId: e.id, type: 'IDLE', target: null }, 1);
+    return !same.changed && same.task.status === 'INTERRUPTED' &&
+      JSON.stringify(e) === before && game.mode === 'PLAYING';
   })()`), true);
 });
 

@@ -294,3 +294,40 @@ Uncommitted TASKS/PROGRESS audit checkpoint intentionally preserved. No runtime 
   cancellation/replacement, same-active-order no-op, persistent local progress
   through interruptions and terminal reassignment. Reuse routeEnemy outcomes;
   M2.6 will consume terminal navigation and restore fallback current-room patrol.
+
+## Latest checkpoint — M2.1 (2026-12-18, prior HEAD b652718)
+- Started clean on feature/ai-commander; read root instructions and all seven
+  feature documents, inspected status/diff/history. No interrupted changes or
+  ownership ambiguity. Completed one focused task, M2.1; M2 gate remains open.
+- Added commander/task-controller.js with explicit session/floor/enemy scope,
+  unique assignment identities, one effective task, cancellation/replacement,
+  same-active normalized order no-op, copied local progress and snapshots,
+  interruption/resume and terminal reassignment. Replaced/terminal task IDs
+  cannot advance/finish/cancel the current assignment. Disposal cancels and
+  seals an old controller. No task queue or network dependency introduced.
+- Browser loads the module, but execution adapters are intentionally still
+  pending M2.2–M2.6. Geometry/live-target validation remains M6 and behavior
+  arbitration remains M3; this checkpoint does not claim those integrations.
+- Six unit tests cover retained three-of-five SEARCH visits, equality of all
+  six order shapes, stale callbacks, terminal reuse, atomic invalid assignment,
+  scope identity/disposal and snapshot isolation. Added actual browser-script
+  VM loading smoke test with unchanged ordinary NPC state.
+- PowerShell: `node.exe --test tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/task-controller.test.cjs`.
+  Exit 0, 6 passed, 0 failed, 93ms.
+- First combined run exited 1: 30 passed / 1 failed, 30947ms; new browser
+  smoke fixture referenced nonexistent floor() helper. Corrected to floorNow()
+  (an intermediate currentFloor() edit was corrected before rerunning).
+- Final PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Exit 0, 31 passed, 0 failed, 37255ms. Existing navigation/game baseline passes.
+- Reviewed new module/tests and runtime/harness/tracking diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` — exit 0, line-ending warnings
+  only. TASKS and PROGRESS updated; changes remain unstaged for host checkpoint.
+- No blocker, external requests, paid APIs, secrets, background processes or
+  Git metadata writes. Browser pixels/input/audio remain unverified.
+- Next exact action: M2.2 implement MOVE/GUARD/IDLE executors over routeEnemy
+  and this controller, converting canonical room IDs/local pixels explicitly;
+  verify MOVE arrival/failed route, persistent GUARD/IDLE, interruptions and
+  replacement without disrupting existing local combat. Lifecycle/fallback
+  hooks will be completed in M2.6/M3; preserve bounded navigation outcomes.

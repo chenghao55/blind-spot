@@ -42,6 +42,17 @@ input/audio or full game playthrough is claimed. Tasks/behavior FSM remain M2/M3
 
 ## Tasks and autonomy (M2/M3)
 
+M2.1 evidence: `tests/task-controller.test.cjs` covers assignment-only parts of
+TASK-05/08 and ORD-07: three retained SEARCH visits across interruption, same
+active order equality for six command shapes, replacement/cancellation, stale
+task callbacks, terminal reassignment, copied snapshots, atomic invalid input
+and scope disposal. The browser VM loads the same script offline and confirms
+an opt-in assignment leaves the actual NPC unchanged. This does not establish
+command execution, fallback, sensing or reactive behavior integration.
+
+- PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`
+- Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`
+
 | ID | Scenario | Expected |
 |---|---|---|
 | TASK-01 | MOVE room/point reached | Complete once then fallback |
