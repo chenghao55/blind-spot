@@ -1,13 +1,54 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2 IN_PROGRESS (M2.1-M2.5 complete); M3-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2 COMPLETE; M3-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M2.6 (fallback current-room patrol, terminal handling and behavior hooks), as documented
+continue M3.1 (behavior arbitration by priority, preserving existing local combat), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M2.6 (2026-12-18, prior HEAD 15adaa5)
+- Started clean on feature/ai-commander; read instructions and all seven feature
+  documents, inspected Git status/diff/history. No interrupted work or ownership
+  ambiguity. Completed one task, M2.6; M2 simulation gate closed.
+- Task-enabled enemies now explicitly patrol the room currently occupied when
+  no effective assignment exists. Fallback creates no task, preserves terminal
+  snapshots, uses bounded collision-safe routes and portal recovery, and releases
+  terminal routes. Up to 12 legal local target samples; 0.2s wait after arrival,
+  1s after failure, using active simulation time. No legacy bounds snapping.
+- Existing combat/sensing remains first; replacement invalidates fallback routes,
+  pause freezes execution, death/lifecycle disposal seals old references.
+  getBehavior exposes last selected COMBAT/ASSIGNED_TASK/FALLBACK_PATROL, null
+  after disposal, as a hook for M3. No full reactive FSM claimed yet.
+- Three new actual-game VM fixtures cover fallback before assignment and after
+  MOVE/SEARCH/INVESTIGATE completion/failure/cancellation, current-room confinement
+  after cross-room transit, speed/clearance, combat/IDLE replacement, pause,
+  lifecycle disposal, doorway cancellation and bounded living-actor blockage.
+- Focused PowerShell: `node.exe --test --test-name-pattern='fallback' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='fallback' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 5605ms. Then strengthened missing-clue and blocked
+  route setup checks; these passed in both full suite runs.
+- Initial full suite: exit 1, 44 passed/2 failed, 82079ms. Older SEARCH/PATROL
+  terminal fixtures expected no movement after failure. Updated them to require
+  immutable failed-task snapshots and legal current-room fallback movement,
+  matching the approved M2.6 requirement. No runtime change after initial run.
+- Final PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs`.
+  Exit 0, 46 passed, 0 failed, 83696ms. Runtime/tests unchanged after this run.
+- Reviewed runtime/test/decision/test-plan/tracking diffs. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS and PROGRESS updated; all changes unstaged for host checkpoint.
+- No blocker, network/provider requests, secrets, paid APIs, background services
+  or Git metadata writes. Opt-in simulation/VM evidence only; ordinary NPC patrol
+  remains unchanged. Browser pixels/input/audio and full playthrough unverified.
+  Typed reports remain M4; real clue registry remains M4/M5.
+- Next exact action: M3.1 introduce deterministic behavior arbitration using
+  authorized injected sensor fixtures: COMBAT > PURSUE > LOCAL_SEARCH >
+  SOUND_INVESTIGATION > ASSIGNED_TASK > FALLBACK_PATROL. Reuse the executor's
+  interruption/resume hooks and keep existing local combat; implement actual
+  bounded pursuit/sound executors in M3.2/M3.3, real sensor wiring in M4.
 
 ## Latest supervisor increment - M2.5 (2026-12-18, prior HEAD 9a4da3c)
 - Completed M2.4 and M2.5 this session. M2 gate remains open for M2.6.

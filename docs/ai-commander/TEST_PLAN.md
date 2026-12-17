@@ -42,6 +42,17 @@ input/audio or full game playthrough is claimed. Tasks/behavior FSM remain M2/M3
 
 ## Tasks and autonomy (M2/M3)
 
+M2.6 evidence: three actual-game fallback fixtures cover no assignment, terminal
+MOVE/SEARCH/INVESTIGATE outcomes, cancellation, current-room anchoring after
+cross-room travel, legal speed/clearance, combat and pause, replacement, disposal,
+doorway recovery and bounded blocked legs. Prior SEARCH/PATROL terminal tests now
+assert immutable failed task snapshots while allowing required fallback movement.
+Full reactive arbitration and real sensors/reports remain M3/M4; no browser
+playthrough is established by these simulation fixtures.
+
+- PowerShell: `node.exe --test --test-name-pattern='fallback' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='fallback' tests/baseline.test.cjs`
+
 M2.2 evidence: three actual-game VM fixtures cover MOVE room/point arrival,
 blocked-target failure and terminal reassignment; persistent GUARD/IDLE,
 combat interruption/latest-task resume, identical interrupted no-op, route

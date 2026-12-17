@@ -172,6 +172,98 @@ test('GUARD and IDLE persist, preserve combat and resume latest assignment witho
   })()`), 'ok');
 });
 
+test('fallback patrol is current-room, assignment-free and resumes after finite outcomes or cancellation', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'fallback',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'},
+      id=>id==='known' ? {clueId:id,detectedAt:0,estimatedPosition:{roomId:String(e.roomId),x:150,y:150}} : null);
+    const patrol = () => {
+      const room=roomAt(e.x,e.y), beforeTask=JSON.stringify(c.getTask()), start={x:e.x,y:e.y};
+      let moved=false;
+      for(let i=0;i<400;i++) {
+        const before={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+        if(roomAt(e.x,e.y)!==room || distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) return false;
+        moved ||= distance(start,e)>8;
+      }
+      return moved && c.getBehavior()==='FALLBACK_PATROL' && JSON.stringify(c.getTask())===beforeTask;
+    };
+    if(!patrol() || c.getTask()!==null) return 'before assignment';
+    const cases=[
+      ['MOVE',{roomId:'7'},'COMPLETED'],
+      ['MOVE',{roomId:'99'},'FAILED'],
+      ['SEARCH',{roomId:'7'},'COMPLETED'],
+      ['SEARCH',{roomId:'99'},'FAILED'],
+      ['INVESTIGATE',{clueId:'known'},'COMPLETED'],
+      ['INVESTIGATE',{clueId:'missing'},'FAILED'],
+      ['INVESTIGATE',{clueId:'known'},'CANCELLED']
+    ];
+    for(const [type,target,status] of cases) {
+      c.assign({enemyId:e.id,type,target});
+      if(status==='CANCELLED') c.cancel();
+      else for(let i=0;i<6000 && !['COMPLETED','FAILED'].includes(c.getTask().status);i++) updateEnemies(.04,blockers(f));
+      if(c.getTask().status!==status) return type+' outcome '+JSON.stringify(c.getTask());
+      if(!patrol()) return type+' fallback';
+    }
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('fallback retains sensing, freezes on pause and yields its route to an effective task', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'fallback',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    updateEnemies(.04,blockers(f)); const old=e.navigation, before={x:e.x,y:e.y};
+    pause(); c.tick(.04); if(distance(before,e)!==0) return 'paused drift'; resume();
+    Object.assign(game.player,{x:e.x+40,y:e.y}); e.angle=0;
+    updateEnemies(.04,blockers(f));
+    if(c.getBehavior()!=='COMBAT' || e.state!=='aim' || distance(before,e)!==0) return 'combat';
+    c.assign({enemyId:e.id,type:'IDLE',target:null});
+    updateEnemies(.04,blockers(f));
+    if(c.getBehavior()!=='COMBAT' || old.tick(.04).reason!=='INVALIDATED') return 'replacement';
+    Object.assign(game.player,{x:-1000,y:-1000});
+    for(let i=0;i<200;i++) updateEnemies(.04,blockers(f));
+    if(c.getBehavior()!=='ASSIGNED_TASK' || distance(before,e)!==0) return 'idle drift';
+    c.cancel(); updateEnemies(.04,blockers(f)); const stale=e.navigation;
+    invalidateEnemyRoutes();
+    return c.getBehavior()===null && c.tick(.04)===false && stale.tick(.04).reason==='INVALIDATED' ? 'ok' : 'lifecycle';
+  })()`), 'ok');
+});
+
+test('fallback recovers a cancelled doorway route without snapping and bounds blocked attempts', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(), d=f.doors[0]; f.furniture=[];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const e={id:'fallback',...doorApproach(d,d.roomA),roomId:d.roomA,radius:11,hp:50,
+      angle:0,aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    const c=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    c.assign({enemyId:e.id,type:'MOVE',target:{roomId:String(d.roomB)}});
+    for(let i=0;i<100 && distance(e,d)>=5;i++) updateEnemies(.04,blockers(f));
+    if(distance(e,d)>=5) return 'door fixture'; c.cancel();
+    const room=roomAt(e.x,e.y);
+    for(let i=0;i<600;i++) {
+      const before={x:e.x,y:e.y}; updateEnemies(.04,blockers(f));
+      if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f)) || roomAt(e.x,e.y)!==room) return 'recovery';
+    }
+    // A living actor blocks every movement. The route must terminate and
+    // release before another bounded attempt; local sensing still runs.
+    for(let i=0;i<30 && !e.navigation;i++) c.tick(.04);
+    if(!e.navigation) return 'blocked route fixture';
+    f.enemies.push({...e,id:'blocker',taskExecution:null,navigation:null});
+    const first=e.navigation; let released=false;
+    for(let i=0;i<250;i++) { c.tick(.04); if(e.navigation!==first) released=true; }
+    return released && c.getTask().status==='CANCELLED' && c.getBehavior()==='FALLBACK_PATROL' ? 'ok' : 'blocked retry';
+  })()`), 'ok');
+});
+
 test('task executor lifecycle reset cancels saved controllers and routes', () => {
   const run=boot();
   assert.equal(run(`(() => {
@@ -266,9 +358,12 @@ test('SEARCH fails incomplete for unreachable points and bounded dynamic blockag
     const failed=c.getTask();
     if(failed.status!=='FAILED' || failed.progress.reason!=='STUCK' ||
       failed.progress.result!=='INCOMPLETE' || failed.progress.visitedPoints.length) return 'dynamic blockage';
-    const at={x:e.x,y:e.y};
-    for(let i=0;i<20;i++) c.tick(.04);
-    return distance(at,e)===0 && JSON.stringify(c.getTask())===JSON.stringify(failed) ? 'ok' : 'terminal stability';
+    const room=roomAt(e.x,e.y);
+    for(let i=0;i<20;i++) {
+      const at={x:e.x,y:e.y}; c.tick(.04);
+      if(distance(at,e)>43*.04+.00001 || !canStand(e,11,blockers(f)) || roomAt(e.x,e.y)!==room) return 'fallback geometry';
+    }
+    return c.getBehavior()==='FALLBACK_PATROL' && JSON.stringify(c.getTask())===JSON.stringify(failed) ? 'ok' : 'terminal stability';
   })()`), 'ok');
 });
 
@@ -363,9 +458,12 @@ test('PATROL fails boundedly for unknown/disconnected range, geometry, topology 
     f.enemies.push({x:p.x,y:p.y,radius:11,hp:50});
     for(let i=0;i<1500 && c.getTask().status!=='FAILED';i++) c.tick(.04);
     if(c.getTask().status!=='FAILED' || c.getTask().progress.reason!=='STUCK' || e.navigation) return 'blockage';
-    const at={x:e.x,y:e.y}, saved=JSON.stringify(c.getTask());
-    for(let i=0;i<20;i++) c.tick(.04);
-    return distance(at,e)===0 && JSON.stringify(c.getTask())===saved ? 'ok' : 'terminal stability';
+    const room=roomAt(e.x,e.y), saved=JSON.stringify(c.getTask());
+    for(let i=0;i<20;i++) {
+      const at={x:e.x,y:e.y}; c.tick(.04);
+      if(distance(at,e)>43*.04+.00001 || !canStand(e,11,blockers(f)) || roomAt(e.x,e.y)!==room) return 'fallback geometry';
+    }
+    return c.getBehavior()==='FALLBACK_PATROL' && JSON.stringify(c.getTask())===saved ? 'ok' : 'terminal stability';
   })()`), 'ok');
 });
 

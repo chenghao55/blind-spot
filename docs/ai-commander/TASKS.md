@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0/M1 and M2.1–M2.5 complete on feature/ai-commander; M2.6 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0/M1/M2 complete on feature/ai-commander; M3.1 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -27,7 +27,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 - [x] M2.3 Implement SEARCH with four inset corners + center, obstacle-safe validation, visit tracking; distinguish failure vs completed search. Three actual-game fixtures cover cross-room search, obstacle adjustments, three retained visits through combat, terminal reuse/replacement and bounded incomplete failure; full offline suite 37/37 (PROGRESS). Typed reporting remains M4.
 - [x] M2.4 Implement PATROL graph-radius allowed set; transit, persistent patrol and radius 0. Three actual-game fixtures cover outside-range transit, persistent in-range movement, adjusted local points, interruption/idempotence/replacement and bounded failure; full offline suite 40/40 (PROGRESS).
 - [x] M2.5 Implement INVESTIGATE using known clue estimates; use fixture/temporary injected authorized clue registry until M4/M5. Three actual-game fixtures cover copied authorized estimate, cross-room arrival/3s observation, 20s active-time cap, expiry/invalidity, bounded blockage, interruption/pause/replacement and lifecycle disposal; full offline suite 43/43 (PROGRESS).
-- [ ] M2.6 Implement fallback current-room patrol, terminal handling and behavior integration hooks.
+- [x] M2.6 Implement fallback current-room patrol, terminal handling and behavior integration hooks. Three actual-game fixtures verify assignment-free fallback before/after finite task outcomes, room anchoring, bounded navigation/doorway recovery, combat/pause/replacement/disposal and unchanged terminal snapshots; full offline suite 46/46 (PROGRESS). M2 simulation gate closed; full reactive arbitration remains M3.
 **Gate:** six commands independently runnable with deterministic fixtures; true completion/termination semantics; no task queue; task progress survives temporary interruption.
 
 ## M3 — Autonomous Behavior (M2; stub authorized sensors until M4)

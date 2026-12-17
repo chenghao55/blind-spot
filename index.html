@@ -854,6 +854,7 @@
       if (enemy.taskExecution) enemy.taskExecution.dispose();
       const epoch = navigationEpoch;
       let disposed = false, route = null, searchDetected = false;
+      let behavior = 'FALLBACK_PATROL', fallbackRoom = null, fallbackWait = 0;
       const clearRoute = () => {
         if (route && enemy.navigation === route) enemy.navigation = null;
         route = null; enemy.target = null;
@@ -862,11 +863,15 @@
         f.enemies.includes(enemy) && enemy.hp > 0 && enemy.taskExecution === executor;
       const executor = Object.freeze({
         getTask: tasks.getTask,
+        getBehavior: () => disposed ? null : behavior,
         assign(order) {
           if (!live()) throw new Error('inactive task executor');
           if (!['MOVE', 'GUARD', 'IDLE', 'SEARCH', 'PATROL', 'INVESTIGATE'].includes(order?.type)) throw new TypeError('unsupported executor command');
           const result = tasks.assign(order, game.runTime * 1000);
-          if (result.changed) { clearRoute(); enemy.navigation = null; searchDetected = false; }
+          if (result.changed) {
+            clearRoute(); enemy.navigation = null; searchDetected = false;
+            fallbackRoom = null; fallbackWait = 0;
+          }
           return result;
         },
         cancel() {
@@ -876,6 +881,7 @@
         },
         interrupt(visible = false) {
           const task = tasks.getEffectiveTask();
+          if (live()) behavior = 'COMBAT';
           if (live() && task?.order.type === 'SEARCH' && visible) searchDetected = true;
           if (live() && task) tasks.interrupt(task.taskId);
         },
@@ -883,8 +889,34 @@
           if (!Number.isFinite(dt) || dt < 0 || dt > .04) throw new RangeError('dt must be 0..0.04 simulation seconds');
           if (!live()) { executor.dispose(); return false; }
           const task = tasks.getEffectiveTask();
-          if (!task) return false;
           if (game.mode !== 'PLAYING' || dt === 0) return true;
+          if (!task) {
+            behavior = 'FALLBACK_PATROL';
+            // Fallback is local execution, never an invented assignment. Anchor
+            // to the room occupied after termination, including portal recovery.
+            const id = roomAt(enemy.x, enemy.y);
+            if (fallbackRoom !== id) { clearRoute(); fallbackRoom = id; fallbackWait = 0; }
+            if (fallbackWait > 0) { fallbackWait = Math.max(0, fallbackWait - dt); return true; }
+            if (!route) {
+              const c = center(id), boxes = blockers(f);
+              let destination = null;
+              for (let i = 0; i < 12; i++) {
+                const q = { x: c.x + rand(-110, 110), y: c.y + rand(-110, 110) };
+                if (canStand(q, enemy.radius, boxes) && distance(enemy, q) > 8) {
+                  destination = q; break;
+                }
+              }
+              // routeEnemy performs bounded local/portal recovery; failure never
+              // falls through to the legacy patrol bounds clamp.
+              route = routeEnemy(f, enemy, id, destination || c);
+            }
+            const result = route.tick(dt);
+            if (result.status !== 'MOVING') {
+              clearRoute(); fallbackWait = result.status === 'FAILED' ? 1 : .2;
+            }
+            return true;
+          }
+          behavior = 'ASSIGNED_TASK';
           tasks.start(task.taskId);
           if (task.order.type === 'IDLE') {
             tasks.setProgress(task.taskId, { phase: 'HOLDING' }); return true;
