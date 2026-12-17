@@ -1,5 +1,5 @@
 # Test Plan — offline-first
-No existing tests or tools have been audited yet. Test IDs are acceptance contracts, not claims tests already exist. M0 selects actual harness: reuse repository tests/runner; add lightweight unit tests or documented reproducible browser/manual tests if required. Prefer deterministic tests with fixtures, seeded RNG, injected clock and controllable promises; scripts must not call a paid provider. Record each run and command in PROGRESS.
+M0 audited the dependency-free Node test/VM harness. Test IDs below are acceptance contracts; only scenarios with evidence in PROGRESS are verified. Prefer deterministic tests with fixtures, seeded RNG, injected clock and controllable promises; scripts must not call a paid provider. Record each run and command in PROGRESS.
 
 ## Baseline (M0 and M12)
 | ID | Scenario | Expected |
@@ -18,7 +18,18 @@ Use a small synthetic graph with non-grid connection topology and disconnected n
 | NAV-04 | Valid cross-room target in actual game and blocked destination | Follow traversable door(s) and geometry, no teleport/wall crossing; blocked target failure |
 | NAV-05 | Active route invalidated by topology/lifecycle change | Revalidate, reroute or report failure; no old-floor movement |
 
+M1.1 evidence: five `tests/room-graph.test.cjs` unit tests cover NAV-01–03's
+graph-only cases plus validation, snapshot isolation and directed/cyclic links.
+The baseline VM loads the browser module and checks a real generated floor's
+625 room-pair routes and closed/open-door structural equivalence. NAV-04–05's
+movement/lifecycle cases remain pending; graph results do not prove NPC traversal.
+Run both suites:
+
+- PowerShell: `node.exe --test tests/baseline.test.cjs tests/room-graph.test.cjs`
+- Git Bash: `node.exe --test tests/baseline.test.cjs tests/room-graph.test.cjs`
+
 ## Tasks and autonomy (M2/M3)
+
 | ID | Scenario | Expected |
 |---|---|---|
 | TASK-01 | MOVE room/point reached | Complete once then fallback |

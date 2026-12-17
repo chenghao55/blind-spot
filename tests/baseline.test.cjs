@@ -10,7 +10,8 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 1, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 2, 'review harness if runtime script layout changes');
+  assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   const context2d = Object.fromEntries([
     'setTransform', 'fillRect', 'strokeRect', 'save', 'restore', 'translate',
     'scale', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip',
@@ -44,7 +45,9 @@ function boot(seed = 20261218) {
     requestAnimationFrame() {},
     fetch() { throw new Error('Baseline must not access network'); }
   });
-  vm.runInContext(scripts[0][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/room-graph.js'), 'utf8'),
+    context, { filename: 'commander/room-graph.js', timeout: 10000 });
+  vm.runInContext(scripts[1][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -54,6 +57,25 @@ test('offline boot and seeded 10-building generation baseline', () => {
   const result = run('window.BLIND_SPOT.testGeneration(10)');
   assert.equal(result.passed, true);
   assert.equal(result.rooms, 750);
+});
+
+test('browser graph uses actual generated links, not adjacency or door open state', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    const f = makeFloor(1), graph = BlindSpotRoomGraph.createRoomGraph(f.rooms);
+    for (const room of f.rooms) {
+      if (JSON.stringify(graph.getNeighbors(room.id)) !== JSON.stringify([...room.links].sort((a,b) => a-b))) return false;
+      for (const target of f.rooms) {
+        const path = graph.findPath(room.id, target.id);
+        if (!path || path[0] !== room.id || path.at(-1) !== target.id) return false;
+        if (graph.getDistance(room.id, target.id) !== path.length - 1) return false;
+        if (path.some((id,i) => i > 0 && !f.rooms[path[i-1]].links.includes(id))) return false;
+      }
+    }
+    const door = f.doors[0], before = graph.getDistance(door.roomA, door.roomB);
+    door.open = true;
+    return before === 1 && graph.getDistance(door.roomA, door.roomB) === 1;
+  })()`), true);
 });
 
 test('start, simulation, pause, resume, settlement and fresh restart without backend/audio', () => {

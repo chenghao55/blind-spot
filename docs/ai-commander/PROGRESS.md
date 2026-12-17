@@ -1,12 +1,12 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
-Last updated: 2026-12-18. Branch: feature/ai-commander. M0 IN_PROGRESS (M0.1–M0.4 complete);
-M1–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+Last updated: 2026-12-18. Branch: feature/ai-commander. M0 COMPLETE;
+M1 IN_PROGRESS (M1.1 complete); M2–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue the first eligible unchecked task. Preserve unfinished changes. Do not
-start feature code until M0.5 closes the audit gate. No external provider or
+continue M1.3 (local planner), then M1.2 (door/route integration), as documented
+in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
 ## Audit evidence
@@ -145,6 +145,49 @@ deployment is authorized. Supervisor/scheduling configuration is out of scope.
 - Reviewed full tracking diff and new test file; `git diff --check` exit 0.
 
 ## Activity log
+### M1.1 — structural room graph
+- Added commander/room-graph.js: pure snapshot of integer-ID room.links, stable
+  numeric neighbor ordering, BFS path/distance/radius, explicit null for unknown
+  or disconnected routes, range validation and topology validation. Copies input
+  and output arrays; supports directed edges without manufacturing reverse links.
+- Loaded as a classic script before the game, also CommonJS-exported for tests.
+  Baseline VM now loads that exact browser script before the unchanged inline
+  game. No task controller or NPC movement consumes the graph yet.
+- Five unit tests cover irregular links/radii 0–2, same/unknown/disconnected rooms,
+  malformed IDs/topology/radii, snapshot isolation, rebuild, cycles/directed edges
+  and deterministic shortest-path ties. Generated-floor integration checks all
+  625 room pairs against real links and closed/open-door structural equivalence.
+- PowerShell: `node.exe --test tests/baseline.test.cjs tests/room-graph.test.cjs`
+  — exit 0, 12 passed, 0 failed, 25246ms.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/room-graph.test.cjs`.
+- Reviewed graph source/tests and runtime/harness diff; `git diff --check` exit 0.
+  Browser pixels/input/audio and cross-room navigation remain unverified; M1 gate
+  remains open. Next: M1.3 local planner using real NPC-radius geometry.
+
+### M0.5 — audit gate closed (Supervisor resume from c3913e1)
+- Clean status/diff at start on feature/ai-commander; host history contains prior
+  audit docs and baseline test. No interrupted changes or ownership ambiguity.
+- Read AGENTS and all seven feature docs, inspected original game code and baseline
+  harness. DECISIONS now records implementation-only defaults for coordinates,
+  local path/search planning, closed-door operation, strict report sight eligibility,
+  hearing, thresholds/expiry, clocks/pause, bounded context/logging/retries and local
+  mock server startup. These are initial tunables to test at their milestones,
+  not claims that hearing/navigation/provider functionality already exists.
+- Reuse makeFloor/room.links for graph; roomDoors/doorApproach for portal routing;
+  blockers/canStand/moveActor for geometry/motion; updateEnemies for whole-floor
+  ticks; inEnemyVision for legitimate sight; startGame/interact/finish/menu for
+  lifecycle hooks. Missing: all task/reactive navigation, NPC hearing/reporting,
+  Commander memory/validation/scheduler, transport/server and diagnostics UI.
+- Use built-in Node test/VM harness; dependency-free classic browser modules keep
+  direct local-file startup. TASKS explicitly places M1.3 before M1.2 to supply
+  its local route planner. No critical product decision blocks M1; live provider,
+  budget and cloud remain approval gated, scheduling automation out of scope.
+- Verification PowerShell: `node.exe --test tests/baseline.test.cjs` — exit 0,
+  6/6 pass, 16881ms; `git diff --check` — exit 0.
+  Git Bash: `node.exe --test tests/baseline.test.cjs`; `git diff --check`.
+- Reviewed TASKS/DECISIONS diff. M0.5 complete; runtime unchanged at this increment.
+  Next: M1.1 pure room graph and tests.
+
 | Date | Task | Evidence / result | Next |
 |---|---|---|---|
 | 2026-12-18 | M0.1 | Audit evidence collected; local commit blocked by Git write permission | Restore authorized Git access |
@@ -154,17 +197,17 @@ deployment is authorized. Supervisor/scheduling configuration is out of scope.
 | 2026-12-18 | M0.4 | Offline baseline 6/6 pass, 10 seeded buildings/750 rooms; runtime unchanged; regression checklist recorded. | M0.5 audit gate |
 
 ## Latest checkpoint
-- Completed M0.1–M0.4 (four tasks) under current Supervisor checkpoint policy. Starting/prior HEAD daff899;
-  status/diff initially empty. Prior audit ownership is established by host history.
-- TASKS.md and PROGRESS.md updated; TEST_PLAN baseline checklist and tests added;
-  no runtime changes. All changes left unstaged. No Git metadata writes attempted.
-- Validation (PowerShell): `node.exe --version`; `git diff --check` — exit 0.
-  Git Bash: `node.exe --version`; `git diff --check` — same commands.
-- Baseline command/results and harness limitations are recorded in M0.4 above.
-- No active audit blocker. Real provider/model/budget and cloud remain approval gated.
-- Next exact action: M0.5, document implementation defaults/integration decisions
-  (including closed-door NPC traversal and strict visual-report eligibility), adapt
-  task dependencies as needed, and close the audit gate before M1 feature code.
+- Completed two tasks this session: M0.5 and M1.1. Starting/prior HEAD c3913e1;
+  status/diff initially empty. Prior audit ownership established by host history.
+- TASKS.md and PROGRESS.md updated for both increments; DECISIONS captures defaults;
+  graph module, browser loading and tests prepared. All changes left unstaged.
+  No Git metadata writes attempted; host owns checkpoint commits.
+- M0.5 baseline 6/6 pass; M1.1 combined baseline/graph 12/12 pass (commands/results
+  above). Diff reviewed including new untracked files; whitespace check passes.
+- No active blocker. Real provider/model/budget and cloud remain approval gated.
+- Next exact action: M1.3 implement bounded room-local grid planning and arrival/
+  stuck outcomes using actual canStand/moveActor geometry and NPC radius. Then
+  M1.2 integrates portal approach/open/traverse into whole-floor NPC updates.
 - No secrets inspected, external provider requests, paid APIs or deployment used.
 
 ## Historical stop evidence (superseded by Supervisor policy and host commits)
