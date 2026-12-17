@@ -120,3 +120,24 @@ cadence and disposes sensors. Real reaction wiring remains M4.4.
 | 2026-12-18 | M1.2 / route adapter | Route phases are local approach, straight swept portal crossing and final local destination. Approach/cross arrival tolerance 0.001px, opening distance <=32.01px allows floating-point tolerance around the existing 32px anchor. Existing combat interrupts route ticks. Terminal routes hold position until the future M2 controller consumes them; no automatic task is invented. A navigation-only epoch invalidates saved routes on floor/menu/end/restart; future request identities remain M6. Topology changes fail explicitly rather than using a stale BFS snapshot. |
 | 2026-12-18 | M1.4 / doorway replacement regression | When a route starts inside a portal, first recover along that same swept portal to the current room's 32px approach; then follow the new graph route. Patrol detects positions outside its inset before moving and uses legal local/portal recovery after lifecycle invalidation, avoiding moveActor bounds snapping. Invalidation clears only opted-in route targets, preserving ordinary patrol targets. |
 | 2026-12-18 | M2.1 / lifecycle unit and browser-VM fixtures | A pure controller owns one assignment for an explicit session/floor-epoch/enemy scope. Explicit command-field normalization uses canonical string room IDs and room-local points; live geometry/clue authorization remains M6. Snapshot/progress data is copied with structuredClone. Task IDs combine scope with a module-lifetime monotonic serial (including controller recreation). Task-ID-checked transitions reject replaced/terminal work; progress and completion require EXECUTING. Dispose cancels and seals the controller for future death/floor adapters. Cancellation snapshots are returned to the caller, not queued or retained as task history. Execution wiring remains M2.2–M2.6 and reactive arbitration M3. |
+
+
+### M4.3 implementation note (2026-12-18)
+Opt-in enableFloorReports creates a floor-scoped typed bus over the actual enemy
+roster. Producers publish synchronously; sensors retain their existing bounded
+drain seams for compatibility, with pending data imported on bus attachment.
+The bus whitelists payload fields, rejects duplicate IDs/wrong scope/unknown
+agents/malformed or future observation times, and copies accepted data. Pending
+delivery caps at 5000 records with dropped count; accepted-ID dedupe persists
+for the floor even after draining. This is transport buffering, not M5 history.
+Consumers must drain regularly. Disposal seals publishing while preserving the
+final drain for diagnostics. Lifecycle invalidation seals the bus before clearing
+executors, avoiding cross-floor disposal reports. Actual damage emits HP change
+and lethal death before executor disposal; no damage-derived lastSeen is copied.
+Task finish emits once after the controller accepts a terminal transition. SEARCH
+adds the authorized historical result; no movement progress is exported.
+LOCAL_SEARCH_COMPLETED also represents termination of the bounded pursuit/search
+response before local search is reached (UNREACHABLE/TIMED_OUT/INTERRUPTED).
+Sound and visual-response interruption emits once on new task, reacquisition or
+death disposal. Task cancellation is not completion/failure. Real sensor-to-
+reaction consumption remains M4.4; memory/observer removal remains M5.

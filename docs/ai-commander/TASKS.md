@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M3 and M4.1-M4.2 complete on feature/ai-commander; M4.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M3 and M4.1-M4.3 complete on feature/ai-commander; M4.4 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -40,7 +40,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 ## M4 — Perception & Report (M1, M3; may develop portions alongside earlier tests)
 - [x] M4.1 Connect real visual observations and occlusion/range rules; emit SPOTTED on acquisition incl. reacquisition, LOST on loss and coalesced updates while visible. Three actual-game strict-sensor fixtures pass; full offline suite 60/60. Opt-in sensor keeps latest legitimate observation between 250ms reports, excludes legacy alerts, freezes loss data, isolates observers and clears stale lifetimes (PROGRESS). Shared bus/behavior consumption remain M4.3/M4.4.
 - [x] M4.2 Extend/reuse actual sound emissions and hearing; normal walk/knife inaudible; sprint/dash medium; gunfire high. Four actual-game hearing fixtures verify action cadence, attenuation/threshold, independent deterministic Gaussian axes, single sampling, bounded legal projection/skip, sanitized payloads and sensor lifetimes; full offline suite 64/64 (PROGRESS). Shared bus/reactions remain M4.3/M4.4.
-- [ ] M4.3 Add typed reports for task outcomes, damage/death, local search and sound investigation completion; dedupe and floor identity checks.
+- [x] M4.3 Add typed reports for task outcomes, damage/death, local search and sound investigation completion; dedupe and floor identity checks. Three bus unit tests and three actual-game report fixtures pass; full offline suite 70/70. Whitelisted synchronous reports preserve terminal outcomes before disposal, reject duplicate/stale scopes and retain completed/incomplete search results (PROGRESS). Real sensor-to-reaction consumption remains M4.4.
 - [ ] M4.4 Connect real events to autonomous behaviors. Verify no hidden engine truth reaches reports.
 **Gate:** actual game sensors generate authorized reports and NPC reactions; no phantom visibility, sound leakage or per-frame resampling.
 

@@ -1,13 +1,56 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3 COMPLETE; M4 IN_PROGRESS (M4.1-M4.2 complete); M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3 COMPLETE; M4 IN_PROGRESS (M4.1-M4.3 complete); M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M4.3 (typed outcome/damage/death reports and shared report bus), as documented
+continue M4.4 (real sensor-to-autonomous-behavior wiring and privacy checks), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M4.3 (2026-12-18, prior HEAD d57c147)
+- Started clean on feature/ai-commander; read AGENTS and all seven feature docs,
+  inspected status/diff/history. No unfinished work or ownership ambiguity.
+  Completed one task, M4.3; M4 gate remains open. Changes unstaged for host.
+- Added typed commander/report-bus.js with whitelisted copied payloads, scoped
+  enemy roster, duplicate/floor/session rejection and timestamp validation.
+  Pending delivery caps at 5000 with drop accounting; dedupe retains accepted
+  IDs for the floor. Disposal seals publishing but preserves the final drain.
+- Opt-in enableFloorReports imports existing sensor pending seams and receives
+  new sensor reports synchronously. Task finish emits only on accepted terminal
+  transition; SEARCH reports historical complete/incomplete results. Bounded
+  pursuit/search and sound outcomes emit once, including interruption. Actual
+  HP loss and lethal death report before executor disposal; no legacy lastSeen,
+  raw sound source or hidden player fields are copied. Lifecycle seals old bus.
+- Three bus unit tests exercise all typed families, whitelist/copy isolation,
+  invalid/future reports, duplicate/stale/unknown identity rejection and bounds.
+  Three actual-game VM fixtures cover sensor import/publication, MOVE terminal
+  results, SEARCH completion/failure, sound/local-search outcomes, replacement,
+  lethal damage and final drain. Initial reaction fixture needed enough ticks
+  for return-to-LKP after fallback movement; initial blocked-search fixture used
+  wrong furniture shape. Corrected fixtures; no runtime fix for either failure.
+- Focused PowerShell: `node.exe --test tests/report-bus.test.cjs`.
+  Git Bash: `node.exe --test tests/report-bus.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 126ms.
+- Focused PowerShell: `node.exe --test --test-name-pattern='typed reports' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='typed reports' tests/baseline.test.cjs`.
+  Final exit 0, 3 passed, 0 failed, 2867ms.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs`.
+  Exit 0, 70 passed, 0 failed, 89050ms. Runtime/tests unchanged after full run.
+- Reviewed runtime, new module/tests, test-plan/decisions/tracking diff.
+  PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0,
+  line-ending warnings only. TASKS/PROGRESS updated; changes left unstaged.
+- Limits: opt-in report transport only; consumers must drain regularly. M5 owns
+  tactical memory/history and observer removal; M4.4 still must feed actual
+  sensor data into local reactions. Browser pixels/input/audio and complete
+  playable sessions remain unverified. No blocker, external/paid requests,
+  secrets, Git metadata writes, deployment, global settings or background service.
+- Next exact action: M4.4 connect strict visual sensor state (including latest
+  observation between coalesced reports) and authorized hearing clues to the
+  existing executor. Test acquisition/loss/reacquisition, priority, ignored-sound
+  reporting, frozen hidden-motion-independent pursuit and death/floor isolation.
 
 ## Latest supervisor increment - M4.2 (2026-12-18, prior HEAD 95a9504)
 - Started clean on feature/ai-commander; read root instructions and seven feature

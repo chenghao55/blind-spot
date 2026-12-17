@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 5, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 6, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -56,7 +56,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/task-controller.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/behavior.js'), 'utf8'),
     context, { filename: 'commander/behavior.js', timeout: 10000 });
-  vm.runInContext(scripts[4][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/report-bus.js'), 'utf8'),
+    context, { filename: 'commander/report-bus.js', timeout: 10000 });
+  vm.runInContext(scripts[5][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -1398,4 +1400,90 @@ test('reload/heal finish only at duration, sprint/dash cancel without resource c
   assert.equal(run('game.player.action === null && game.player.medkits === 1'), true);
   run("keys.delete('ShiftLeft'); beginAction('heal'); startDash()");
   assert.equal(run('game.player.action === null && game.player.dash !== null && game.player.medkits === 1'), true);
+});
+
+
+test('typed reports capture actual tasks, sensors and lethal damage before disposal', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'report',...center(6),roomId:6,radius:11,hp:50,angle:0,state:'patrol',cooldown:0,aim:0}; f.enemies=[e];
+    Object.assign(game.player,center(24));
+    const scope={sessionId:'s',floorEpoch:'f'};
+    const bus=enableFloorReports(f,scope), ex=enableEnemyTasks(f,e,scope);
+    ex.assign({enemyId:e.id,type:'MOVE',target:{roomId:'6'}}); ex.tick(.04);
+    for(let i=0;i<10;i++) ex.tick(.04);
+    let reports=bus.takeReports();
+    if(reports.filter(r=>r.payload.type==='TASK_COMPLETED').length!==1) return 'completion';
+    ex.assign({enemyId:e.id,type:'MOVE',target:{roomId:'6',position:{x:0,y:0}}}); ex.tick(.04);
+    if(bus.takeReports()[0]?.payload.type!=='TASK_FAILED') return 'failure';
+    const vision=enableEnemyVision(f,e,scope);
+    Object.assign(game.player,{x:e.x+40,y:e.y}); vision.sample(blockers(f));
+    const sight=bus.takeReports()[0];
+    if(sight?.payload.type!=='PLAYER_SPOTTED' || bus.publish(sight)!=='DUPLICATE') return 'vision';
+    const hearing=enableEnemyHearing(f,e,scope,()=>.5);
+    hearing.hear('DASH',{x:e.x+40,y:e.y},[],[]);
+    if(bus.takeReports()[0]?.payload.type!=='SOUND_DETECTED') return 'hearing';
+    damageEnemy(e,10); damageEnemy(e,100); damageEnemy(e,10);
+    reports=bus.takeReports();
+    if(reports.map(r=>r.payload.type).join(',')!=='ENEMY_DAMAGED,ENEMY_DAMAGED,ENEMY_DIED') return 'damage';
+    if(reports[0].payload.previousHp!==50 || reports[1].payload.currentHp!==0) return 'hp';
+    if(JSON.stringify(reports).includes('lastSeen') || JSON.stringify(reports).includes('source')) return 'leak';
+    invalidateEnemyRoutes();
+    if(bus.publish(sight)!=='STALE_SCOPE') return 'lifecycle';
+    return 'ok';
+  })()`), 'ok');
+});
+
+test('typed reports retain bounded reaction outcomes exactly once across replacement and death', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'reaction-report',...center(6),roomId:6,radius:11,hp:50,angle:0,state:'patrol'}; f.enemies=[e];
+    Object.assign(game.player,center(24));
+    const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope), ex=enableEnemyTasks(f,e,scope);
+    const clue={clueId:'c',soundType:'DASH',detectedAt:0,estimatedPosition:{roomId:'6',x:150,y:150}};
+    ex.observeSound(clue); for(let i=0;i<100;i++) ex.tick(.04);
+    let r=bus.takeReports();
+    if(r.length!==1 || r[0].payload.type!=='SOUND_INVESTIGATION_COMPLETED' || r[0].payload.result!=='COMPLETED') return 'sound';
+    ex.observeVisual({position:{roomId:'6',x:150,y:150},observedAt:0}); ex.observeVisual(null);
+    for(let i=0;i<1000 && ex.getReaction().reaction.phase!=='DONE';i++) ex.tick(.04);
+    r=bus.takeReports();
+    if(r.length!==1 || r[0].payload.type!=='LOCAL_SEARCH_COMPLETED' || r[0].payload.result!=='COMPLETED') return 'local';
+    game.runTime=1; ex.observeSound({...clue,clueId:'d',detectedAt:1000});
+    const order={enemyId:e.id,type:'IDLE',target:null}; ex.assign(order); ex.assign(order);
+    r=bus.takeReports();
+    if(r.length!==1 || r[0].payload.result!=='INTERRUPTED') return 'replacement';
+    game.runTime=2; ex.observeSound({...clue,clueId:'e',detectedAt:2000});
+    damageEnemy(e,100); ex.dispose();
+    r=bus.takeReports();
+    if(r.filter(v=>v.payload.type==='SOUND_INVESTIGATION_COMPLETED').length!==1) return 'death outcome';
+    return 'ok';
+  })()`), 'ok');
+});
+
+
+test('typed reports distinguish completed and incomplete real SEARCH and preserve final drain', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'search-report',...center(6),roomId:6,radius:11,hp:50,angle:0,state:'patrol'}; f.enemies=[e];
+    Object.assign(game.player,center(24));
+    const scope={sessionId:'s',floorEpoch:'f'}, vision=enableEnemyVision(f,e,scope);
+    Object.assign(game.player,{x:e.x+30,y:e.y}); vision.sample(blockers(f));
+    const bus=enableFloorReports(f,scope);
+    if(bus.takeReports()[0]?.payload.type!=='PLAYER_SPOTTED' || vision.takeReports().length) return 'pending seam';
+    Object.assign(game.player,center(24));
+    const ex=enableEnemyTasks(f,e,scope), order={enemyId:e.id,type:'SEARCH',target:{roomId:'6'}};
+    ex.assign(order);
+    for(let i=0;i<5000 && !['COMPLETED','FAILED'].includes(ex.getTask().status);i++) ex.tick(.04);
+    let r=bus.takeReports();
+    if(r.length!==1 || r[0].payload.type!=='TASK_COMPLETED' || r[0].payload.searchRecord.result!=='NOT_DETECTED') return 'complete search';
+    f.furniture=[{bounds:{x:300,y:300,w:300,h:300}}];
+    ex.assign(order); ex.tick(.04);
+    invalidateEnemyRoutes();
+    r=bus.takeReports();
+    if(r.length!==1 || r[0].payload.type!=='TASK_FAILED' || r[0].payload.searchRecord.result!=='INCOMPLETE') return 'incomplete search';
+    return 'ok';
+  })()`), 'ok');
 });

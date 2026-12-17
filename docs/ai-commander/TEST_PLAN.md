@@ -234,3 +234,18 @@ Preserve these manual browser checks when integrating feature code (not yet run)
 - Manual scenario/fixture and reproducible expected/actual evidence:
 - Failure reason/blocker and next step:
 - Confirm no paid or external provider requests unless authorized:
+
+
+M4.3 automated evidence: three report-bus unit tests exercise all report families,
+copy/whitelist boundaries, malformed/future reports, duplicate/old-scope/unknown
+agent rejection, sealed final drain and 5000-record buffer accounting. Three
+actual-game `typed reports` fixtures cover sensor pending import/live publishing,
+MOVE success/failure, complete/incomplete SEARCH records, sound/local-search
+completion, replacement interruption, lethal HP reports and death disposal.
+No hidden damage lastSeen or raw sound source enters these reports. Real sensor
+reaction wiring remains M4.4; browser visuals/full session remain M12.
+
+- PowerShell: `node.exe --test tests/report-bus.test.cjs`
+- Git Bash: `node.exe --test tests/report-bus.test.cjs`
+- PowerShell: `node.exe --test --test-name-pattern='typed reports' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='typed reports' tests/baseline.test.cjs`
