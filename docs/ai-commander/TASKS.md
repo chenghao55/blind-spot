@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0 audit complete, M1.1 complete on feature/ai-commander; M1.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0 audit complete, M1.1/M1.3 complete on feature/ai-commander; M1.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -17,7 +17,7 @@ M1.2 depends on M1.1 and M1.3's local planner, so implement M1.3 before M1.2.
 M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 - [x] M1.1 Build/adapt graph from real floor connections; paths, neighbors, radius and unreachable handling. Verified by 5 graph unit tests plus generated-floor browser-VM integration (PROGRESS).
 - [ ] M1.2 Connect room route to actual legal movement/door transitions, including off-player-room simulation as required.
-- [ ] M1.3 Implement room-local navigation/arrival and stuck/unreachable outcomes, reuse existing geometry.
+- [x] M1.3 Implement room-local navigation/arrival and stuck/unreachable outcomes, reuse existing geometry. Five unit tests and actual-game geometry adapter fixture pass; combined suite 18/18 (PROGRESS). Cross-room integration remains M1.2/M1.4.
 - [ ] M1.4 Test graph distances, disconnected paths, cross-room navigation and collisions.
 **Gate:** game NPC can reach valid targets across actual connected rooms without teleporting or getting stuck; unreachable routes fail cleanly; existing player movement unchanged.
 

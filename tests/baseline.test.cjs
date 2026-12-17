@@ -10,8 +10,9 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 2, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 3, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
+  assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   const context2d = Object.fromEntries([
     'setTransform', 'fillRect', 'strokeRect', 'save', 'restore', 'translate',
     'scale', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip',
@@ -47,7 +48,9 @@ function boot(seed = 20261218) {
   });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/room-graph.js'), 'utf8'),
     context, { filename: 'commander/room-graph.js', timeout: 10000 });
-  vm.runInContext(scripts[1][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/local-navigation.js'), 'utf8'),
+    context, { filename: 'commander/local-navigation.js', timeout: 10000 });
+  vm.runInContext(scripts[2][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -76,6 +79,34 @@ test('browser graph uses actual generated links, not adjacency or door open stat
     door.open = true;
     return before === 1 && graph.getDistance(door.roomA, door.roomB) === 1;
   })()`), true);
+});
+
+test('local NPC adapter detours with real radius/collision and bounds dynamic blockers', () => {
+  const run = boot();
+  const result = run(`(() => {
+    const e = { x: 45, y: 150, radius: CONFIG.enemyRadius, hp: 50 };
+    const f = { rooms: [{ id: 0 }], walls: [], doors: [],
+      furniture: [{ bounds: { x: 125, y: 60, w: 50, h: 180 } }], enemies: [e] };
+    const target = { x: 255, y: 150 }, nav = localEnemyNavigation(f, 0, e, target);
+    let steps = 0, detoured = false;
+    while (nav.getResult().status === 'MOVING' && steps++ < 1000) {
+      const before = { x: e.x, y: e.y }; nav.tick(.04);
+      if (!canStand(e, e.radius, blockers(f)) || e.x < 11 || e.x > 289 || e.y < 11 || e.y > 289) return 'collision';
+      if (distance(before, e) > CONFIG.enemySpeed * .04 + .00001) return 'speed';
+      if (e.y < 49 || e.y > 251) detoured = true;
+    }
+    if (nav.getResult().status !== 'ARRIVED' || distance(e, target) > 4 || !detoured) return 'arrival';
+    if (localEnemyNavigation(f, 0, e, { x: 150, y: 150 }).getResult().reason !== 'UNREACHABLE') return 'blocked target';
+    if (localEnemyNavigation(f, 0, e, { x: 301, y: 150 }).getResult().reason !== 'UNREACHABLE') return 'room bounds';
+    // A living actor occupies the endpoint after planning. It must not be
+    // ignored by execution or silently counted as arrival.
+    f.furniture = []; e.x = 45; e.y = 150;
+    const blocked = localEnemyNavigation(f, 0, e, { x: 100, y: 150 });
+    f.enemies.push({ x: 100, y: 150, radius: 11, hp: 50 });
+    for (let i = 0; i < 400 && blocked.getResult().status === 'MOVING'; i++) blocked.tick(.04);
+    return blocked.getResult().reason === 'STUCK' && e.x <= 78.01 ? 'ok' : 'actor collision';
+  })()`);
+  assert.equal(result, 'ok');
 });
 
 test('start, simulation, pause, resume, settlement and fresh restart without backend/audio', () => {

@@ -576,6 +576,7 @@
     <div id="panel" class="panel"></div>
   </div>
   <script src="commander/room-graph.js"></script>
+  <script src="commander/local-navigation.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -689,6 +690,38 @@
         if (bounds) { next.x = clamp(next.x, bounds.x + a.radius, bounds.x + bounds.w - a.radius); next.y = clamp(next.y, bounds.y + a.radius, bounds.y + bounds.h - a.radius); }
         if (canStand(next, a.radius, boxes, actors, a)) a[axis] = next[axis];
       }
+    }
+    // Room-local navigation adapter. Task/portal controllers opt in; the
+    // existing patrol and player movement paths remain unchanged.
+    function localEnemyNavigation(f, roomId, enemy, target) {
+      const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
+      const inside = p => Number.isInteger(roomId) && f.rooms.some(r => r.id === roomId) &&
+        p.x >= origin.x + enemy.radius && p.x <= origin.x + CONFIG.room - enemy.radius &&
+        p.y >= origin.y + enemy.radius && p.y <= origin.y + CONFIG.room - enemy.radius;
+      const legal = p => inside(p) && canStand(p, enemy.radius, blockers(f));
+      const clear = (a, b) => {
+        if (!legal(a) || !legal(b)) return false;
+        const len = distance(a, b);
+        if (len === 0) return true;
+        const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, r = enemy.radius;
+        // Expanded rectangles conservatively sweep the full NPC radius;
+        // unlike center rays or point samples this cannot miss thin obstacles.
+        return blockers(f).every(box => rectHit(a, dir, {
+          x: box.x - r, y: box.y - r, w: box.w + r * 2, h: box.h + r * 2
+        }, len) === null);
+      };
+      return BlindSpotLocalNavigation.createLocalNavigation(enemy, target, {
+        plan: (start, end) => BlindSpotLocalNavigation.planLocalPath(start, end, origin, legal, clear), clear,
+        speed: CONFIG.enemySpeed,
+        move: (actor, dx, dy, dt) => {
+          const heading = Math.atan2(dy, dx);
+          actor.angle = turnTowards(actor.angle ?? heading, heading, CONFIG.enemyTurnSpeed * dt);
+          if (Math.abs(Math.atan2(Math.sin(actor.angle - heading), Math.cos(actor.angle - heading))) > .001) return;
+          moveActor(actor, dx, dy, blockers(f),
+          [...f.enemies, ...(game.player && floorNow() === f ? [game.player] : [])],
+          { ...origin, w: CONFIG.room, h: CONFIG.room });
+        }
+      });
     }
     // 1. Shell, menus, loop and HUD.
     function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; }

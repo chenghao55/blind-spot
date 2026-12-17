@@ -1,11 +1,11 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0 COMPLETE;
-M1 IN_PROGRESS (M1.1 complete); M2–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M1 IN_PROGRESS (M1.1/M1.3 complete); M2–M9/M11–M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M1.3 (local planner), then M1.2 (door/route integration), as documented
+continue M1.2 (door/route integration using the tested local planner), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
@@ -197,18 +197,35 @@ deployment is authorized. Supervisor/scheduling configuration is out of scope.
 | 2026-12-18 | M0.4 | Offline baseline 6/6 pass, 10 seeded buildings/750 rooms; runtime unchanged; regression checklist recorded. | M0.5 audit gate |
 
 ## Latest checkpoint
-- Completed two tasks this session: M0.5 and M1.1. Starting/prior HEAD c3913e1;
-  status/diff initially empty. Prior audit ownership established by host history.
-- TASKS.md and PROGRESS.md updated for both increments; DECISIONS captures defaults;
-  graph module, browser loading and tests prepared. All changes left unstaged.
-  No Git metadata writes attempted; host owns checkpoint commits.
-- M0.5 baseline 6/6 pass; M1.1 combined baseline/graph 12/12 pass (commands/results
-  above). Diff reviewed including new untracked files; whitespace check passes.
-- No active blocker. Real provider/model/budget and cloud remain approval gated.
-- Next exact action: M1.3 implement bounded room-local grid planning and arrival/
-  stuck outcomes using actual canStand/moveActor geometry and NPC radius. Then
-  M1.2 integrates portal approach/open/traverse into whole-floor NPC updates.
-- No secrets inspected, external provider requests, paid APIs or deployment used.
+- Completed M1.3 this Supervisor session, starting HEAD f0efab3 on
+  feature/ai-commander. Initial status/diff empty; no interrupted work to overwrite.
+- Added commander/local-navigation.js: 15px cardinal grid BFS, bounded to 441
+  candidates per room, exact endpoint connectors, copied target, arrival within
+  4px without snapping, simulation-time stuck detection and at most two replans
+  after 2s without progress each. Explicit ARRIVED / UNREACHABLE / STUCK outcomes.
+- index.html adapter uses actual canStand/rectHit/moveActor, NPC radius/speed and
+  turn speed; conservatively expanded rectangle sweeps prevent thin-obstacle
+  tunneling. Dynamic living actors are checked by movement. Adapter uses floor
+  coordinates and room bounds; it is opt-in, not yet wired into whole-floor NPC
+  updates. Existing player and patrol paths remain unchanged.
+- Five new unit tests cover detour/endpoints, finite bounded planning, legal
+  speed/arrival, terminal stability, simulation dt validation, two-retry exhaustion,
+  recovery and unreachable replan. Browser-VM fixture exercises the actual game
+  geometry adapter: furniture detour, radius/bounds/speed checks, invalid target
+  and live actor blockage. Existing baseline and graph tests also pass.
+- PowerShell: `node.exe --test tests/local-navigation.test.cjs tests/baseline.test.cjs tests/room-graph.test.cjs`
+  — exit 0, 18 passed, 0 failed, final duration 14239ms.
+  Git Bash: `node.exe --test tests/local-navigation.test.cjs tests/baseline.test.cjs tests/room-graph.test.cjs`.
+- Reviewed full runtime/harness diff and both new source/test files. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` — exit 0. TASKS and PROGRESS
+  updated; changes left unstaged, including new files, for host checkpoint.
+- Limits: conservative box expansion can reject tight rounded-corner routes;
+  no browser pixels/audio/input or cross-room traversal claimed. M1 gate remains
+  open. No active blocker, no Git metadata writes, external requests or secrets.
+- Next exact action: M1.2 integrate room graph routes with doorApproach, opening
+  only at 32px approach and collision-safe portal traversal, ticking routed NPCs
+  throughout the current floor. Add closed/open-door and off-player-room tests;
+  invalidate stale floor routes. M1.4 then closes the navigation gate.
 
 ## Historical stop evidence (superseded by Supervisor policy and host commits)
 PowerShell: `git add docs/ai-commander/TASKS.md docs/ai-commander/PROGRESS.md` and
