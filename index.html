@@ -917,6 +917,8 @@
           : { type: 'LOCAL_SEARCH_COMPLETED', result });
       };
       const executor = Object.freeze({
+        acceptsSensorScope: source => live() && source?.sessionId === scope.sessionId &&
+          source?.floorEpoch === scope.floorEpoch,
         getTask: tasks.getTask,
         getBehavior: () => disposed ? null : behavior,
         getReaction: () => disposed ? null : structuredClone({
@@ -946,7 +948,7 @@
           if (task) tasks.interrupt(task.taskId);
           behavior = 'SOUND_INVESTIGATION'; return true;
         },
-        // Trusted local sensor seam until M4 wires strict vision. Null means
+        // Trusted local sensor input. Null means
         // loss of sight, never a fresh sample of hidden engine coordinates.
         observeVisual(observation) {
           if (!live() || game.mode !== 'PLAYING') return false;
@@ -1571,6 +1573,8 @@
                 x: estimate.x - roomId % CONFIG.grid * CONFIG.room,
                 y: estimate.y - Math.floor(roomId / CONFIG.grid) * CONFIG.room } } } };
           append(pending, report); enemy.reportChannel?.publish(report);
+          if (enemy.taskExecution?.acceptsSensorScope({ sessionId, floorEpoch }))
+            enemy.taskExecution.observeSound(report.payload.clue);
           return true;
         },
         takeReports() { if (!live()) sensor.dispose(); const result = structuredClone(pending); pending = []; return result; },
@@ -1579,8 +1583,8 @@
       });
       enemy.hearingSensor = sensor; return sensor;
     }
-    // Opt-in strict sensor/report seam. M4.3 supplies the shared report bus;
-    // M4.4 connects these observations to the existing reactive executor.
+    // Opt-in strict sensor/report seam. Local reaction delivery is independent
+    // of report coalescing/draining and restricted to the same lifetime scope.
     function enableEnemyVision(f, enemy, scope, updateIntervalMs = 250) {
       if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
       if (![scope?.sessionId, scope?.floorEpoch, enemy.id].every(v => typeof v === 'string' && v.trim()))
@@ -1601,6 +1605,7 @@
         pending.push(report); enemy.reportChannel?.publish(report);
       };
       const sensor = Object.freeze({
+        drives: executor => live() && !!executor?.acceptsSensorScope({ sessionId, floorEpoch }),
         sample(boxes) {
           if (!live()) { sensor.dispose(); return false; }
           if (game.mode !== 'PLAYING') return false;
@@ -1608,12 +1613,14 @@
           // Never read hidden coordinates to construct an observation on loss.
           if (!player || !inEnemyVision(enemy, player, boxes)) {
             if (visible) emit('PLAYER_LOST', 'lastKnown', lastObservation, now);
+            if (sensor.drives(enemy.taskExecution)) enemy.taskExecution.observeVisual(null);
             visible = false; return true;
           }
           const roomId = roomAt(player.x, player.y), origin = {
             x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
           lastObservation = { position: { roomId: String(roomId), x: player.x - origin.x,
             y: player.y - origin.y }, observedAt: now };
+          if (sensor.drives(enemy.taskExecution)) enemy.taskExecution.observeVisual(lastObservation);
           if (!visible || now - lastReportedAt >= updateIntervalMs) {
             emit(visible ? 'PLAYER_POSITION_UPDATED' : 'PLAYER_SPOTTED', 'observation', lastObservation, now);
             lastReportedAt = now;
@@ -1665,7 +1672,9 @@
         if (e.hp <= 0 && e.hearingSensor) e.hearingSensor.dispose();
         if (e.visualSensor) e.visualSensor.sample(boxes);
         if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
-        const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) || (e.alerted && lineClear(e, p, boxes));
+        const strictReactions = e.visualSensor?.drives(e.taskExecution);
+        const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) ||
+          (!strictReactions && e.alerted && lineClear(e, p, boxes));
         if (sees) {
           if (e.taskExecution) e.taskExecution.interrupt(inEnemyVision(e, p, boxes));
           e.alerted = true; e.state = 'aim'; e.target = null; e.lastSeen = { x: p.x, y: p.y }; e.lostSight = CONFIG.enemyAlertGrace;
@@ -1680,7 +1689,7 @@
             game.effects.push({ type: 'bullet', x: e.x, y: e.y, tx: hit.x, ty: hit.y, time: CONFIG.bulletLife, enemy: true }); if (hit.target === p) hurtPlayer(CONFIG.enemyDamage);
             if (game.mode !== 'PLAYING') return;
           }
-        } else if (e.alerted && e.lostSight > 0) {
+        } else if (!strictReactions && e.alerted && e.lostSight > 0) {
           if (e.taskExecution) e.taskExecution.interrupt();
           e.state = 'aim'; e.aim = 0; e.lostSight = Math.max(0, e.lostSight - dt);
           if (e.lastSeen) {

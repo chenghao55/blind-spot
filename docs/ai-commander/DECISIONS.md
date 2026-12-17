@@ -141,3 +141,19 @@ response before local search is reached (UNREACHABLE/TIMED_OUT/INTERRUPTED).
 Sound and visual-response interruption emits once on new task, reacquisition or
 death disposal. Task cancellation is not completion/failure. Real sensor-to-
 reaction consumption remains M4.4; memory/observer removal remains M5.
+
+### M4.4 implementation note (2026-12-18)
+Opt-in vision/hearing sensors now deliver directly to the same NPC's live task
+executor only when session and floor scope match. Vision delivers the latest
+actual observation each sample, independently of 250ms report coalescing; loss
+delivers null and freezes the executor's last legitimate observation. Hearing
+publishes every accepted detection before offering its copied estimate to local
+arbitration; ignored sounds never queue or resample. No report-bus drain or
+Commander/backend availability is needed for local reactions.
+For NPCs with matching vision/executor scopes, strict sight selects existing
+combat firing/turning, and loss immediately selects bounded pursuit/search.
+The legacy alerted exception and grace turning cannot keep following hidden
+player coordinates or delay that transition. NPCs without matching opt-in
+components retain their existing combat path. Sensors and executors retain
+their independent epoch/death/disposal checks; no observations are shared
+between NPCs. Full automatic floor initialization remains M7.

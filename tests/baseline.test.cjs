@@ -62,6 +62,128 @@ function boot(seed = 20261218) {
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
+test('real perception drives combat, latest coalesced LKP pursuit and hidden-motion-independent recovery', () => {
+  const scenario = hiddenRoom => {
+    const run = boot();
+    return JSON.parse(run(`(() => {
+      startGame(); const f=floorNow(); f.furniture=[];
+      const e={id:'integrated',...center(6),roomId:6,radius:11,hp:50,angle:0,
+        cooldown:999,aim:0,flash:0}; f.enemies=[e];
+      const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope);
+      const ex=enableEnemyTasks(f,e,scope), vision=enableEnemyVision(f,e,scope);
+      const order={enemyId:e.id,type:'IDLE',target:null}; const task=ex.assign(order).task;
+      const frame=()=>{game.runTime+=.04; updateEnemies(.04,blockers(f));};
+      Object.assign(game.player,{x:e.x+40,y:e.y}); frame();
+      assertLocal(ex.getBehavior()==='COMBAT' && ex.getTask().status==='INTERRUPTED','combat');
+      game.player.x+=20; frame(); const latest=vision.getState().lastObservation;
+      assertLocal(latest.position.x===210 && bus.takeReports().length===1,'coalesced latest');
+      Object.assign(game.player,center(${hiddenRoom})); frame();
+      assertLocal(ex.getBehavior()==='PURSUE' &&
+        JSON.stringify(ex.getReaction().reaction.lastKnown)===JSON.stringify(latest),'loss');
+      const trace=[];
+      for(let i=0;i<350 && ex.getReaction().reaction.phase!=='DONE';i++) {
+        frame(); trace.push([e.x,e.y,e.angle,ex.getBehavior()]);
+      }
+      assertLocal(ex.getReaction().reaction.result==='COMPLETED','bounded recovery');
+      frame(); assertLocal(ex.getBehavior()==='ASSIGNED_TASK' && ex.getTask().taskId===task.taskId,'resume');
+      const reports=bus.takeReports();
+      assertLocal(reports.filter(r=>r.payload.type==='PLAYER_LOST').length===1 &&
+        reports.filter(r=>r.payload.type==='LOCAL_SEARCH_COMPLETED').length===1,'outcomes');
+      assertLocal(JSON.stringify(reports).indexOf('lastSeen')===-1,'legacy leak');
+      e.angle=0; e.cooldown=0; e.aim=CONFIG.enemyAimTime;
+      Object.assign(game.player,{x:e.x+40,y:e.y}); frame();
+      assertLocal(ex.getBehavior()==='COMBAT' && ex.getReaction().reaction===null &&
+        bus.takeReports().some(r=>r.payload.type==='PLAYER_SPOTTED') &&
+        game.effects.some(v=>v.enemy),'reacquire firing');
+      return JSON.stringify({trace,latest,reports});
+      function assertLocal(ok,reason) {if(!ok) throw Error(reason);}
+    })()`));
+  };
+  assert.deepEqual(scenario(24), scenario(20));
+});
+
+test('real perception reports ignored sounds and gives vision and pursuit priority over hearing estimates', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'listener',...center(6),roomId:6,radius:11,hp:50,angle:0,
+      cooldown:999,aim:0,flash:0}; f.enemies=[e];
+    const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope);
+    const ex=enableEnemyTasks(f,e,scope), vision=enableEnemyVision(f,e,scope);
+    let draws=0; enableEnemyHearing(f,e,scope,()=>{draws++; return .5;});
+    const order={enemyId:e.id,type:'IDLE',target:null}; ex.assign(order);
+    const frame=()=>{game.runTime+=.04; updateEnemies(.04,blockers(f));};
+    Object.assign(game.player,{x:e.x-70,y:e.y}); frame();
+    emitPlayerSound('DASH'); const sound=bus.takeReports().find(r=>r.payload.type==='SOUND_DETECTED');
+    if(!sound || ex.getBehavior()!=='SOUND_INVESTIGATION' || draws!==4 ||
+      JSON.stringify(ex.getReaction().sound.estimatedPosition)!==JSON.stringify(sound.payload.clue.estimatedPosition) ||
+      ex.getReaction().sound.estimatedPosition.x===80) return 'estimated target';
+    const saved=JSON.stringify(ex.getReaction().sound); ex.assign(order); emitPlayerSound('DASH');
+    if(JSON.stringify(ex.getReaction().sound)!==saved || draws!==8 ||
+      bus.takeReports().filter(r=>r.payload.type==='SOUND_DETECTED').length!==1) return 'ignore active';
+    pause(); const paused=JSON.stringify(ex.getReaction()); emitPlayerSound('DASH');
+    vision.sample(blockers(f)); ex.tick(.04);
+    if(JSON.stringify(ex.getReaction())!==paused || draws!==8) return 'pause'; resume();
+    Object.assign(game.player,{x:e.x+40,y:e.y}); frame();
+    if(ex.getBehavior()!=='COMBAT' || ex.getReaction().sound.result!=='INTERRUPTED') return 'vision priority';
+    emitPlayerSound('DASH');
+    let reports=bus.takeReports();
+    if(reports.filter(r=>r.payload.type==='SOUND_DETECTED').length!==1 ||
+      reports.filter(r=>r.payload.type==='SOUND_INVESTIGATION_COMPLETED').length!==1) return 'combat reporting';
+    Object.assign(game.player,{x:e.x-70,y:e.y}); frame(); emitPlayerSound('DASH');
+    reports=bus.takeReports();
+    if(ex.getBehavior()!=='PURSUE' || reports.filter(r=>r.payload.type==='SOUND_DETECTED').length!==1 ||
+      ex.getReaction().sound.phase!=='DONE') return 'pursuit priority';
+    Object.assign(game.player,center(24));
+    for(let i=0;i<350 && ex.getReaction().reaction.phase!=='DONE';i++) frame();
+    frame(); if(ex.getBehavior()!=='ASSIGNED_TASK') return 'no queued sound';
+    Object.assign(game.player,{x:e.x-70,y:e.y}); e.angle=0; frame(); emitPlayerSound('DASH');
+    const clueId=ex.getReaction().sound.clueId;
+    Object.assign(game.player,center(24));
+    for(let i=0;i<700 && ex.getReaction().sound.phase!=='DONE';i++) frame();
+    reports=bus.takeReports(); frame();
+    if(ex.getBehavior()!=='ASSIGNED_TASK' || draws!==20 ||
+      !reports.some(r=>r.payload.type==='SOUND_INVESTIGATION_COMPLETED' &&
+        r.payload.clueId===clueId && r.payload.result==='COMPLETED')) return 'bounded completion';
+    return 'ok';
+  })()`),'ok');
+});
+
+test('real perception isolates observer scopes and seals reactions on death and floor lifecycle', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const make=(id,angle)=>({id,...center(6),roomId:6,radius:11,hp:50,angle,cooldown:999,aim:0,flash:0});
+    const a=make('a',0), b=make('b',Math.PI); b.y+=30; f.enemies=[a,b];
+    const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope);
+    const ea=enableEnemyTasks(f,a,scope), eb=enableEnemyTasks(f,b,scope);
+    ea.assign({enemyId:a.id,type:'IDLE',target:null}); eb.assign({enemyId:b.id,type:'IDLE',target:null});
+    const va=enableEnemyVision(f,a,scope), vb=enableEnemyVision(f,b,scope);
+    const ha=enableEnemyHearing(f,a,scope,()=>.5);
+    Object.assign(game.player,{x:a.x+40,y:a.y}); game.runTime=.04; updateEnemies(.04,blockers(f));
+    if(!ea.getReaction().visible || eb.getReaction().lastObservation) return 'observer sharing';
+    const wrong={sessionId:'other',floorEpoch:'wrong'};
+    const stale=enableEnemyTasks(f,a,wrong);
+    game.runTime+=.04; va.sample(blockers(f)); emitPlayerSound('DASH');
+    if(stale.getReaction().lastObservation || stale.getReaction().sound) return 'scope leak';
+    const fresh=enableEnemyTasks(f,a,scope); game.runTime+=.04; va.sample(blockers(f));
+    if(!fresh.getReaction().visible) return 'attach latest';
+    Object.assign(game.player,center(24)); game.runTime+=.04; updateEnemies(.04,blockers(f));
+    if(fresh.getBehavior()!=='PURSUE') return 'pursuit';
+    const route=a.navigation; damageEnemy(a,100);
+    if(fresh.getReaction()!==null || va.sample(blockers(f)) || ha.hear('DASH',b,[],[])) return 'death';
+    const before=JSON.stringify([a.x,a.y]); if(route) route.tick(.04);
+    if(JSON.stringify([a.x,a.y])!==before) return 'dead movement';
+    const deathReports=bus.takeReports();
+    if(deathReports.filter(r=>r.payload.type==='ENEMY_DIED').length!==1) return 'death report';
+    invalidateEnemyRoutes();
+    if(eb.getReaction()!==null || vb.sample(blockers(f)) || bus.getStats().disposed!==true) return 'floor reset';
+    b.hp=50; const next=enableEnemyTasks(f,b,{...scope,floorEpoch:'next'});
+    if(vb.sample(blockers(f)) || next.getReaction().lastObservation || next.getReaction().sound) return 'stale delivery';
+    return 'ok';
+  })()`),'ok');
+});
+
 test('hearing sensor uses received strength, independent Gaussian axes and sanitized stable reports', () => {
   const run = boot();
   assert.equal(run(`(() => {

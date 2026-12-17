@@ -1,13 +1,51 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3 COMPLETE; M4 IN_PROGRESS (M4.1-M4.3 complete); M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3/M4 COMPLETE; M5-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M4.4 (real sensor-to-autonomous-behavior wiring and privacy checks), as documented
+continue M5.1 (floor CurrentState, actual topology/own-agent snapshots and per-observer knowledge), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M4.4 (2026-12-18, prior HEAD 8ec6b28)
+- Started clean on feature/ai-commander; read root instructions and all seven
+  feature documents, inspected status/diff/history. No unfinished work or ownership
+  ambiguity. Completed one task, M4.4; M4 simulation gate closed. Changes remain
+  unstaged for the host Supervisor; no Git metadata writes.
+- Strict vision delivers each latest actual observation directly to the same
+  NPC's matching live executor, independent of report coalescing/drains. Loss
+  freezes that observation and starts bounded pursuit/local search immediately.
+  Matching opt-in NPCs use strict sight to select existing combat firing/turning;
+  legacy alert/grace cannot track hidden movement or delay the loss reaction.
+  Ordinary NPC combat retains its existing path. No backend or network required.
+- Hearing publishes accepted clues before offering only their authorized estimate
+  to local arbitration. Combat/pursuit/active investigation ignore new reactions
+  while still reporting detections; no sound queue or per-frame resampling.
+  Session/floor/death/disposal checks prevent stale or cross-NPC delivery.
+- Three actual-game VM fixtures verify acquisition/coalesced latest LKP/loss,
+  identical pursuit/recovery traces for different hidden player locations,
+  bounded local search and task resumption, reacquisition with actual firing,
+  sound estimate targeting/completion, priority/ignored reports, same-task
+  persistence, pause, observer/scope isolation, replacement, death and floor reset.
+- Focused PowerShell: `node.exe --test --test-name-pattern='real perception' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='real perception' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 3165ms. No failed test runs.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs`.
+  Exit 0, 73 passed, 0 failed, 86928ms. Runtime/tests unchanged after full run.
+- Reviewed runtime/test/decision/test-plan/checkpoint diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS and PROGRESS updated; all changes left unstaged.
+- Limits: opt-in components; automatic floor initialization remains M7, memory
+  M5 and full browser visuals/input/audio/playthrough M12. No external/paid
+  requests, secrets, deployment, global settings or background services. No blocker.
+- Next exact action: M5.1 implement a copied/whitelisted floor CurrentState with
+  actual link/exit topology and own-agent snapshots. Aggregate live observers
+  without one observer's loss clearing another; choose newest legitimate
+  observedAt with deterministic ties, clear active observers on death, reject
+  stale identity/events and test out-of-order reports without hidden player data.
 
 ## Latest supervisor increment - M4.3 (2026-12-18, prior HEAD d57c147)
 - Started clean on feature/ai-commander; read AGENTS and all seven feature docs,

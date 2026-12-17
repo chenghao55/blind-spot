@@ -249,3 +249,16 @@ reaction wiring remains M4.4; browser visuals/full session remain M12.
 - Git Bash: `node.exe --test tests/report-bus.test.cjs`
 - PowerShell: `node.exe --test --test-name-pattern='typed reports' tests/baseline.test.cjs`
 - Git Bash: `node.exe --test --test-name-pattern='typed reports' tests/baseline.test.cjs`
+
+M4.4 automated evidence: three actual-game `real perception` fixtures connect
+strict sensors, reports and task executors. They verify the latest observation
+between coalesced reports, immediate loss/pursuit, bounded search/task resumption,
+reacquisition with actual firing, and identical pursuit/recovery traces for two
+different hidden player locations. Hearing uses the sampled estimate, reports
+ignored detections during combat/pursuit/active investigation, never queues them,
+and completes with bounded scanning. Pause, same-task progress, observer/scope
+isolation, executor replacement, death and lifecycle invalidation are covered.
+Browser visuals/audio/input and full playable sessions remain unverified (M12).
+
+- PowerShell: `node.exe --test --test-name-pattern='real perception' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='real perception' tests/baseline.test.cjs`
