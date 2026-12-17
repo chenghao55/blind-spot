@@ -1,13 +1,76 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2 COMPLETE; M3 IN_PROGRESS (M3.1-M3.2 complete); M4-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3 COMPLETE; M4-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M3.3 (bounded autonomous sound investigation using authorized estimates), as documented
+continue M4.1 (strict visual observations and acquisition/loss/update events), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M3.4 (2026-12-18, prior HEAD b1cf1a5)
+- Completed two tasks this session: M3.3 and M3.4. M3 fixture-driven simulation
+  gate closed; no claim of real sensor/report integration or browser playthrough.
+- Changed valid assignments now end live pursuit/local-search reactions with
+  INTERRUPTED/NEW_TASK, as sound already does, invalidating old navigation.
+  Identical orders and normalization failures preserve reaction/task state.
+  Authorized visual history and COMBAT priority remain; later actual loss may
+  initiate a new pursuit. Task resume always reads the latest effective task.
+- Added a three-reaction matrix for changed/identical/invalid orders, cancellation
+  to fallback, and active death/lifecycle disposal with saved-route immobility.
+  Integrated sound fixture retains three SEARCH visits, resumes that assignment,
+  preserves actual local combat firing across two task replacements, then resumes
+  only the newest task after bounded pursuit/local search.
+- Initial focused run: exit 1, 1 passed/1 failed, 2846ms. Fixture used nonexistent
+  game.bullets; corrected to the existing game.effects enemy-shot records.
+  Focused rerun: exit 0, 2 passed, 0 failed, 2880ms. After strengthening active
+  death/lifecycle matrix, final focused run: exit 0, 2 passed, 0 failed, 2939ms.
+  PowerShell: `node.exe --test --test-name-pattern='changed orders end|sound interruption retains' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='changed orders end|sound interruption retains' tests/baseline.test.cjs`.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Exit 0, 57 passed, 0 failed, 56789ms. Runtime/tests unchanged after this run.
+- Reviewed source/test/decision/test-plan and tracking diffs. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS/PROGRESS updated; changes left unstaged for host checkpoint.
+- No blocker, Git metadata writes, secrets, network/paid requests, deployment,
+  global changes or background services. Actual hearing, strict vision/report
+  wiring remain M4; browser pixels/input/audio and full sessions unverified.
+- Next exact action: M4.1 derive opt-in per-enemy observations from strict
+  inEnemyVision only, emit acquisition/reacquisition/loss and 250ms coalesced
+  updates with session/floor identity. Exclude legacy alerted/lastSeen damage
+  data; test cone/range/occlusion, frozen loss point, pause and death/lifecycle.
+  Build the narrow visual event seam for later M4.3 typed report-bus integration.
+
+## Latest supervisor increment - M3.3 (2026-12-18, prior HEAD b1cf1a5)
+- Started clean on feature/ai-commander; read root instructions/seven feature
+  documents, inspected status/diff/history. No interrupted work or ownership ambiguity.
+- Added trusted observeSound seam: whitelist/copy estimated room-local point,
+  clue identity/type/time; reject malformed, future, expired and unknown-room data.
+  Never read the emitter or hidden player location. Preserve higher-priority
+  combat/pursuit/local search; do not queue sounds received while ineligible.
+- Navigate with existing bounded routeEnemy, observe for 3 active seconds and
+  cap total execution at 20 active seconds. Pause/combat suspend execution;
+  vision or a changed task interrupts sound, identical active orders preserve it.
+  Copied outcome retained for M4 reporting; task/fallback resumes after termination.
+- Three actual-game fixtures verify cross-room speed/clearance, identical traces
+  under different hidden player positions, input/snapshot isolation, priority,
+  pause, same-task identity, replacement/reacquisition, invalid/expired clues,
+  bounded UNREACHABLE/STUCK/timeout and death/lifecycle stale-route disposal.
+- Focused PowerShell: `node.exe --test --test-name-pattern='sound reaction' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='sound reaction' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 2937ms.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs`.
+  Exit 0, 55 passed, 0 failed, 52785ms; no failed runs.
+- Reviewed runtime/tests and tracking/decision diff. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0, line-ending warnings only. Changes unstaged.
+  No Git metadata writes, external requests, secrets, paid APIs or background services.
+- Limits: trusted sensor fixture seam only; real hearing/vision and typed reports
+  remain M4. Browser pixels/input/audio and complete playable sessions unverified.
+  No blocker. Next: M3.4 cancel pursuit/local search on changed orders and verify
+  latest-task resume, retained SEARCH visits, combat priority and lifecycle disposal.
 
 ## Latest supervisor increment - M3.2 (2026-12-18, prior HEAD 6972702)
 - Started clean on feature/ai-commander; read AGENTS and all seven feature

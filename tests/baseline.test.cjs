@@ -929,6 +929,226 @@ test('LKP reacquisition, observation validation, pause and disposal preserve sco
   })()`),'ok');
 });
 
+test('sound reaction follows a copied cross-room estimate independently of hidden player motion', () => {
+  function scenario(hidden) {
+    const run=boot();
+    return run(`(() => {
+      startGame(); const f=floorNow(), d=f.doors[0]; f.furniture=[];
+      const e={id:'heard',...doorApproach(d,d.roomA),roomId:d.roomA,radius:11,hp:50,
+        angle:0,aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+      Object.assign(game.player,{x:${hidden},y:-1000});
+      const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+      exec.assign({enemyId:e.id,type:'IDLE',target:null}); exec.tick(.04);
+      const saved=exec.getTask(), point=doorApproach(d,d.roomB), c=center(d.roomB);
+      const clue={clueId:'heard-1',soundType:'SPRINT',detectedAt:0,
+        estimatedPosition:{roomId:String(d.roomB),x:point.x-c.x+150,y:point.y-c.y+150},
+        source:{x:999,y:999},uncertaintyRadius:999};
+      if(!exec.observeSound(clue)) throw Error('sound rejected');
+      clue.estimatedPosition.x=0;
+      const copy=exec.getReaction(); copy.sound.estimatedPosition.x=0;
+      const trace=[];
+      for(let i=0;i<700 && exec.getReaction().sound.phase!=='DONE';i++) {
+        const before={x:e.x,y:e.y}; game.runTime+=.04; updateEnemies(.04,blockers(f));
+        if(distance(before,e)>43*.04+.00001 || !canStand(e,11,blockers(f))) throw Error('illegal movement');
+        if(exec.getTask().status!=='INTERRUPTED') throw Error('task not interrupted');
+        trace.push([e.x,e.y,exec.getBehavior()]);
+      }
+      const state=exec.getReaction(), sound=state.sound;
+      if(sound.result!=='COMPLETED' || sound.observed<3 || distance(e,point)>4 ||
+          roomAt(e.x,e.y)!==d.roomB || state.visible || state.lastObservation ||
+          'source' in sound || 'uncertaintyRadius' in sound) throw Error(JSON.stringify(sound));
+      const done=JSON.stringify(state); updateEnemies(.04,blockers(f));
+      if(exec.getTask().taskId!==saved.taskId || exec.getTask().status!=='EXECUTING' ||
+          exec.getBehavior()!=='ASSIGNED_TASK' || JSON.stringify(exec.getReaction())!==done) throw Error('resume');
+      if(exec.observeSound({...clue,estimatedPosition:sound.estimatedPosition})) throw Error('repeated clue');
+      return JSON.stringify(trace);
+    })()`);
+  }
+  assert.equal(scenario(-1000),scenario(-2000));
+});
+
+test('sound reaction preserves priority, pause, same task, replacement and reacquisition', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'sound-priority',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    let eligibility={};
+    const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'},()=>null,()=>eligibility);
+    const idle={enemyId:e.id,type:'IDLE',target:null}; exec.assign(idle); exec.tick(.04);
+    const clue={clueId:'near',soundType:'DASH',detectedAt:0,estimatedPosition:{roomId:'0',x:150,y:150}};
+    eligibility={pursue:true}; if(exec.observeSound(clue)) return 'injected pursuit'; eligibility={};
+    if(!exec.observeSound(clue)) return 'setup'; exec.tick(.04);
+    const before=JSON.stringify(exec.getReaction()), saved=exec.getTask();
+    if(exec.assign(idle).changed || JSON.stringify(exec.getReaction())!==before) return 'same task';
+    pause(); exec.tick(.04);
+    if(exec.observeSound({...clue,clueId:'paused'}) || JSON.stringify(exec.getReaction())!==before) return 'pause';
+    resume();
+    const observation={position:{roomId:'0',x:150,y:150},observedAt:0};
+    exec.observeVisual(observation); exec.tick(.04);
+    if(exec.getBehavior()!=='COMBAT' || exec.getReaction().sound.result!=='INTERRUPTED' ||
+        exec.observeSound({...clue,clueId:'combat'})) return 'combat';
+    exec.observeVisual(null); exec.tick(.04); exec.tick(.04);
+    if(exec.getBehavior()!=='LOCAL_SEARCH' || exec.observeSound({...clue,clueId:'local'})) return 'local search';
+    for(let i=0;i<110;i++) exec.tick(.04);
+    if(exec.getTask().taskId!==saved.taskId || !exec.observeSound({...clue,clueId:'new'})) return 'resume';
+    const replacement=exec.assign({enemyId:e.id,type:'GUARD',target:{roomId:'0',x:150,y:150}});
+    if(!replacement.changed || exec.getReaction().sound.reason!=='NEW_TASK') return 'replacement';
+    exec.tick(.04);
+    return exec.getBehavior()==='ASSIGNED_TASK' && exec.getTask().order.type==='GUARD' ? 'ok' : 'new task';
+  })()`),'ok');
+});
+
+test('sound reaction rejects invalid estimates and bounds unreachable, stuck, timeout and disposal', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'sound-bounds',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    const clue={clueId:'valid',soundType:'GUNFIRE',detectedAt:0,estimatedPosition:{roomId:'0',x:240,y:150}};
+    const initial=JSON.stringify(exec.getReaction());
+    for(const bad of [null,{...clue,clueId:''},{...clue,soundType:'WALK'},
+      {...clue,detectedAt:1},{...clue,detectedAt:-1},{...clue,expired:true},
+      {...clue,estimatedPosition:{roomId:'99',x:1,y:1}},
+      {...clue,estimatedPosition:{roomId:'0',x:NaN,y:1}},
+      {...clue,estimatedPosition:{roomId:'0',x:300,y:1}}]) {
+      if(exec.observeSound(bad) || JSON.stringify(exec.getReaction())!==initial) return 'invalid mutation';
+    }
+    game.runTime=15; if(exec.observeSound(clue)) return 'expiry'; game.runTime=0;
+    f.furniture=[{bounds:{x:220,y:130,w:40,h:40}}];
+    if(!exec.observeSound(clue)) return 'blocked setup'; exec.tick(.04);
+    if(exec.getReaction().sound.result!=='UNREACHABLE') return 'unreachable';
+    f.furniture=[]; f.enemies.push({x:240,y:150,radius:11,hp:50});
+    exec.observeSound({...clue,clueId:'stuck'});
+    for(let i=0;i<500 && exec.getReaction().sound.phase!=='DONE';i++) exec.tick(.04);
+    if(exec.getReaction().sound.reason!=='STUCK') return JSON.stringify(exec.getReaction());
+    f.enemies=[e]; Object.assign(e,center(0)); e.roomId=0;
+    const graph=BlindSpotRoomGraph.createRoomGraph(f.rooms);
+    const far=f.rooms.slice().sort((a,b)=>graph.getDistance(0,b.id)-graph.getDistance(0,a.id))[0].id;
+    exec.observeSound({...clue,clueId:'far',estimatedPosition:{roomId:String(far),x:150,y:150}});
+    for(let i=0;i<510 && exec.getReaction().sound.phase!=='DONE';i++) exec.tick(.04);
+    const result=exec.getReaction().sound;
+    if(result.result!=='TIMED_OUT' || result.elapsed<20 || result.elapsed>20.05) return JSON.stringify(result);
+    exec.tick(.04); exec.observeSound({...clue,clueId:'dead'});
+    const old=e.navigation; e.hp=0; updateEnemies(.04,blockers(f));
+    if(exec.getReaction()!==null || exec.observeSound(clue) || exec.tick(.04)!==false || e.navigation) return 'death';
+    const before={x:e.x,y:e.y}; if(old) old.tick(.04);
+    if(distance(before,e)!==0) return 'stale route';
+    e.hp=50; const next=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'2'});
+    next.observeSound(clue); invalidateEnemyRoutes();
+    return next.getReaction()===null && !next.observeSound(clue) ? 'ok' : 'lifecycle';
+  })()`),'ok');
+});
+
+test('changed orders end each autonomous reaction while identical and invalid orders preserve it', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    for(const phase of ['PURSUE','LOCAL_SEARCH','SOUND_INVESTIGATION']) {
+      startGame(); const f=floorNow(); f.furniture=[];
+      const e={id:'replace-reaction',...center(0),roomId:0,radius:11,hp:50,angle:0,
+        aim:0,cooldown:99,flash:0,stepDistance:0}; f.enemies=[e];
+      Object.assign(game.player,{x:-1000,y:-1000});
+      const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:phase});
+      const idle={enemyId:e.id,type:'IDLE',target:null}; exec.assign(idle); exec.tick(.04);
+      if(phase==='SOUND_INVESTIGATION') {
+        exec.observeSound({clueId:'replace',soundType:'DASH',detectedAt:0,
+          estimatedPosition:{roomId:'0',x:240,y:150}});
+      } else {
+        exec.observeVisual({position:{roomId:'0',x:phase==='PURSUE'?240:150,y:150},observedAt:0});
+        exec.observeVisual(null);
+      }
+      exec.tick(.04); exec.tick(.04);
+      if(exec.getBehavior()!==phase) return 'phase '+phase;
+      const saved=exec.getTask(), state=JSON.stringify(exec.getReaction()), oldRoute=e.navigation;
+      if(exec.assign(idle).changed || JSON.stringify(exec.getReaction())!==state ||
+          exec.getTask().taskId!==saved.taskId) return 'same '+phase;
+      let threw=false; try { exec.assign({enemyId:e.id,type:'GUARD',target:{roomId:'0',x:NaN,y:150}}); }
+      catch { threw=true; }
+      if(!threw || JSON.stringify(exec.getReaction())!==state || e.navigation!==oldRoute) return 'invalid '+phase;
+      const latest=exec.assign({enemyId:e.id,type:'GUARD',target:{roomId:'0',x:e.x,y:e.y}});
+      const outcome=phase==='SOUND_INVESTIGATION'?exec.getReaction().sound:exec.getReaction().reaction;
+      if(!latest.changed || latest.task.taskId===saved.taskId || outcome.phase!=='DONE' ||
+          outcome.result!=='INTERRUPTED' || outcome.reason!=='NEW_TASK') return 'changed '+phase;
+      const before={x:e.x,y:e.y}; if(oldRoute) oldRoute.tick(.04);
+      if(distance(before,e)!==0 || e.navigation) return 'stale navigation '+phase;
+      const done=JSON.stringify(exec.getReaction());
+      for(let i=0;i<130;i++) exec.tick(.04);
+      if(exec.getBehavior()!=='ASSIGNED_TASK' || exec.getTask().taskId!==latest.task.taskId ||
+          exec.getTask().status!=='EXECUTING' || distance(before,e)!==0 ||
+          JSON.stringify(exec.getReaction())!==done) return 'old reaction resumed '+phase;
+      exec.cancel(); exec.tick(.04);
+      if(exec.getBehavior()!=='FALLBACK_PATROL' || exec.getTask().status!=='CANCELLED') return 'fallback '+phase;
+      const activate = controller => {
+        game.runTime+=1;
+        if(phase==='SOUND_INVESTIGATION') {
+          if(!controller.observeSound({clueId:'death-sound',soundType:'DASH',detectedAt:game.runTime*1000,
+              estimatedPosition:{roomId:'0',x:240,y:150}})) return false;
+        } else {
+          if(!controller.observeVisual({position:{roomId:'0',x:phase==='PURSUE'?240:e.x,y:e.y},
+              observedAt:game.runTime*1000}) || !controller.observeVisual(null)) return false;
+        }
+        controller.tick(.04); controller.tick(.04);
+        return controller.getBehavior()===phase;
+      };
+      if(!activate(exec)) return 'death setup '+phase;
+      const deathRoute=e.navigation; e.hp=0; updateEnemies(.04,blockers(f));
+      const deathPosition={x:e.x,y:e.y}; if(deathRoute) deathRoute.tick(.04);
+      if(exec.getReaction()!==null || exec.tick(.04)!==false || e.navigation || distance(e,deathPosition)!==0) return 'death '+phase;
+      e.hp=50; const next=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:phase+'-new'});
+      if(!activate(next)) return 'scope setup '+phase;
+      const stale=e.navigation; invalidateEnemyRoutes();
+      const scopePosition={x:e.x,y:e.y}; if(stale) stale.tick(.04);
+      if(next.getReaction()!==null || next.tick(.04)!==false || e.navigation || distance(e,scopePosition)!==0) return 'scope '+phase;
+    }
+    return 'ok';
+  })()`),'ok');
+});
+
+test('sound interruption retains three SEARCH visits and combat resumes only the latest task', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'resume-reaction',...center(0),roomId:0,radius:11,hp:50,angle:0,
+      aim:0,cooldown:0,flash:0,stepDistance:0}; f.enemies=[e];
+    Object.assign(game.player,{x:-1000,y:-1000});
+    const exec=enableEnemyTasks(f,e,{sessionId:'fixture',floorEpoch:'1'});
+    exec.assign({enemyId:e.id,type:'SEARCH',target:{roomId:'0'}});
+    for(let i=0;i<2500 && exec.getTask().progress.visitedPoints?.length!==3;i++) exec.tick(.04);
+    const saved=exec.getTask(); if(saved.progress.visitedPoints.length!==3) return 'search fixture';
+    if(!exec.observeSound({clueId:'search-sound',soundType:'SPRINT',detectedAt:0,
+        estimatedPosition:{roomId:'0',x:e.x,y:e.y}})) return 'sound setup';
+    for(let i=0;i<25;i++) exec.tick(.04);
+    if(exec.assign(saved.order).changed || JSON.stringify(exec.getTask().progress)!==JSON.stringify(saved.progress)) return 'retained';
+    for(let i=0;i<100 && exec.getReaction().sound.phase!=='DONE';i++) exec.tick(.04);
+    exec.tick(.04);
+    if(exec.getReaction().sound.result!=='COMPLETED' || exec.getTask().taskId!==saved.taskId ||
+        exec.getTask().status!=='EXECUTING' || exec.getTask().progress.visitedPoints.length!==3) return 'search resume';
+    // Use actual local combat, including firing, while replacing the saved task.
+    Object.assign(e,center(0)); e.angle=0;
+    Object.assign(game.player,{x:210,y:150,hp:100});
+    exec.observeVisual({position:{roomId:'0',x:210,y:150},observedAt:0});
+    updateEnemies(.04,blockers(f));
+    const first=exec.assign({enemyId:e.id,type:'GUARD',target:{roomId:'0',x:150,y:150}});
+    const latest=exec.assign({enemyId:e.id,type:'IDLE',target:null});
+    if(exec.getBehavior()!=='COMBAT' || !first.changed || !latest.changed) return 'combat replaced';
+    let fired=false;
+    for(let i=0;i<45;i++) { updateEnemies(.04,blockers(f)); if(game.effects.some(effect=>effect.enemy)) fired=true; }
+    if(!fired || exec.getBehavior()!=='COMBAT' || exec.getTask().status!=='INTERRUPTED') return 'combat stopped';
+    Object.assign(game.player,{x:-1000,y:-1000}); e.alerted=false; e.lostSight=0;
+    exec.observeVisual(null);
+    for(let i=0;i<400 && exec.getReaction().reaction.phase!=='DONE';i++) exec.tick(.04);
+    exec.tick(.04);
+    if(exec.getTask().taskId!==latest.task.taskId || exec.getTask().order.type!=='IDLE' ||
+        exec.getTask().status!=='EXECUTING' || exec.getBehavior()!=='ASSIGNED_TASK') return 'latest resume';
+    e.hp=0; updateEnemies(.04,blockers(f));
+    let rejected=false; try {exec.assign(saved.order);} catch {rejected=true;}
+    return rejected && exec.getReaction()===null && !e.navigation ? 'ok' : 'death';
+  })()`),'ok');
+});
+
 test('normal sight obeys cone/range/occlusion; existing alert exception is explicit', () => {
   const run = boot();
   run('const observer = {x: 100, y: 100, angle: 0};');

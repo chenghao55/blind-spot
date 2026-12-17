@@ -42,6 +42,17 @@ input/audio or full game playthrough is claimed. Tasks/behavior FSM remain M2/M3
 
 ## Tasks and autonomy (M2/M3)
 
+M3.3/M3.4 evidence: five actual-game VM fixtures exercise authorized estimated
+sound targets across rooms, hidden-motion independence, bounded navigation and
+observation, priority/reacquisition/pause, three retained SEARCH visits and actual
+combat firing with latest-task resumption. A three-reaction matrix checks changed
+order cancellation, same-order no-op, invalid-order atomicity, stale routes and
+active death/lifecycle disposal. Real sensors and typed reports remain M4; this
+closes the fixture-driven M3 gate only, not a browser playthrough.
+
+- PowerShell: `node.exe --test --test-name-pattern='sound reaction|changed orders end|sound interruption retains' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='sound reaction|changed orders end|sound interruption retains' tests/baseline.test.cjs`
+
 M2.6 evidence: three actual-game fallback fixtures cover no assignment, terminal
 MOVE/SEARCH/INVESTIGATE outcomes, cancellation, current-room anchoring after
 cross-room travel, legal speed/clearance, combat and pause, replacement, disposal,

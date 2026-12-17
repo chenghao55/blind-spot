@@ -857,8 +857,9 @@
       const epoch = navigationEpoch;
       let disposed = false, route = null, searchDetected = false;
       let behavior = 'FALLBACK_PATROL', fallbackRoom = null, fallbackWait = 0;
-      let lastObservation = null, visualActive = false, reaction = null;
-      const reactionLimits = Object.freeze({ pursuitSeconds: 20, searchSeconds: 4 });
+      let lastObservation = null, visualActive = false, reaction = null, soundReaction = null;
+      const reactionLimits = Object.freeze({ pursuitSeconds: 20, searchSeconds: 4,
+        soundSeconds: 20, soundObservationSeconds: 3 });
       const clearRoute = () => {
         if (route && enemy.navigation === route) enemy.navigation = null;
         route = null; enemy.target = null;
@@ -869,8 +870,32 @@
         getTask: tasks.getTask,
         getBehavior: () => disposed ? null : behavior,
         getReaction: () => disposed ? null : structuredClone({
-          visible: visualActive, lastObservation, reaction, limits: reactionLimits
+          visible: visualActive, lastObservation, reaction, sound: soundReaction, limits: reactionLimits
         }),
+        // Accept only an authorized listener estimate. Reporting even an ignored
+        // clue is the M4 report bus's responsibility; reactions never queue it.
+        observeSound(clue) {
+          if (!live() || game.mode !== 'PLAYING') return false;
+          const p = clue?.estimatedPosition, at = clue?.detectedAt;
+          if (typeof clue?.clueId !== 'string' || !clue.clueId.trim() ||
+              !['SPRINT', 'DASH', 'GUNFIRE'].includes(clue.soundType) || clue.expired ||
+              !p || typeof p.roomId !== 'string' || !/^(0|[1-9]\d*)$/.test(p.roomId) ||
+              !f.rooms.some(r => r.id === Number(p.roomId)) ||
+              ![p.x, p.y, at].every(Number.isFinite) || p.x < 0 || p.x >= CONFIG.room ||
+              p.y < 0 || p.y >= CONFIG.room || at < 0 || at > game.runTime * 1000 ||
+              game.runTime * 1000 - at >= 15000) return false;
+          const eligibility = getReactions();
+          if (visualActive || behavior === 'COMBAT' || eligibility.pursue || eligibility.localSearch ||
+              eligibility.soundInvestigation || ['PURSUE', 'LOCAL_SEARCH'].includes(reaction?.phase) ||
+              (soundReaction && soundReaction.phase !== 'DONE') || soundReaction?.clueId === clue.clueId) return false;
+          clearRoute();
+          soundReaction = { phase: 'NAVIGATING', clueId: clue.clueId, soundType: clue.soundType,
+            detectedAt: at, estimatedPosition: { roomId: p.roomId, x: p.x, y: p.y },
+            elapsed: 0, observed: 0, result: null };
+          const task = tasks.getEffectiveTask();
+          if (task) tasks.interrupt(task.taskId);
+          behavior = 'SOUND_INVESTIGATION'; return true;
+        },
         // Trusted local sensor seam until M4 wires strict vision. Null means
         // loss of sight, never a fresh sample of hidden engine coordinates.
         observeVisual(observation) {
@@ -889,6 +914,9 @@
               (lastObservation && at <= lastObservation.observedAt)) return false;
           lastObservation = { position: { roomId: p.roomId, x: p.x, y: p.y }, observedAt: at };
           visualActive = true; reaction = null; clearRoute();
+          if (soundReaction && soundReaction.phase !== 'DONE') {
+            soundReaction.phase = 'DONE'; soundReaction.result = 'INTERRUPTED'; soundReaction.reason = 'VISION';
+          }
           const task = tasks.getEffectiveTask();
           if (task) tasks.interrupt(task.taskId);
           behavior = 'COMBAT'; return true;
@@ -900,6 +928,12 @@
           if (result.changed) {
             clearRoute(); enemy.navigation = null; searchDetected = false;
             fallbackRoom = null; fallbackWait = 0;
+            if (reaction && ['PURSUE', 'LOCAL_SEARCH'].includes(reaction.phase)) {
+              reaction.phase = 'DONE'; reaction.result = 'INTERRUPTED'; reaction.reason = 'NEW_TASK';
+            }
+            if (soundReaction && soundReaction.phase !== 'DONE') {
+              soundReaction.phase = 'DONE'; soundReaction.result = 'INTERRUPTED'; soundReaction.reason = 'NEW_TASK';
+            }
           }
           return result;
         },
@@ -924,7 +958,8 @@
           const { pursue = false, localSearch = false, soundInvestigation = false } = getReactions();
           behavior = BlindSpotBehavior.selectBehavior({ combat: visualActive,
             pursue: pursue || reaction?.phase === 'PURSUE',
-            localSearch: localSearch || reaction?.phase === 'LOCAL_SEARCH', soundInvestigation, hasTask: !!task });
+            localSearch: localSearch || reaction?.phase === 'LOCAL_SEARCH',
+            soundInvestigation: soundInvestigation || !!(soundReaction && soundReaction.phase !== 'DONE'), hasTask: !!task });
           if (behavior === 'COMBAT') { if (task) tasks.interrupt(task.taskId); return true; }
           if (reaction && ['PURSUE', 'LOCAL_SEARCH'].includes(reaction.phase)) {
             if (task) tasks.interrupt(task.taskId);
@@ -947,6 +982,27 @@
               reaction.searched += dt;
               if (reaction.searched >= reactionLimits.searchSeconds) finish('COMPLETED');
             }
+            return true;
+          }
+          if (behavior === 'SOUND_INVESTIGATION' && soundReaction && soundReaction.phase !== 'DONE') {
+            if (task) tasks.interrupt(task.taskId);
+            const finish = (result, reason = null) => {
+              soundReaction.phase = 'DONE'; soundReaction.result = result; soundReaction.reason = reason; clearRoute();
+            };
+            soundReaction.elapsed += dt;
+            if (soundReaction.elapsed >= reactionLimits.soundSeconds) { finish('TIMED_OUT'); return true; }
+            const p = soundReaction.estimatedPosition, id = Number(p.roomId), c = center(id);
+            const destination = { x: c.x - CONFIG.room / 2 + p.x, y: c.y - CONFIG.room / 2 + p.y };
+            if (!route || (route.getResult().status === 'ARRIVED' && distance(enemy, destination) > 4)) {
+              route = routeEnemy(f, enemy, id, destination);
+            }
+            const result = route.tick(dt);
+            if (result.status === 'FAILED') { finish('UNREACHABLE', result.reason); return true; }
+            if (result.status === 'ARRIVED') {
+              soundReaction.phase = 'OBSERVING'; soundReaction.observed += dt;
+              enemy.angle = turnTowards(enemy.angle, enemy.angle + Math.PI / 2, CONFIG.enemyTurnSpeed * dt);
+              if (soundReaction.observed >= reactionLimits.soundObservationSeconds) finish('COMPLETED');
+            } else soundReaction.phase = 'NAVIGATING';
             return true;
           }
           if (['PURSUE', 'LOCAL_SEARCH', 'SOUND_INVESTIGATION'].includes(behavior)) {
@@ -1110,7 +1166,7 @@
         dispose() {
           if (disposed) return;
           disposed = true; tasks.dispose(); clearRoute();
-          lastObservation = null; visualActive = false; reaction = null;
+          lastObservation = null; visualActive = false; reaction = null; soundReaction = null;
         }
       });
       enemy.navigation = null; enemy.target = null; enemy.taskExecution = executor;
