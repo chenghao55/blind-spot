@@ -870,3 +870,15 @@ whole-response parsing rejects non-STOP, blocked, multi-candidate or non-text
 parts and oversized/bad encoding/JSON. Non-authorized context fails before sending.
 See server/README for config, default-disabled gates, process limits and billing
 verification limitations. 64KiB complete input is bytes, not a token estimate.
+
+
+### M10.3 compatibility clarification
+Gemini text parts may carry opaque thoughtSignature and optional thought:false;
+accept their documented types, discard them and still reject thought:true, tool
+content or unknown part keys. The exact decision contract and browser per-order
+validation remain unchanged. Generation grammar no longer expands maxItems128;
+the prompt and parseDecision retain the 128 cap. Set thinkingLevel:MINIMAL and
+includeThoughts:false explicitly; do not claim fully disabled reasoning.
+Manual smoke ledger reservations are counted before outbound and survive process
+restart; reviewed-fix cannot override max6/unresolved reservations. Existing
+provider instance caps alone are not cumulative-batch enforcement.

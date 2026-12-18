@@ -3,15 +3,77 @@
 Last updated: 2026-12-19. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
-M10.1 COMPLETE (Gemini Free Tier); M10.2 COMPLETE (offline/default-disabled); M10.3/M13 APPROVAL_GATED.
+M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
 ## Resume
-User selected Gemini Free Tier / gemini-3.5-flash-lite and authorized M10.2
-offline implementation, tests and local commits in the original project. No real
-API calls, credentials, paid billing, deployment or automation. M10.1 complete;
-M10.2 complete offline. Default provider stays mock; live activation remains disabled.
-Next M10.3/M12.4 require separate explicit live authorization, authorized server-side
-credential source and Free Tier/project/billing/quota verification. Do not run now.
+M10.3 was explicitly authorized for six Free Tier attempts and is now complete as
+a bounded assessment: 2 successes/4 failures, 14 orders applied, allowance exhausted.
+See LIVE_TEST_M10_3.md and measurements/m10-3.json. Do not send another request,
+reset/delete the ledger or assume M12.4 has a new allowance. Paid activation remains
+prohibited. .env.local contains the user-provided key but stays ignored and all
+persisted live flags remain false/Mock. M12.4 comparative work and M13 need their
+own authorization; no unblocked task remains in this request. No push/deployment.
+
+## Manual checkpoint - M10.3 bounded real test (2026-12-19, prior HEAD 8c8b67d)
+- User explicitly authorized original-project M10.3, existing Gemini credentials,
+  Free Tier verification and at most six real requests, with tests/progress/local
+  commit and no paid activation. Started clean on feature/ai-commander, outside
+  Supervisor. Read current instructions/contracts/evidence; M0 audit reused.
+- Project initially had no .env.local/.env/process key. Created absent-only ignored
+  local template with empty key and Mock/live-disabled defaults. User populated it.
+  Initial key metadata did not match the stale two-key page; fresh user tab showed
+  newly created blind spot key in the same Free Tier project, suffix then matched.
+  Never displayed key values, saved them in tracked files, created keys, changed
+  billing or expanded permissions. User retains control of the local secret.
+- Authenticated AI Studio UI confirmed Free tier and model limits 15 RPM/250K
+  input TPM/500 RPD. Its 28-day values are peaks, not remaining allowance, and can
+  lag 15 minutes. No upgrade/paid setup clicked. Logs were disabled/paid-gated;
+  only read that state, did not enable them. Account email/project IDs omitted.
+- Added one-case manual CLI using shipped seeded game VM/real local HTTP server,
+  configured Gemini adapter, browser transport and actual live geometry/task
+  validation. Controlled authorized report fixtures, no hidden player source in
+  context. Persist reservation BEFORE outbound, lock/cooldown/case/cumulative
+  six-attempt guard across invocations; interrupted/failed calls consume allowance.
+  Reviewed-fix permits explicit manual follow-up without deleting failures or
+  overriding cap. No automatic retry, game autorun or paid/provider fallback.
+- Six outbound attempts: (1) CONFIG .848s, (2) HTTP200 malformed 3.021s,
+  (3) timeout 8.341s, (4) fresh-floor success 8.346s/7 applied/0 rejected,
+  (5) visual-acquisition success 3.414s/7 applied/0 rejected,
+  (6) global-loss timeout 8.337s. All six simulation-time checks advanced.
+  Times include context/validation; outbound 8s and browser/server outer 10s not
+  widened. Two timeouts remain a real limitation, not a stable gameplay claim.
+- Investigated each failure before manual continuation. Initial raw error/status
+  and rejected response2 shape/usage were not retained, so exact causes unknown.
+  Removed generation grammar maxItems expansion (parser still enforces128),
+  accepted/discarded documented opaque signatures/false thought flag but still
+  rejected thought text/tool parts, and made MINIMAL/includeThoughts:false
+  explicit. MINIMAL already is the model default, not a claim of no reasoning.
+  Successful response4 confirmed signature metadata. No unobserved data backfilled.
+- Actual available usage from two successes only: retained input4023/total4907;
+  output fields incomplete and four failures unknown, so not a batch total.
+  Cost remains null/unqueried; verified Free Tier/no paid activation is the claim.
+  Ledger retains authorized contexts/hashes/intent/per-order outcomes; historical
+  full order bodies missing. Future appliedOrders retention added and tested,
+  without a seventh call. M12.4 comparison and other live contexts remain unrun.
+- Real command, PowerShell: `node.exe --env-file=.env.local tools/gemini-live-smoke.cjs --case=0 --free-tier-verified`.
+  Git Bash: `node.exe --env-file=.env.local tools/gemini-live-smoke.cjs --case=0 --free-tier-verified`.
+  The first invocation failed CONFIG and consumed1. Manual reviewed follow-ups
+  used --reviewed-fix for case0 (three calls), then case1 and case2 (one each),
+  always waiting >=60s. No more live allowance; these are historical commands,
+  not directions to execute again or authorization to reset the ledger.
+- Offline PowerShell: `node.exe --test tests/gemini-live-smoke.test.cjs tests/gemini-provider.test.cjs tests/order-validator.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`.
+  Git Bash: `node.exe --test tests/gemini-live-smoke.test.cjs tests/gemini-provider.test.cjs tests/order-validator.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`.
+  Exit0, 49 passed/0 failed, 7885ms after final runtime/test edits. Initial new
+  test JSON bracket typo was corrected before any real request; fixtures never
+  use real keys/upstream. Seven smoke-tool tests plus signature/provider/server/
+  transport/order tests cover caps, locking, durable reservations, reviewed-fix
+  behavior, safe diagnostics and actual local dispatch. Last full suite remains
+  M10.2's 220/220, not claimed rerun. No unrelated gameplay changes.
+- Updated TASKS/DECISIONS/TEST_PLAN/provider/server/comparison docs and live report.
+  Final key absence scan, ignored-file check and diff review performed before
+  local commit. Default runtime stays Mock/off; no server left running, cloud,
+  scheduling, push or additional model requests. Next: separately authorized
+  additional comparative/latency work with a new allowance; until then stay off.
 
 ## Manual checkpoint - M10.2 Gemini adapter (2026-12-19, prior HEAD 7a08ac9)
 - Continued user-authorized M10.1 Gemini Free Tier selection and M10.2 offline

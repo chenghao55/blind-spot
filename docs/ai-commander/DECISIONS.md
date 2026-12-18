@@ -571,3 +571,29 @@ process counters are not persistent/cross-process budget. This conservative gate
 leaves confirmed game scheduler defaults unchanged. UI now labels transport server
 Commander rather than claiming the selected backend is always Mock. No native
 browser smoke or provider latency/quality claim is added for this label-only edit.
+
+
+### M10.3 bounded live assessment (2026-12-19)
+User authorized existing local Gemini credentials and at most six Free Tier real
+requests, without paid activation, with progress/local commit. This supersedes
+prior no-live scope for M10.3 only. AI Studio showed the user-created blind spot
+key in a Free Tier project with 15 RPM/250K TPM/500 RPD limits; local key suffix
+matched. No keys/email/project IDs enter tracked output, no billing setting changed.
+
+Six attempts now consumed: CONFIG, malformed HTTP200, timeout, success, success,
+timeout. Two successes applied 14 legal orders through actual game HTTP/validation
+fixtures; all six progressed simulation. Limited token fields retained for two;
+missing data/cost stay unknown. Full response2/order bodies not retained; no fake
+backfill or extra calls. Detailed evidence/limits in LIVE_TEST_M10_3.md.
+
+Reduce generation schema complexity by removing array maxItems; retain the prompt
+and parser's strict 128 bound. Exact initial rejection cause is unknown. Accept
+and discard documented opaque text-part signatures/false thought flags, retain
+rejection of thought text/tool/unknown parts. Explicit MINIMAL thinking and no
+thought summaries, with unchanged deadline/output caps. Live response4 confirmed
+the signature metadata pattern, not the unrecorded cause of response2's failure.
+Manual tool persists reservations before fetch and enforces six across processes,
+lock/cooldown/case checks and failure stop. Reviewed-fix acknowledgement allows
+manual post-review attempts without changing past failures or overriding cap.
+No automatic retries. Default persisted Mock/live-disabled unchanged. No more
+M10.3 or M12.4 calls without new allowance; no stability/win-rate/deployment claim.

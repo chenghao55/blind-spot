@@ -1,0 +1,2462 @@
+{
+  "schemaVersion": 1,
+  "model": "gemini-3.5-flash-lite",
+  "maxAttempts": 6,
+  "attempts": [
+    {
+      "ordinal": 1,
+      "caseId": "fresh-floor",
+      "startedAt": "2026-12-18T17:41:28.008Z",
+      "status": "FAILED",
+      "freeTierVerified": true,
+      "code": "CONFIG",
+      "durationMs": 847.51,
+      "contextSha256": "82fd164d677dd6b63f22a47b8fb4b8fe8ba090a70a41ab77a63d42df4d76a69a",
+      "contextBytes": 2895,
+      "context": {
+        "schemaVersion": 1,
+        "sessionId": "commander-1",
+        "floorEpoch": "floor-1",
+        "snapshotAt": 0,
+        "snapshotVersion": 1,
+        "map": {
+          "floorId": "3",
+          "rooms": [
+            {
+              "id": "0",
+              "neighbors": [
+                "5"
+              ]
+            },
+            {
+              "id": "1",
+              "neighbors": [
+                "2",
+                "6"
+              ]
+            },
+            {
+              "id": "10",
+              "neighbors": [
+                "11",
+                "15",
+                "5"
+              ]
+            },
+            {
+              "id": "11",
+              "neighbors": [
+                "10",
+                "6"
+              ]
+            },
+            {
+              "id": "12",
+              "neighbors": [
+                "13",
+                "17",
+                "7"
+              ]
+            },
+            {
+              "id": "13",
+              "neighbors": [
+                "12",
+                "8"
+              ]
+            },
+            {
+              "id": "14",
+              "neighbors": [
+                "19",
+                "9"
+              ]
+            },
+            {
+              "id": "15",
+              "neighbors": [
+                "10",
+                "16",
+                "20"
+              ]
+            },
+            {
+              "id": "16",
+              "neighbors": [
+                "15",
+                "17",
+                "21"
+              ]
+            },
+            {
+              "id": "17",
+              "neighbors": [
+                "12",
+                "16"
+              ]
+            },
+            {
+              "id": "18",
+              "neighbors": [
+                "19",
+                "23"
+              ]
+            },
+            {
+              "id": "19",
+              "neighbors": [
+                "14",
+                "18"
+              ]
+            },
+            {
+              "id": "2",
+              "neighbors": [
+                "1",
+                "3"
+              ]
+            },
+            {
+              "id": "20",
+              "neighbors": [
+                "15",
+                "21"
+              ]
+            },
+            {
+              "id": "21",
+              "neighbors": [
+                "16",
+                "20",
+                "22"
+              ]
+            },
+            {
+              "id": "22",
+              "neighbors": [
+                "21",
+                "23"
+              ]
+            },
+            {
+              "id": "23",
+              "neighbors": [
+                "18",
+                "22",
+                "24"
+              ]
+            },
+            {
+              "id": "24",
+              "neighbors": [
+                "23"
+              ]
+            },
+            {
+              "id": "3",
+              "neighbors": [
+                "2",
+                "8"
+              ]
+            },
+            {
+              "id": "4",
+              "neighbors": [
+                "9"
+              ]
+            },
+            {
+              "id": "5",
+              "neighbors": [
+                "0",
+                "10"
+              ]
+            },
+            {
+              "id": "6",
+              "neighbors": [
+                "1",
+                "11",
+                "7"
+              ]
+            },
+            {
+              "id": "7",
+              "neighbors": [
+                "12",
+                "6",
+                "8"
+              ]
+            },
+            {
+              "id": "8",
+              "neighbors": [
+                "13",
+                "3",
+                "7"
+              ]
+            },
+            {
+              "id": "9",
+              "neighbors": [
+                "14",
+                "4"
+              ]
+            }
+          ],
+          "exits": [
+            {
+              "id": "stairs-2",
+              "type": "STAIRS",
+              "roomId": "22",
+              "x": 180,
+              "y": 150,
+              "toFloor": "2"
+            }
+          ]
+        },
+        "enemies": [
+          {
+            "enemyId": "3-e1",
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e14",
+            "position": {
+              "roomId": "14",
+              "x": 80.96356094349176,
+              "y": 143.21441964246333
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e18",
+            "position": {
+              "roomId": "18",
+              "x": 45.399261391721666,
+              "y": 77.50300953164697
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e22",
+            "position": {
+              "roomId": "22",
+              "x": 173.5343295056373,
+              "y": 41.75532493274659
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e4",
+            "position": {
+              "roomId": "4",
+              "x": 231.22029789257795,
+              "y": 118.284597331658
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e7",
+            "position": {
+              "roomId": "7",
+              "x": 99.08795229159296,
+              "y": 45.723117790184915
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e9",
+            "position": {
+              "roomId": "9",
+              "x": 251.26558016054332,
+              "y": 131.7516823997721
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          }
+        ],
+        "player": {
+          "status": "UNKNOWN",
+          "activeObservers": [],
+          "lastKnown": null
+        },
+        "observers": [
+          {
+            "enemyId": "3-e1",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e14",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e18",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e22",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e4",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e7",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e9",
+            "visible": false,
+            "lastObservation": null
+          }
+        ],
+        "clues": [],
+        "searchRecords": [],
+        "recentEvents": [],
+        "previousTacticalIntent": null,
+        "validationFeedback": [],
+        "triggerReasons": [
+          "MANUAL",
+          "INITIAL_PLAN"
+        ],
+        "omitted": {
+          "recentEvents": 0,
+          "clues": 0,
+          "searchRecords": 0
+        }
+      },
+      "usage": null,
+      "applied": 0,
+      "rejected": 0,
+      "outcomes": [],
+      "tacticalIntent": null,
+      "simulationAdvanced": true,
+      "costUsd": null,
+      "costNote": "No paid activation; account billing not queried. Free tier verified in AI Studio before test.",
+      "schemaSha256": "56d70146ba3338f081ff1486ffd22470f70c37dea31a64e1b58ef3cfe20c97fb"
+    },
+    {
+      "ordinal": 2,
+      "caseId": "fresh-floor",
+      "startedAt": "2026-12-18T17:44:32.127Z",
+      "status": "FAILED",
+      "freeTierVerified": true,
+      "reviewedFix": true,
+      "schemaSha256": "646ebedb725b94e70984a3ef214f09cc0de8fc1eda6e661c45c718476826c81a",
+      "httpStatus": 200,
+      "code": "MALFORMED_RESPONSE",
+      "durationMs": 3020.676,
+      "contextSha256": "82fd164d677dd6b63f22a47b8fb4b8fe8ba090a70a41ab77a63d42df4d76a69a",
+      "contextBytes": 2895,
+      "context": {
+        "schemaVersion": 1,
+        "sessionId": "commander-1",
+        "floorEpoch": "floor-1",
+        "snapshotAt": 0,
+        "snapshotVersion": 1,
+        "map": {
+          "floorId": "3",
+          "rooms": [
+            {
+              "id": "0",
+              "neighbors": [
+                "5"
+              ]
+            },
+            {
+              "id": "1",
+              "neighbors": [
+                "2",
+                "6"
+              ]
+            },
+            {
+              "id": "10",
+              "neighbors": [
+                "11",
+                "15",
+                "5"
+              ]
+            },
+            {
+              "id": "11",
+              "neighbors": [
+                "10",
+                "6"
+              ]
+            },
+            {
+              "id": "12",
+              "neighbors": [
+                "13",
+                "17",
+                "7"
+              ]
+            },
+            {
+              "id": "13",
+              "neighbors": [
+                "12",
+                "8"
+              ]
+            },
+            {
+              "id": "14",
+              "neighbors": [
+                "19",
+                "9"
+              ]
+            },
+            {
+              "id": "15",
+              "neighbors": [
+                "10",
+                "16",
+                "20"
+              ]
+            },
+            {
+              "id": "16",
+              "neighbors": [
+                "15",
+                "17",
+                "21"
+              ]
+            },
+            {
+              "id": "17",
+              "neighbors": [
+                "12",
+                "16"
+              ]
+            },
+            {
+              "id": "18",
+              "neighbors": [
+                "19",
+                "23"
+              ]
+            },
+            {
+              "id": "19",
+              "neighbors": [
+                "14",
+                "18"
+              ]
+            },
+            {
+              "id": "2",
+              "neighbors": [
+                "1",
+                "3"
+              ]
+            },
+            {
+              "id": "20",
+              "neighbors": [
+                "15",
+                "21"
+              ]
+            },
+            {
+              "id": "21",
+              "neighbors": [
+                "16",
+                "20",
+                "22"
+              ]
+            },
+            {
+              "id": "22",
+              "neighbors": [
+                "21",
+                "23"
+              ]
+            },
+            {
+              "id": "23",
+              "neighbors": [
+                "18",
+                "22",
+                "24"
+              ]
+            },
+            {
+              "id": "24",
+              "neighbors": [
+                "23"
+              ]
+            },
+            {
+              "id": "3",
+              "neighbors": [
+                "2",
+                "8"
+              ]
+            },
+            {
+              "id": "4",
+              "neighbors": [
+                "9"
+              ]
+            },
+            {
+              "id": "5",
+              "neighbors": [
+                "0",
+                "10"
+              ]
+            },
+            {
+              "id": "6",
+              "neighbors": [
+                "1",
+                "11",
+                "7"
+              ]
+            },
+            {
+              "id": "7",
+              "neighbors": [
+                "12",
+                "6",
+                "8"
+              ]
+            },
+            {
+              "id": "8",
+              "neighbors": [
+                "13",
+                "3",
+                "7"
+              ]
+            },
+            {
+              "id": "9",
+              "neighbors": [
+                "14",
+                "4"
+              ]
+            }
+          ],
+          "exits": [
+            {
+              "id": "stairs-2",
+              "type": "STAIRS",
+              "roomId": "22",
+              "x": 180,
+              "y": 150,
+              "toFloor": "2"
+            }
+          ]
+        },
+        "enemies": [
+          {
+            "enemyId": "3-e1",
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e14",
+            "position": {
+              "roomId": "14",
+              "x": 80.96356094349176,
+              "y": 143.21441964246333
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e18",
+            "position": {
+              "roomId": "18",
+              "x": 45.399261391721666,
+              "y": 77.50300953164697
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e22",
+            "position": {
+              "roomId": "22",
+              "x": 173.5343295056373,
+              "y": 41.75532493274659
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e4",
+            "position": {
+              "roomId": "4",
+              "x": 231.22029789257795,
+              "y": 118.284597331658
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e7",
+            "position": {
+              "roomId": "7",
+              "x": 99.08795229159296,
+              "y": 45.723117790184915
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e9",
+            "position": {
+              "roomId": "9",
+              "x": 251.26558016054332,
+              "y": 131.7516823997721
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          }
+        ],
+        "player": {
+          "status": "UNKNOWN",
+          "activeObservers": [],
+          "lastKnown": null
+        },
+        "observers": [
+          {
+            "enemyId": "3-e1",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e14",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e18",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e22",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e4",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e7",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e9",
+            "visible": false,
+            "lastObservation": null
+          }
+        ],
+        "clues": [],
+        "searchRecords": [],
+        "recentEvents": [],
+        "previousTacticalIntent": null,
+        "validationFeedback": [],
+        "triggerReasons": [
+          "MANUAL",
+          "INITIAL_PLAN"
+        ],
+        "omitted": {
+          "recentEvents": 0,
+          "clues": 0,
+          "searchRecords": 0
+        }
+      },
+      "usage": null,
+      "applied": 0,
+      "rejected": 0,
+      "outcomes": [],
+      "tacticalIntent": null,
+      "simulationAdvanced": true,
+      "costUsd": null,
+      "costNote": "No paid activation; account billing not queried. Free tier verified in AI Studio before test."
+    },
+    {
+      "ordinal": 3,
+      "caseId": "fresh-floor",
+      "startedAt": "2026-12-18T17:46:11.391Z",
+      "status": "FAILED",
+      "freeTierVerified": true,
+      "reviewedFix": true,
+      "schemaSha256": "646ebedb725b94e70984a3ef214f09cc0de8fc1eda6e661c45c718476826c81a",
+      "code": "TIMEOUT",
+      "durationMs": 8341.249,
+      "contextSha256": "82fd164d677dd6b63f22a47b8fb4b8fe8ba090a70a41ab77a63d42df4d76a69a",
+      "contextBytes": 2895,
+      "context": {
+        "schemaVersion": 1,
+        "sessionId": "commander-1",
+        "floorEpoch": "floor-1",
+        "snapshotAt": 0,
+        "snapshotVersion": 1,
+        "map": {
+          "floorId": "3",
+          "rooms": [
+            {
+              "id": "0",
+              "neighbors": [
+                "5"
+              ]
+            },
+            {
+              "id": "1",
+              "neighbors": [
+                "2",
+                "6"
+              ]
+            },
+            {
+              "id": "10",
+              "neighbors": [
+                "11",
+                "15",
+                "5"
+              ]
+            },
+            {
+              "id": "11",
+              "neighbors": [
+                "10",
+                "6"
+              ]
+            },
+            {
+              "id": "12",
+              "neighbors": [
+                "13",
+                "17",
+                "7"
+              ]
+            },
+            {
+              "id": "13",
+              "neighbors": [
+                "12",
+                "8"
+              ]
+            },
+            {
+              "id": "14",
+              "neighbors": [
+                "19",
+                "9"
+              ]
+            },
+            {
+              "id": "15",
+              "neighbors": [
+                "10",
+                "16",
+                "20"
+              ]
+            },
+            {
+              "id": "16",
+              "neighbors": [
+                "15",
+                "17",
+                "21"
+              ]
+            },
+            {
+              "id": "17",
+              "neighbors": [
+                "12",
+                "16"
+              ]
+            },
+            {
+              "id": "18",
+              "neighbors": [
+                "19",
+                "23"
+              ]
+            },
+            {
+              "id": "19",
+              "neighbors": [
+                "14",
+                "18"
+              ]
+            },
+            {
+              "id": "2",
+              "neighbors": [
+                "1",
+                "3"
+              ]
+            },
+            {
+              "id": "20",
+              "neighbors": [
+                "15",
+                "21"
+              ]
+            },
+            {
+              "id": "21",
+              "neighbors": [
+                "16",
+                "20",
+                "22"
+              ]
+            },
+            {
+              "id": "22",
+              "neighbors": [
+                "21",
+                "23"
+              ]
+            },
+            {
+              "id": "23",
+              "neighbors": [
+                "18",
+                "22",
+                "24"
+              ]
+            },
+            {
+              "id": "24",
+              "neighbors": [
+                "23"
+              ]
+            },
+            {
+              "id": "3",
+              "neighbors": [
+                "2",
+                "8"
+              ]
+            },
+            {
+              "id": "4",
+              "neighbors": [
+                "9"
+              ]
+            },
+            {
+              "id": "5",
+              "neighbors": [
+                "0",
+                "10"
+              ]
+            },
+            {
+              "id": "6",
+              "neighbors": [
+                "1",
+                "11",
+                "7"
+              ]
+            },
+            {
+              "id": "7",
+              "neighbors": [
+                "12",
+                "6",
+                "8"
+              ]
+            },
+            {
+              "id": "8",
+              "neighbors": [
+                "13",
+                "3",
+                "7"
+              ]
+            },
+            {
+              "id": "9",
+              "neighbors": [
+                "14",
+                "4"
+              ]
+            }
+          ],
+          "exits": [
+            {
+              "id": "stairs-2",
+              "type": "STAIRS",
+              "roomId": "22",
+              "x": 180,
+              "y": 150,
+              "toFloor": "2"
+            }
+          ]
+        },
+        "enemies": [
+          {
+            "enemyId": "3-e1",
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e14",
+            "position": {
+              "roomId": "14",
+              "x": 80.96356094349176,
+              "y": 143.21441964246333
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e18",
+            "position": {
+              "roomId": "18",
+              "x": 45.399261391721666,
+              "y": 77.50300953164697
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e22",
+            "position": {
+              "roomId": "22",
+              "x": 173.5343295056373,
+              "y": 41.75532493274659
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e4",
+            "position": {
+              "roomId": "4",
+              "x": 231.22029789257795,
+              "y": 118.284597331658
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e7",
+            "position": {
+              "roomId": "7",
+              "x": 99.08795229159296,
+              "y": 45.723117790184915
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e9",
+            "position": {
+              "roomId": "9",
+              "x": 251.26558016054332,
+              "y": 131.7516823997721
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          }
+        ],
+        "player": {
+          "status": "UNKNOWN",
+          "activeObservers": [],
+          "lastKnown": null
+        },
+        "observers": [
+          {
+            "enemyId": "3-e1",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e14",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e18",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e22",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e4",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e7",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e9",
+            "visible": false,
+            "lastObservation": null
+          }
+        ],
+        "clues": [],
+        "searchRecords": [],
+        "recentEvents": [],
+        "previousTacticalIntent": null,
+        "validationFeedback": [],
+        "triggerReasons": [
+          "MANUAL",
+          "INITIAL_PLAN"
+        ],
+        "omitted": {
+          "recentEvents": 0,
+          "clues": 0,
+          "searchRecords": 0
+        }
+      },
+      "usage": null,
+      "usageSource": "unavailable",
+      "applied": 0,
+      "rejected": 0,
+      "outcomes": [],
+      "tacticalIntent": null,
+      "simulationAdvanced": true,
+      "costUsd": null,
+      "costNote": "No paid activation; account billing not queried. Free tier verified in AI Studio before test."
+    },
+    {
+      "ordinal": 4,
+      "caseId": "fresh-floor",
+      "startedAt": "2026-12-18T17:47:33.925Z",
+      "status": "SUCCESS",
+      "freeTierVerified": true,
+      "reviewedFix": true,
+      "schemaSha256": "646ebedb725b94e70984a3ef214f09cc0de8fc1eda6e661c45c718476826c81a",
+      "httpStatus": 200,
+      "responseShape": {
+        "candidateCount": 1,
+        "finishReason": "STOP",
+        "partCount": 1,
+        "hasThought": false,
+        "hasSignature": true,
+        "intentLength": 99,
+        "orderCount": 7
+      },
+      "upstreamUsage": {
+        "inputTokens": 1895,
+        "totalTokens": 2306
+      },
+      "code": "ACCEPTED",
+      "durationMs": 8345.728,
+      "contextSha256": "82fd164d677dd6b63f22a47b8fb4b8fe8ba090a70a41ab77a63d42df4d76a69a",
+      "contextBytes": 2895,
+      "context": {
+        "schemaVersion": 1,
+        "sessionId": "commander-1",
+        "floorEpoch": "floor-1",
+        "snapshotAt": 0,
+        "snapshotVersion": 1,
+        "map": {
+          "floorId": "3",
+          "rooms": [
+            {
+              "id": "0",
+              "neighbors": [
+                "5"
+              ]
+            },
+            {
+              "id": "1",
+              "neighbors": [
+                "2",
+                "6"
+              ]
+            },
+            {
+              "id": "10",
+              "neighbors": [
+                "11",
+                "15",
+                "5"
+              ]
+            },
+            {
+              "id": "11",
+              "neighbors": [
+                "10",
+                "6"
+              ]
+            },
+            {
+              "id": "12",
+              "neighbors": [
+                "13",
+                "17",
+                "7"
+              ]
+            },
+            {
+              "id": "13",
+              "neighbors": [
+                "12",
+                "8"
+              ]
+            },
+            {
+              "id": "14",
+              "neighbors": [
+                "19",
+                "9"
+              ]
+            },
+            {
+              "id": "15",
+              "neighbors": [
+                "10",
+                "16",
+                "20"
+              ]
+            },
+            {
+              "id": "16",
+              "neighbors": [
+                "15",
+                "17",
+                "21"
+              ]
+            },
+            {
+              "id": "17",
+              "neighbors": [
+                "12",
+                "16"
+              ]
+            },
+            {
+              "id": "18",
+              "neighbors": [
+                "19",
+                "23"
+              ]
+            },
+            {
+              "id": "19",
+              "neighbors": [
+                "14",
+                "18"
+              ]
+            },
+            {
+              "id": "2",
+              "neighbors": [
+                "1",
+                "3"
+              ]
+            },
+            {
+              "id": "20",
+              "neighbors": [
+                "15",
+                "21"
+              ]
+            },
+            {
+              "id": "21",
+              "neighbors": [
+                "16",
+                "20",
+                "22"
+              ]
+            },
+            {
+              "id": "22",
+              "neighbors": [
+                "21",
+                "23"
+              ]
+            },
+            {
+              "id": "23",
+              "neighbors": [
+                "18",
+                "22",
+                "24"
+              ]
+            },
+            {
+              "id": "24",
+              "neighbors": [
+                "23"
+              ]
+            },
+            {
+              "id": "3",
+              "neighbors": [
+                "2",
+                "8"
+              ]
+            },
+            {
+              "id": "4",
+              "neighbors": [
+                "9"
+              ]
+            },
+            {
+              "id": "5",
+              "neighbors": [
+                "0",
+                "10"
+              ]
+            },
+            {
+              "id": "6",
+              "neighbors": [
+                "1",
+                "11",
+                "7"
+              ]
+            },
+            {
+              "id": "7",
+              "neighbors": [
+                "12",
+                "6",
+                "8"
+              ]
+            },
+            {
+              "id": "8",
+              "neighbors": [
+                "13",
+                "3",
+                "7"
+              ]
+            },
+            {
+              "id": "9",
+              "neighbors": [
+                "14",
+                "4"
+              ]
+            }
+          ],
+          "exits": [
+            {
+              "id": "stairs-2",
+              "type": "STAIRS",
+              "roomId": "22",
+              "x": 180,
+              "y": 150,
+              "toFloor": "2"
+            }
+          ]
+        },
+        "enemies": [
+          {
+            "enemyId": "3-e1",
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e14",
+            "position": {
+              "roomId": "14",
+              "x": 80.96356094349176,
+              "y": 143.21441964246333
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e18",
+            "position": {
+              "roomId": "18",
+              "x": 45.399261391721666,
+              "y": 77.50300953164697
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e22",
+            "position": {
+              "roomId": "22",
+              "x": 173.5343295056373,
+              "y": 41.75532493274659
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e4",
+            "position": {
+              "roomId": "4",
+              "x": 231.22029789257795,
+              "y": 118.284597331658
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e7",
+            "position": {
+              "roomId": "7",
+              "x": 99.08795229159296,
+              "y": 45.723117790184915
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e9",
+            "position": {
+              "roomId": "9",
+              "x": 251.26558016054332,
+              "y": 131.7516823997721
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          }
+        ],
+        "player": {
+          "status": "UNKNOWN",
+          "activeObservers": [],
+          "lastKnown": null
+        },
+        "observers": [
+          {
+            "enemyId": "3-e1",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e14",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e18",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e22",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e4",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e7",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e9",
+            "visible": false,
+            "lastObservation": null
+          }
+        ],
+        "clues": [],
+        "searchRecords": [],
+        "recentEvents": [],
+        "previousTacticalIntent": null,
+        "validationFeedback": [],
+        "triggerReasons": [
+          "MANUAL",
+          "INITIAL_PLAN"
+        ],
+        "omitted": {
+          "recentEvents": 0,
+          "clues": 0,
+          "searchRecords": 0
+        }
+      },
+      "usage": {
+        "inputTokens": 1895,
+        "totalTokens": 2306
+      },
+      "usageSource": "validated HTTP response",
+      "applied": 7,
+      "rejected": 0,
+      "outcomes": [
+        {
+          "index": 0,
+          "enemyId": "3-e1",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e1\",1]"
+        },
+        {
+          "index": 1,
+          "enemyId": "3-e14",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e14\",2]"
+        },
+        {
+          "index": 2,
+          "enemyId": "3-e18",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e18\",3]"
+        },
+        {
+          "index": 3,
+          "enemyId": "3-e22",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e22\",4]"
+        },
+        {
+          "index": 4,
+          "enemyId": "3-e4",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e4\",5]"
+        },
+        {
+          "index": 5,
+          "enemyId": "3-e7",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e7\",6]"
+        },
+        {
+          "index": 6,
+          "enemyId": "3-e9",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e9\",7]"
+        }
+      ],
+      "tacticalIntent": "Establish initial patrol coverage across the floor to detect any player movement toward the stairs.",
+      "simulationAdvanced": true,
+      "costUsd": null,
+      "costNote": "No paid activation; account billing not queried. Free tier verified in AI Studio before test."
+    },
+    {
+      "ordinal": 5,
+      "caseId": "visual-acquisition",
+      "startedAt": "2026-12-18T17:48:54.738Z",
+      "status": "SUCCESS",
+      "freeTierVerified": true,
+      "reviewedFix": true,
+      "schemaSha256": "646ebedb725b94e70984a3ef214f09cc0de8fc1eda6e661c45c718476826c81a",
+      "httpStatus": 200,
+      "responseShape": {
+        "candidateCount": 1,
+        "finishReason": "STOP",
+        "partCount": 1,
+        "hasThought": false,
+        "hasSignature": true,
+        "intentLength": 128,
+        "orderCount": 7
+      },
+      "upstreamUsage": {
+        "inputTokens": 2128,
+        "totalTokens": 2601
+      },
+      "code": "ACCEPTED",
+      "durationMs": 3414.19,
+      "contextSha256": "bed3fda77a53a839e1bc07ce2af1b23195bcddbf33f09fcb6b9498fecd85884f",
+      "contextBytes": 3356,
+      "context": {
+        "schemaVersion": 1,
+        "sessionId": "commander-1",
+        "floorEpoch": "floor-1",
+        "snapshotAt": 1000,
+        "snapshotVersion": 2,
+        "map": {
+          "floorId": "3",
+          "rooms": [
+            {
+              "id": "0",
+              "neighbors": [
+                "5"
+              ]
+            },
+            {
+              "id": "1",
+              "neighbors": [
+                "2",
+                "6"
+              ]
+            },
+            {
+              "id": "10",
+              "neighbors": [
+                "11",
+                "15",
+                "5"
+              ]
+            },
+            {
+              "id": "11",
+              "neighbors": [
+                "10",
+                "6"
+              ]
+            },
+            {
+              "id": "12",
+              "neighbors": [
+                "13",
+                "17",
+                "7"
+              ]
+            },
+            {
+              "id": "13",
+              "neighbors": [
+                "12",
+                "8"
+              ]
+            },
+            {
+              "id": "14",
+              "neighbors": [
+                "19",
+                "9"
+              ]
+            },
+            {
+              "id": "15",
+              "neighbors": [
+                "10",
+                "16",
+                "20"
+              ]
+            },
+            {
+              "id": "16",
+              "neighbors": [
+                "15",
+                "17",
+                "21"
+              ]
+            },
+            {
+              "id": "17",
+              "neighbors": [
+                "12",
+                "16"
+              ]
+            },
+            {
+              "id": "18",
+              "neighbors": [
+                "19",
+                "23"
+              ]
+            },
+            {
+              "id": "19",
+              "neighbors": [
+                "14",
+                "18"
+              ]
+            },
+            {
+              "id": "2",
+              "neighbors": [
+                "1",
+                "3"
+              ]
+            },
+            {
+              "id": "20",
+              "neighbors": [
+                "15",
+                "21"
+              ]
+            },
+            {
+              "id": "21",
+              "neighbors": [
+                "16",
+                "20",
+                "22"
+              ]
+            },
+            {
+              "id": "22",
+              "neighbors": [
+                "21",
+                "23"
+              ]
+            },
+            {
+              "id": "23",
+              "neighbors": [
+                "18",
+                "22",
+                "24"
+              ]
+            },
+            {
+              "id": "24",
+              "neighbors": [
+                "23"
+              ]
+            },
+            {
+              "id": "3",
+              "neighbors": [
+                "2",
+                "8"
+              ]
+            },
+            {
+              "id": "4",
+              "neighbors": [
+                "9"
+              ]
+            },
+            {
+              "id": "5",
+              "neighbors": [
+                "0",
+                "10"
+              ]
+            },
+            {
+              "id": "6",
+              "neighbors": [
+                "1",
+                "11",
+                "7"
+              ]
+            },
+            {
+              "id": "7",
+              "neighbors": [
+                "12",
+                "6",
+                "8"
+              ]
+            },
+            {
+              "id": "8",
+              "neighbors": [
+                "13",
+                "3",
+                "7"
+              ]
+            },
+            {
+              "id": "9",
+              "neighbors": [
+                "14",
+                "4"
+              ]
+            }
+          ],
+          "exits": [
+            {
+              "id": "stairs-2",
+              "type": "STAIRS",
+              "roomId": "22",
+              "x": 180,
+              "y": 150,
+              "toFloor": "2"
+            }
+          ]
+        },
+        "enemies": [
+          {
+            "enemyId": "3-e1",
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e14",
+            "position": {
+              "roomId": "14",
+              "x": 80.96356094349176,
+              "y": 143.21441964246333
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e18",
+            "position": {
+              "roomId": "18",
+              "x": 45.399261391721666,
+              "y": 77.50300953164697
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e22",
+            "position": {
+              "roomId": "22",
+              "x": 173.5343295056373,
+              "y": 41.75532493274659
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e4",
+            "position": {
+              "roomId": "4",
+              "x": 231.22029789257795,
+              "y": 118.284597331658
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e7",
+            "position": {
+              "roomId": "7",
+              "x": 99.08795229159296,
+              "y": 45.723117790184915
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e9",
+            "position": {
+              "roomId": "9",
+              "x": 251.26558016054332,
+              "y": 131.7516823997721
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          }
+        ],
+        "player": {
+          "status": "VISIBLE",
+          "activeObservers": [
+            "3-e1"
+          ],
+          "lastKnown": {
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "observedAt": 900,
+            "ageMs": 100
+          }
+        },
+        "observers": [
+          {
+            "enemyId": "3-e1",
+            "visible": true,
+            "lastObservation": {
+              "position": {
+                "roomId": "1",
+                "x": 57.31607522815466,
+                "y": 52.054098160006106
+              },
+              "observedAt": 900,
+              "ageMs": 100
+            }
+          },
+          {
+            "enemyId": "3-e14",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e18",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e22",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e4",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e7",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e9",
+            "visible": false,
+            "lastObservation": null
+          }
+        ],
+        "clues": [],
+        "searchRecords": [],
+        "recentEvents": [
+          {
+            "eventId": "fixture-spot",
+            "sessionId": "commander-1",
+            "floorEpoch": "floor-1",
+            "enemyId": "3-e1",
+            "timestamp": 1000,
+            "payload": {
+              "type": "PLAYER_SPOTTED",
+              "observation": {
+                "position": {
+                  "roomId": "1",
+                  "x": 57.31607522815466,
+                  "y": 52.054098160006106
+                },
+                "observedAt": 900
+              }
+            },
+            "ageMs": 0
+          }
+        ],
+        "previousTacticalIntent": null,
+        "validationFeedback": [],
+        "triggerReasons": [
+          "MANUAL",
+          "INITIAL_PLAN"
+        ],
+        "omitted": {
+          "recentEvents": 0,
+          "clues": 0,
+          "searchRecords": 0
+        }
+      },
+      "usage": {
+        "inputTokens": 2128,
+        "totalTokens": 2601
+      },
+      "usageSource": "validated HTTP response",
+      "applied": 7,
+      "rejected": 0,
+      "outcomes": [
+        {
+          "index": 0,
+          "enemyId": "3-e1",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e1\",1]"
+        },
+        {
+          "index": 1,
+          "enemyId": "3-e22",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e22\",2]"
+        },
+        {
+          "index": 2,
+          "enemyId": "3-e14",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e14\",3]"
+        },
+        {
+          "index": 3,
+          "enemyId": "3-e18",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e18\",4]"
+        },
+        {
+          "index": 4,
+          "enemyId": "3-e4",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e4\",5]"
+        },
+        {
+          "index": 5,
+          "enemyId": "3-e7",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e7\",6]"
+        },
+        {
+          "index": 6,
+          "enemyId": "3-e9",
+          "status": "APPLIED",
+          "taskId": "[\"commander-1\",\"floor-1\",\"3-e9\",7]"
+        }
+      ],
+      "tacticalIntent": "Enemy 3-e1 has spotted the player in Room 1. Engage and pursue immediately, while other guards secure adjacent rooms and stairs.",
+      "simulationAdvanced": true,
+      "costUsd": null,
+      "costNote": "No paid activation; account billing not queried. Free tier verified in AI Studio before test."
+    },
+    {
+      "ordinal": 6,
+      "caseId": "global-loss",
+      "startedAt": "2026-12-18T17:50:06.309Z",
+      "status": "FAILED",
+      "freeTierVerified": true,
+      "reviewedFix": true,
+      "schemaSha256": "646ebedb725b94e70984a3ef214f09cc0de8fc1eda6e661c45c718476826c81a",
+      "code": "TIMEOUT",
+      "durationMs": 8336.641,
+      "contextSha256": "518d02c2c82015fe8d6dfff867a1907d6187a064e424ffe7328191eb5c757437",
+      "contextBytes": 3603,
+      "context": {
+        "schemaVersion": 1,
+        "sessionId": "commander-1",
+        "floorEpoch": "floor-1",
+        "snapshotAt": 1000,
+        "snapshotVersion": 3,
+        "map": {
+          "floorId": "3",
+          "rooms": [
+            {
+              "id": "0",
+              "neighbors": [
+                "5"
+              ]
+            },
+            {
+              "id": "1",
+              "neighbors": [
+                "2",
+                "6"
+              ]
+            },
+            {
+              "id": "10",
+              "neighbors": [
+                "11",
+                "15",
+                "5"
+              ]
+            },
+            {
+              "id": "11",
+              "neighbors": [
+                "10",
+                "6"
+              ]
+            },
+            {
+              "id": "12",
+              "neighbors": [
+                "13",
+                "17",
+                "7"
+              ]
+            },
+            {
+              "id": "13",
+              "neighbors": [
+                "12",
+                "8"
+              ]
+            },
+            {
+              "id": "14",
+              "neighbors": [
+                "19",
+                "9"
+              ]
+            },
+            {
+              "id": "15",
+              "neighbors": [
+                "10",
+                "16",
+                "20"
+              ]
+            },
+            {
+              "id": "16",
+              "neighbors": [
+                "15",
+                "17",
+                "21"
+              ]
+            },
+            {
+              "id": "17",
+              "neighbors": [
+                "12",
+                "16"
+              ]
+            },
+            {
+              "id": "18",
+              "neighbors": [
+                "19",
+                "23"
+              ]
+            },
+            {
+              "id": "19",
+              "neighbors": [
+                "14",
+                "18"
+              ]
+            },
+            {
+              "id": "2",
+              "neighbors": [
+                "1",
+                "3"
+              ]
+            },
+            {
+              "id": "20",
+              "neighbors": [
+                "15",
+                "21"
+              ]
+            },
+            {
+              "id": "21",
+              "neighbors": [
+                "16",
+                "20",
+                "22"
+              ]
+            },
+            {
+              "id": "22",
+              "neighbors": [
+                "21",
+                "23"
+              ]
+            },
+            {
+              "id": "23",
+              "neighbors": [
+                "18",
+                "22",
+                "24"
+              ]
+            },
+            {
+              "id": "24",
+              "neighbors": [
+                "23"
+              ]
+            },
+            {
+              "id": "3",
+              "neighbors": [
+                "2",
+                "8"
+              ]
+            },
+            {
+              "id": "4",
+              "neighbors": [
+                "9"
+              ]
+            },
+            {
+              "id": "5",
+              "neighbors": [
+                "0",
+                "10"
+              ]
+            },
+            {
+              "id": "6",
+              "neighbors": [
+                "1",
+                "11",
+                "7"
+              ]
+            },
+            {
+              "id": "7",
+              "neighbors": [
+                "12",
+                "6",
+                "8"
+              ]
+            },
+            {
+              "id": "8",
+              "neighbors": [
+                "13",
+                "3",
+                "7"
+              ]
+            },
+            {
+              "id": "9",
+              "neighbors": [
+                "14",
+                "4"
+              ]
+            }
+          ],
+          "exits": [
+            {
+              "id": "stairs-2",
+              "type": "STAIRS",
+              "roomId": "22",
+              "x": 180,
+              "y": 150,
+              "toFloor": "2"
+            }
+          ]
+        },
+        "enemies": [
+          {
+            "enemyId": "3-e1",
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e14",
+            "position": {
+              "roomId": "14",
+              "x": 80.96356094349176,
+              "y": 143.21441964246333
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e18",
+            "position": {
+              "roomId": "18",
+              "x": 45.399261391721666,
+              "y": 77.50300953164697
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e22",
+            "position": {
+              "roomId": "22",
+              "x": 173.5343295056373,
+              "y": 41.75532493274659
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e4",
+            "position": {
+              "roomId": "4",
+              "x": 231.22029789257795,
+              "y": 118.284597331658
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e7",
+            "position": {
+              "roomId": "7",
+              "x": 99.08795229159296,
+              "y": 45.723117790184915
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          },
+          {
+            "enemyId": "3-e9",
+            "position": {
+              "roomId": "9",
+              "x": 251.26558016054332,
+              "y": 131.7516823997721
+            },
+            "hp": 50,
+            "alive": true,
+            "task": null,
+            "behavior": "FALLBACK_PATROL"
+          }
+        ],
+        "player": {
+          "status": "LOST",
+          "activeObservers": [],
+          "lastKnown": {
+            "position": {
+              "roomId": "1",
+              "x": 57.31607522815466,
+              "y": 52.054098160006106
+            },
+            "observedAt": 900,
+            "ageMs": 100
+          }
+        },
+        "observers": [
+          {
+            "enemyId": "3-e1",
+            "visible": false,
+            "lastObservation": {
+              "position": {
+                "roomId": "1",
+                "x": 57.31607522815466,
+                "y": 52.054098160006106
+              },
+              "observedAt": 900,
+              "ageMs": 100
+            }
+          },
+          {
+            "enemyId": "3-e14",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e18",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e22",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e4",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e7",
+            "visible": false,
+            "lastObservation": null
+          },
+          {
+            "enemyId": "3-e9",
+            "visible": false,
+            "lastObservation": null
+          }
+        ],
+        "clues": [],
+        "searchRecords": [],
+        "recentEvents": [
+          {
+            "eventId": "fixture-loss",
+            "sessionId": "commander-1",
+            "floorEpoch": "floor-1",
+            "enemyId": "3-e1",
+            "timestamp": 1000,
+            "payload": {
+              "type": "PLAYER_LOST",
+              "lastKnown": {
+                "position": {
+                  "roomId": "1",
+                  "x": 57.31607522815466,
+                  "y": 52.054098160006106
+                },
+                "observedAt": 900
+              }
+            },
+            "ageMs": 0
+          },
+          {
+            "eventId": "fixture-spot",
+            "sessionId": "commander-1",
+            "floorEpoch": "floor-1",
+            "enemyId": "3-e1",
+            "timestamp": 1000,
+            "payload": {
+              "type": "PLAYER_SPOTTED",
+              "observation": {
+                "position": {
+                  "roomId": "1",
+                  "x": 57.31607522815466,
+                  "y": 52.054098160006106
+                },
+                "observedAt": 900
+              }
+            },
+            "ageMs": 0
+          }
+        ],
+        "previousTacticalIntent": null,
+        "validationFeedback": [],
+        "triggerReasons": [
+          "MANUAL",
+          "INITIAL_PLAN"
+        ],
+        "omitted": {
+          "recentEvents": 0,
+          "clues": 0,
+          "searchRecords": 0
+        }
+      },
+      "usage": null,
+      "usageSource": "unavailable",
+      "applied": 0,
+      "rejected": 0,
+      "outcomes": [],
+      "tacticalIntent": null,
+      "simulationAdvanced": true,
+      "costUsd": null,
+      "costNote": "No paid activation; account billing not queried. Free tier verified in AI Studio before test."
+    }
+  ],
+  "authorization": {
+    "date": "2026-12-19",
+    "maxRealRequests": 6,
+    "paidActivationAllowed": false,
+    "scope": "M10.3 manual bounded Gemini Free Tier tests only; no automatic retries, deployment or M12.4 expansion"
+  },
+  "preflight": {
+    "verifiedAt": "2026-12-19",
+    "source": "Authenticated AI Studio API Keys and Rate Limit UI",
+    "tier": "Free tier",
+    "keyAssociation": "User-created blind spot key in Default Gemini Project; local key suffix matched visible key metadata",
+    "limits": {
+      "requestsPerMinute": 15,
+      "inputTokensPerMinute": 250000,
+      "requestsPerDay": 500
+    },
+    "usageDisplay": "28-day peak, not remaining daily allowance; data can lag 15 minutes",
+    "credentials": "Ignored .env.local; never retained in report",
+    "billingChanges": false
+  },
+  "status": "COMPLETED_BOUNDED_TEST",
+  "remainingAuthorizedRequests": 0,
+  "summary": {
+    "attempts": 6,
+    "successful": 2,
+    "failed": 4,
+    "appliedOrders": 14,
+    "rejectedOrders": 0,
+    "allSimulationProgressChecks": true,
+    "retainedUsageInputTokens": 4023,
+    "retainedUsageTotalTokens": 4907,
+    "usageCoverage": 2,
+    "costUsd": null
+  },
+  "limitations": [
+    "Original refusal HTTP status/body was not retained; CONFIG maps to upstream 400/404 in the adapter.",
+    "The HTTP200 rejected response at attempt2 had no retained shape/usage; its exact rejection reason remains unknown.",
+    "Timeouts may have completed remotely; their token usage is unknown. Retained usage is not a batch total.",
+    "Successful attempts retained intent and per-order application outcomes, but not complete normalized order bodies; future runner invocations now archive appliedOrders. No historical orders fabricated.",
+    "Controlled VM game fixtures and synthetic authorized reports, not native browser/human gameplay or a strategy benchmark.",
+    "Quota UI showed 28-day peaks, not current remaining allowance; billing amount not independently queried."
+  ]
+}

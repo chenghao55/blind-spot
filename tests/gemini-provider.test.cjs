@@ -36,7 +36,7 @@ test('Gemini sends fixed endpoint, six-part system rules, authorized context and
  const body=JSON.parse(request.init.body);assert.deepEqual(JSON.parse(body.contents[0].parts[0].text),c);
  assert.equal(body.systemInstruction.parts[0].text.includes('Prevent the player'),true);
  assert.deepEqual(body.generationConfig.responseJsonSchema,DECISION_SCHEMA);
- assert.equal(body.generationConfig.maxOutputTokens,4096);assert.equal(body.generationConfig.candidateCount,1);
+ assert.equal(DECISION_SCHEMA.properties.orders.maxItems,undefined);assert.deepEqual(body.generationConfig.thinkingConfig,{thinkingLevel:'MINIMAL',includeThoughts:false});assert.equal(body.generationConfig.maxOutputTokens,4096);assert.equal(body.generationConfig.candidateCount,1);
  assert.equal(body.tools,undefined);assert.equal(body.cachedContent,undefined);
  const branches=DECISION_SCHEMA.properties.orders.items.anyOf;
  assert.deepEqual(branches.map(b=>b.properties.type.enum[0]),['MOVE','SEARCH','GUARD','INVESTIGATE','PATROL','IDLE']);
@@ -143,4 +143,11 @@ test('Gemini aborts a pending body read, cancels reader and suppresses late usag
  const p=configured(async()=>new Response(new ReadableStream({pull(){readStarted();},cancel(){cancel++;}}),{headers:{'content-type':'application/json'}}));
  const abort=new AbortController(),pending=p.decide(context(),abort.signal);await ready;await new Promise(r=>setImmediate(r));abort.abort();
  await assert.rejects(pending,kind('CANCELLED'));await new Promise(r=>setImmediate(r));assert.equal(cancel,1);
+});
+
+test('Gemini accepts and discards opaque text-part signatures, never accepts thought text',async()=>{
+ const data=payload();data.candidates[0].content.parts[0].thoughtSignature='private-signature-marker';data.candidates[0].content.parts[0].thought=false;
+ const result=await configured(async()=>response(data)).decide(context());assert.deepEqual(result,decision);assert.equal(JSON.stringify(result).includes('private-signature-marker'),false);
+ data.candidates[0].content.parts[0].thoughtSignature={private:'object'};
+ await assert.rejects(configured(async()=>response(data)).decide(context()),kind('MALFORMED_RESPONSE'));
 });

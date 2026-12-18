@@ -1,17 +1,21 @@
 # M12.4 real-provider comparison protocol
 
-Status 2026-12-18: NOT_RUN / BLOCKED by explicit user instruction not to call real
-APIs. M10.1 selected Gemini Free Tier / gemini-3.5-flash-lite; M10.2 offline adapter
-implemented, default disabled. No paid budget: previous Luna / US$0.10 suggestion
-was not accepted and cannot authorize charges. No real credentials/account checks.
+Status 2026-12-19: comparative test NOT_RUN. M10.3 now completed its explicitly
+authorized six Free Tier attempts: two successes/14 applied legal orders, one
+CONFIG, one malformed response and two timeouts. See LIVE_TEST_M10_3.md and the
+retained ledger. This is controlled integration smoke, not a Mock-vs-real quality
+benchmark. All six real requests are consumed; no remaining M12.4 allowance.
+No paid activation was authorized or performed. Default provider stays Mock.
 
 ## Confirmed current capability
 
 Config accepts mock/off/gemini; default remains mock. Gemini requires separate
-live enablement, Free Tier confirmation and server-only key, none activated here.
+live enablement, Free Tier confirmation and server-only key. M10.3 temporarily
+enabled these only inside its manual test processes; persisted defaults stay off.
 Native REST adapter, strict response/body bounds, timeout/cancel, attempt/cooldown/
 quota latches and numeric usage forwarding are exercised with fake transport only.
-M10.3 and actual M12.4 remain unrun; no real latency/quality/cost is known. Do not
+M10.3 timing/partial usage now has limited evidence; actual M12.4 quality comparison
+and verified account cost remain unknown. Do not
 label any synthetic fixture or Mock result as real-model evidence.
 
 AGENTS.md requires explicit approval to use paid APIs, real API credentials or
@@ -23,7 +27,7 @@ configuration only after the adapter/config contract has been implemented.
 ## Information needed to proceed
 
 - Provider/model selected: Google Gemini Free Tier / gemini-3.5-flash-lite. Verify access for the actual project before future authorized testing.
-- M10.1/M10.2 authorized offline; M10.3 live execution remains expressly unauthorized.
+- M10.1/M10.2 complete, M10.3 six-call allowance consumed; additional M12.4 execution needs a new explicit allowance.
 - Explicit future request allowance and Free Tier/billing verification; current paid allowance is zero. Price verification
   and an estimated upper bound per call must precede any request.
 - Authorized server-side credential source/configuration (name/location, no value).
@@ -84,9 +88,9 @@ Current results:
 
 | Field | Value |
 |---|---|
-| Live requests sent | 0 |
-| Selected provider/model (not called) | Gemini Free Tier / gemini-3.5-flash-lite |
-| Live latency/usage/cost | Unmeasured |
+| Live M10.3 requests sent (not comparative) | 6, allowance exhausted |
+| Selected provider/model | Gemini Free Tier / gemini-3.5-flash-lite |
+| Live latency/usage/cost | M10.3 timing/partial usage recorded; complete usage/cost unknown |
 | Live legal-action rate / model quality | Unverified |
 | Comparative conclusion | None; NOT_RUN |
 

@@ -127,7 +127,7 @@ covers menu/start/pause, connected status and mode controls. Full input/combat/
 floor playthrough and balance remain M12; no live model execution is implied.
 
 
-## Gemini offline implementation (M10.2; not live-tested)
+## Gemini implementation (M10.2; later bounded M10.3 evidence below)
 
 Selected model: gemini-3.5-flash-lite, fixed Google Developer API generateContent
 endpoint. No SDK/install, alternate endpoint, tools, grounding, cache or paid
@@ -142,7 +142,8 @@ gemini returns CONFIG without reading a credential or sending a request.
 | GEMINI_API_KEY | absent | Server-only, read only for explicitly enabled Gemini; not included in config |
 
 Both flags must be true before the adapter can send, with an authorized local key.
-Do not enable them during the current offline-only task. The request cannot force
+They stayed false during M10.2; future live work needs its own bounded approval
+(the M10.3 six-call allowance described below is already exhausted). The request cannot force
 Google to bill as Free Tier: before separate live approval verify the key's project
 has Free Tier access and no paid billing activation. No project/account/key was
 inspected, modified or used here. A paid-project key could incur charges despite
@@ -182,3 +183,33 @@ Official sources checked 2026-12-18: [REST](https://aistudio.google.com/api-refe
 [model/free pricing](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite),
 [rate limits](https://aistudio.google.com/docs/rate-limits),
 [free-tier data terms](https://aistudio.google.com/docs/terms).
+
+
+## M10.3 manual live smoke (allowance exhausted)
+The user-authorized six Free Tier attempts were completed: two successes applied
+14 orders, one CONFIG, one malformed output and two timeouts. See
+[results](../docs/ai-commander/LIVE_TEST_M10_3.md). Default .env.local/.env.example
+settings stay Mock/live-disabled. No paid billing setup or continuous live mode.
+
+The manual tools/gemini-live-smoke.cjs runs ONE controlled case per invocation
+through the actual game VM, configured server, provider, browser HTTP client and
+live validator/task assignment. It persists reservations/results in
+docs/ai-commander/measurements/m10-3.json before sending and uses a process lock,
+60s minimum start spacing and cumulative six-attempt cap. Failed/unfinished calls
+consume allowance. --reviewed-fix is an explicit acknowledgement of prior reviewed
+failures, not automatic retry or a cap override. Never reset/delete the ledger
+to reuse exhausted allowance. No new batch/extra live work without authorization.
+
+Historical invocation (not permission to rerun; cap is already reached):
+
+PowerShell: `node.exe --env-file=.env.local tools/gemini-live-smoke.cjs --case=0 --free-tier-verified`
+
+Git Bash: `node.exe --env-file=.env.local tools/gemini-live-smoke.cjs --case=0 --free-tier-verified`
+
+Adapter generation schema omits maxItems to avoid grammar expansion; prompt and
+parser retain the strict128 cap. MINIMAL thinking/includeThoughts:false are
+explicit. Opaque text-part thoughtSignature and thought:false are accepted then
+discarded, never retained/replayed; thought:true/tool parts still fail closed.
+Response-shape diagnostics contain only fixed enums/counts/booleans, no signatures
+or raw provider error text. Missing usage/cost stay unknown. The full report states
+which historical raw/normalized data was not retained; none was fabricated.

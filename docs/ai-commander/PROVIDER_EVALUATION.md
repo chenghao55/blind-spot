@@ -1,8 +1,9 @@
 # M10.1 provider／model 評估與測試額度建議
 
 查核日期：2026-12-18。狀態：**SELECTED — Gemini 免費方案**。
-使用者已選定 Google Gemini 免費方案，授權 M10.2 離線實作；本次禁止實際 API
-呼叫或付費啟用。目標為穩定版 gemini-3.5-flash-lite；實際模型請求數：0。
+使用者已選定 Google Gemini 免費方案，授權 M10.2 離線實作；原 M10.2 範圍禁止實際 API
+呼叫。後續 M10.3 已獲最多六次免費實測授權並用完；付費仍禁止。
+目標為 gemini-3.5-flash-lite；結果見 LIVE_TEST_M10_3.md：兩次成功／六次嘗試。
 
 ## 已確認選擇與限制（取代下方歷史建議）
 
@@ -15,7 +16,7 @@
 付費授權為零；原 Luna 的 US$0.10 建議未採用。預設 Mock、真實連線關閉。
 未來實測前須另獲授權並確認所屬專案的 Free Tier、帳務及實際配額；REST 沒有
 強制免費參數，本機確認旗標不能驗證 Google 帳務，不能保證錯用付費金鑰也免費。
-不得改用付費專案或自動付費 fallback。本次不讀金鑰、不查帳號、不啟用 billing。
+不得改用付費專案或自動付費 fallback。M10.2 當時未讀金鑰／帳號；後續 M10.3 僅執行已授權查核與六次實測，皆未啟用 billing。
 
 M10.2 離線保護上限：每個 provider instance（CLI 每 process）最多六次嘗試、
 單一 in-flight、至少 60 秒間隔、完整請求 64KiB、輸出 4096 tokens、8 秒 deadline。

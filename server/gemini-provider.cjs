@@ -10,7 +10,8 @@ const str={type:'string'},num={type:'number'},room={roomId:str},point=obj({x:num
 const targets={MOVE:obj({...room,position:point},['roomId']),SEARCH:obj(room),GUARD:obj({...room,x:num,y:num}),
  INVESTIGATE:obj({clueId:str}),PATROL:obj({...room,radius:{type:'integer',minimum:0}}),IDLE:{type:'null'}};
 const freeze=v=>{if(v&&typeof v==='object'){Object.values(v).forEach(freeze);Object.freeze(v);}return v;};
-const DECISION_SCHEMA=freeze(obj({tacticalIntent:str,orders:{type:'array',maxItems:128,items:{anyOf:Object.entries(targets).map(([type,target])=>obj({enemyId:str,type:{type:'string',enum:[type]},target}))}}}));
+// Avoid grammar expansion of 128 union items; the prompt/parser enforce the 128 cap.
+const DECISION_SCHEMA=freeze(obj({tacticalIntent:str,orders:{type:'array',items:{anyOf:Object.entries(targets).map(([type,target])=>obj({enemyId:str,type:{type:'string',enum:[type]},target}))}}}));
 function usageFrom(meta){
  if(meta===undefined)return undefined;
  if(!meta||typeof meta!=='object'||Array.isArray(meta))throw failure('MALFORMED_RESPONSE');
@@ -37,7 +38,7 @@ function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetc
   const clean=validateDecisionRequest({requestId:'gemini',context});if(!clean.ok)return Promise.reject(failure('CONFIG'));
   const prompt=createPromptRequest(clean.context);
   const body=JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:JSON.stringify(prompt.context)}]}],
-   generationConfig:{candidateCount:1,maxOutputTokens:4096,responseMimeType:'application/json',responseJsonSchema:DECISION_SCHEMA}});
+   generationConfig:{candidateCount:1,thinkingConfig:{thinkingLevel:'MINIMAL',includeThoughts:false},maxOutputTokens:4096,responseMimeType:'application/json',responseJsonSchema:DECISION_SCHEMA}});
   // Complete serialized input cap is bytes, not an unsupported token estimate.
   if(Buffer.byteLength(body)>65536)return Promise.reject(failure('CONFIG'));
   count++;busy=true;lastStart=now();
@@ -68,7 +69,8 @@ function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetc
     let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{throw failure('MALFORMED_RESPONSE');}
     const candidates=data?.candidates,c=candidates?.[0];
     if(data?.promptFeedback?.blockReason||!Array.isArray(candidates)||candidates.length!==1||c.finishReason!=='STOP'||!Array.isArray(c.content?.parts)||!c.content.parts.length||
-     c.content.parts.some(p=>!p||typeof p.text!=='string'||Object.keys(p).some(k=>k!=='text')))throw failure('MALFORMED_RESPONSE');
+     c.content.parts.some(p=>!p||typeof p.text!=='string'||p.thought!==undefined&&p.thought!==false||p.thoughtSignature!==undefined&&typeof p.thoughtSignature!=='string'||Object.keys(p).some(k=>!['text','thought','thoughtSignature'].includes(k))))throw failure('MALFORMED_RESPONSE');
+    // Stateless calls ignore opaque signatures; never retain/replay private metadata.
     const parsed=parseDecision(c.content.parts.map(p=>p.text).join(''));if(!parsed.ok)throw failure('MALFORMED_RESPONSE');
     const usage=usageFrom(data.usageMetadata);if(settled)return;
     if(usage&&typeof metadata.onUsage==='function'){try{metadata.onUsage(usage);}catch{}}

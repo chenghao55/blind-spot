@@ -786,3 +786,26 @@ included all three browser HTTP cases, confirmed in output, so this covers the
 entire 220-case inventory. Prior interrupted/stalled runs are not success evidence;
 the reason for their stall is not definitively established. Resumed focused
 36/36 and isolated HTTP 3/3 also pass; details are in PROGRESS.
+
+
+## M10.3 actual bounded evidence (2026-12-19)
+User authorized six Free Tier attempts; all six now consumed, two successes applied
+14 legal orders, CONFIG/malformed/two timeouts recorded. See LIVE_TEST_M10_3.md
+and measurements/m10-3.json for exact evidence and limitations. All six advanced
+controlled game simulation while waiting; no native-browser full session claim.
+
+Seven new smoke-tool tests cover canonical six fixtures (only three distinct
+contexts were actually sent), no-key/verification gate, durable reservation before
+fetch, real local HTTP/game application and safe usage, failure/lock/cooldown/case/
+six-attempt cap, manual reviewed-fix preserving failures/cap, unresolved reservation
+stop. A new provider test accepts and discards only documented signature metadata
+while continuing to reject thought text. Generation schema complexity is reduced,
+but the original prompt/parser response limits remain unchanged.
+
+PowerShell: `node.exe --test tests/gemini-live-smoke.test.cjs tests/gemini-provider.test.cjs tests/order-validator.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/gemini-live-smoke.test.cjs tests/gemini-provider.test.cjs tests/order-validator.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`
+
+49 passed/0 failed, 7885ms. No real API or local key use by tests. This is current
+relevant regression evidence; full220 remains M10.2 historical evidence, not rerun.
+No further live tests are authorized by the exhausted six-request allowance.
