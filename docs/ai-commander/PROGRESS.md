@@ -2,14 +2,52 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8 COMPLETE; M9 IN_PROGRESS (M9.1 COMPLETE); M11-M12 NOT_STARTED;
+M7/M8 COMPLETE; M9 IN_PROGRESS (M9.1-M9.2 COMPLETE); M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M9.2 (provider adapter, minimal prompt and local configuration), as documented
+continue M9.3 (same-origin static serving and browser transport), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M9.2 (2026-12-18, prior HEAD 6889a3d)
+- User requested original-project M9.2, testing/progress and automatic local
+  commit. Started clean on feature/ai-commander; reviewed instructions, prompt/
+  provider/server contracts and M9.1 checkpoint. No existing work overwritten.
+- Added frozen server config, mock/off provider adapter, six-section fixed prompt,
+  credential-free .env.example and fixture example, env ignore rules and server
+  README with dual-shell setup/start/test commands. No dependency installation.
+- CLI now validates whitelisted environment before binding fixed loopback. Values,
+  paths and raw config/filesystem failures are never logged. Unrelated environment
+  credentials are not forwarded. Mock uses bounded explicit JSON fixtures copied
+  once and existing cancellation; off returns CONFIG without a provider call.
+- Prompt contains role/objective/audited mechanics/information constraints/six
+  orders/output schema without tactical prescriptions. Fixed system text is
+  separate from validated context; mock deliberately uses fixtures, not inference.
+  Real provider/model remains M10 gated. No HTTP/static browser change (M9.3).
+- Reviewed longer configurable body deadlines and raised the native request
+  deadline above them so the explicit read timer stays authoritative.
+- Initial focused PowerShell: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`.
+  Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`.
+  Exit 0, 16 passed/0 failed, 731ms. Added long-body deadline assertion; final same
+  commands exit 0, 16 passed/0 failed, 645ms. No test failures this increment.
+- Node syntax checks for config/provider/prompt/server files exit 0. Tests verify
+  actual env example through installed Node, fixed CLI error exit before listening,
+  ignored local env paths and configured mock/off over ephemeral loopback HTTP.
+  Temporary test files/sockets cleaned, no service left running.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 166 passed/0 failed/0 skipped, 242075ms. No runtime/test changes after
+  final run. M9.2 complete; M9 overall remains IN_PROGRESS.
+- Reviewed prompt/config/provider/server/test and documentation changes. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0. Local feature commit
+  explicitly authorized by user includes implementation/tests/checkpoint; no push.
+- Limits: offline unit/HTTP/VM evidence, no real LLM prompt execution, provider cost,
+  browser HTTP playthrough, hosted security or production readiness claim. No real
+  secrets, live/paid calls, push, deploy, global or Supervisor changes. No blocker.
+- Next exact action after checkpoint: M9.3 same-origin local static serving/browser
+  transport, off/mock toggle/status and server stop/restart resilience tests.
 
 ## Manual implementation increment - M9.1 (2026-12-18, prior HEAD 1f58448)
 - User requested original-project implementation, tests/progress and local commit.

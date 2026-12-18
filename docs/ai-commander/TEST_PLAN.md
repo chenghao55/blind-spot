@@ -485,3 +485,23 @@ Git Bash: `node.exe --test tests/commander-server.test.cjs`
 PowerShell: `node.exe --test tests/*.test.cjs`
 
 Git Bash: `node.exe --test tests/*.test.cjs`
+
+
+## M9.2 automated evidence
+Seven new tests cover whitelisted/frozen config and unrelated secret-value
+exclusion; unsupported providers/hosts/options/ranges; six fixed prompt sections,
+audited mechanics and system/context separation; bounded copied scripted fixtures,
+pre-abort and neutral exhaustion; invalid/missing/oversized/non-UTF8 fixture error
+redaction; configured HTTP mock/off factory; explicit Node env-file example,
+redacted CLI failure before listening and Git ignore rules. Long configured body
+timeout is not preempted by Node's native request deadline. The nine M9.1 boundary
+tests rerun alongside these. Tests clean ephemeral sockets and exact temporary
+files; no real provider, credential, paid call or persistent service.
+
+PowerShell: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`
+
+Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`
+
+Server README documents setup/start commands for both shells. Full gate remains
+the existing offline wildcard suite; browser transport and live-model claims are
+outside this increment.

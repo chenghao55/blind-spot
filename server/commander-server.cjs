@@ -8,7 +8,7 @@ const MAX_BODY_BYTES=128*1024;
 function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000,providerTimeoutMs=10000}={}){
  if(typeof provider?.decide!=='function'||![readTimeoutMs,providerTimeoutMs].every(n=>Number.isSafeInteger(n)&&n>0&&n<=60000))throw TypeError('server config');
  const repliedSockets=new WeakSet();
- const server=http.createServer({maxHeaderSize:8192,headersTimeout:10000,requestTimeout:15000,keepAliveTimeout:1000},(req,res)=>{
+ const server=http.createServer({maxHeaderSize:8192,headersTimeout:10000,requestTimeout:Math.max(15000,readTimeoutMs+1000),keepAliveTimeout:1000},(req,res)=>{
   let settled=false,timer,requestId;const abort=new AbortController();
   const cleanup=()=>{clearTimeout(timer);abort.abort();};
   const reply=(status,body,extra={})=>{
@@ -61,9 +61,18 @@ function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000
  server.on('clientError',(_error,socket)=>{if(repliedSockets.has(socket)){socket.destroy();return;}if(socket.writable)socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');else socket.destroy();});
  return server;
 }
-if(require.main===module){
- const server=createCommanderServer();
- server.on('error',()=>{console.error('Commander server could not start.');process.exitCode=1;});
- server.listen(8787,'127.0.0.1',()=>console.log('Commander mock endpoint: http://127.0.0.1:8787/api/commander/decide'));
+function createConfiguredServer(env=process.env,options={}){
+ const {loadCommanderConfig}=require('./config.cjs');
+ const {createConfiguredProvider}=require('./providers.cjs');
+ const config=loadCommanderConfig(env);
+ const provider=createConfiguredProvider(config,options);
+ return {config,server:createCommanderServer({provider,readTimeoutMs:config.readTimeoutMs,providerTimeoutMs:config.providerTimeoutMs})};
 }
-module.exports={createCommanderServer,MAX_BODY_BYTES};
+if(require.main===module){
+ try{
+  const {config,server}=createConfiguredServer();
+  server.on('error',()=>{console.error('Commander server could not start.');process.exitCode=1;});
+  server.listen(config.port,config.host,()=>console.log(`Commander ${config.provider} endpoint: http://${config.host}:${config.port}/api/commander/decide`));
+ }catch{console.error('Commander server configuration error (CONFIG).');process.exitCode=1;}
+}
+module.exports={createCommanderServer,createConfiguredServer,MAX_BODY_BYTES};

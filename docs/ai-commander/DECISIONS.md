@@ -398,3 +398,21 @@ transport M9.3. Narrow route, local Host/Origin guards and no CORS permissions;
 these are local defaults, not public authentication/hosting readiness. JSON errors
 contain only fixed codes and validated rate delay, never raw exceptions. CLI is
 foreground and does not install/start a persistent service. No real API or keys.
+
+
+### M9.2 implementation note (2026-12-18)
+Add frozen server config with explicit offline mock/off provider selection, fixed
+loopback host, bounded port/deadlines and optional local JSON fixture. Read only
+known COMMANDER_* variables; reject typos/unsupported live modes and redact config/
+filesystem errors. Use Node's explicit --env-file support and ignored .env.local,
+with a credential-free tracked example, no dotenv package or implicit key reads.
+Reuse MockProvider behind a server adapter; preserve explicit partial/empty/error
+fixtures and cancellation, not context-derived tactics. Fixtures are bounded and
+copied at startup with process-scoped invocation order, no game conversation.
+Create six fixed mechanics-aware prompt sections using audited rules and the
+exact objective. Package fixed system text separately from validated context;
+mock still uses explicit scripted data. No provider-specific real API adapter or
+model claim until M10 approval. Off rejects CONFIG to keep client fallback intact.
+Keep the native HTTP request timer above the configured body timer so longer
+allowed settings remain effective. Existing narrow route and local protections
+remain; browser HTTP/static integration is M9.3. No external automation or deploy.

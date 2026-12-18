@@ -582,3 +582,52 @@ protection is claimed. All responses use no-store and nosniff. Provider timeout,
 client abort/disconnect or reply aborts the request signal and clears its timer;
 late promises are consumed with no second response. No automatic server retries.
 Loopback tests make no real/paid provider calls and leave no running service.
+
+
+## M9.2 server-owned provider, prompt and configuration
+server/config.cjs exports loadCommanderConfig(env=process.env). Only the five
+COMMANDER_* variables in server/README.md are read; unknown prefixed names reject
+CONFIG, unrelated environment values are ignored. Defaults: mock, fixed host
+127.0.0.1, port 8787, body/provider deadlines 5000/10000ms and no fixture. Ports are
+canonical positive integers <=65535; deadlines <=60000ms. Mock/off are the only
+allowed providers; off plus fixture is invalid. Returned config is frozen and
+contains no environment credential values. Config/fixture errors use a fixed
+CommanderConfigError kind/message CONFIG, with no user value/path echo.
+
+CLI uses createConfiguredServer(env,options) to read config once and construct
+its provider before binding. Node's native request deadline is at least the
+configured body deadline plus 1s, leaving the explicit body timer authoritative.
+createCommanderServer remains available for trusted dependency injection/tests;
+it does not read environment. No API lets an HTTP request select a provider or
+supply environment configuration. CLI remains loopback only and foreground.
+
+server/providers.cjs creates a mock/off adapter sharing decide(context,signal).
+Mock resolves an optional local .json fixture relative to repository root (or a
+trusted test baseDir), requires <=128KiB UTF-8 JSON and reuses existing MockProvider
+validation (array <=128 bounded envelopes, individual invalid orders preserved).
+It copies the file at creation, honors abort through MockProvider, consumes steps
+in invocation order and returns neutral empty output after exhaustion. No tactics,
+world reads or provider conversation history. Off rejects CONFIG without reading
+a fixture or calling a provider, so the browser can retain tasks and pause calls.
+Unknown/live providers fail closed. Typed live provider integration remains M10.
+
+server/commander-prompt.cjs exports six frozen sections and fixed COMMANDER_PROMPT:
+Role, Objective, World Rules, Information Constraints, Available Orders, Output
+Schema. Objective is exactly Prevent the player from escaping the current floor.
+Mechanics reflect current game: 3 floors/25 rooms, 300-unit local coordinates,
+actual door graph, strict 120-degree/300-unit NPC vision, sound classes, bounded
+local reactions, one task, six commands and graph-radius patrol. The prompt
+explains stale/estimated data, no hidden HP/inventory/source, no inferred absence,
+partial/idempotent assignments and bounded JSON output; it prescribes no strategy.
+createPromptRequest(context) returns a frozen {system,context} wrapper, separating
+server rules from validated immutable client data. The configured mock adapter
+builds this request and intentionally uses explicit fixtures only; no model reads
+the prompt in this increment. No prompt/config text is accepted from HTTP input.
+
+The tracked .env.example contains offline defaults and an optional commented
+fixture path, no credentials. .gitignore excludes .env and .env.* except that
+example. Loading is explicit via Node --env-file=.env.local; no custom dotenv
+parser, installation or implicit file discovery. Exact dual-shell setup/start/
+test instructions and variable ranges are in server/README.md. Tests verify the
+example with the installed Node executable and application error redaction before
+any listener is started. No secret, real API, deployment or background service.

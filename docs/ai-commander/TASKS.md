@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M8 and M9.1 complete on feature/ai-commander; M9.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M8 and M9.1-M9.2 complete on feature/ai-commander; M9.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -71,7 +71,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 
 ## M9 — Local Commander Server (M7/M8)
 - [x] M9.1 Select existing-compatible local server/framework in audit; expose narrow structured decision endpoint, strict body size/schema and sanitized errors. Audited dependency-free Node http / CLI 127.0.0.1:8787 endpoint, strict 128KiB body/64KiB context and canonical browser schema, neutral mock, fixed errors, deadlines/disconnect cancellation and local Host/Origin defaults. Nine loopback/schema tests pass; full offline suite 159/159 (PROGRESS). Static game/browser transport and prompt/config remain M9.3/M9.2; M9 gate remains open.
-- [ ] M9.2 Provider adapter(s), mock server route, static six-part mechanics-aware minimal prompt and local config/env example with no secrets.
+- [x] M9.2 Provider adapter(s), mock server route, static six-part mechanics-aware minimal prompt and local config/env example with no secrets. Configured offline mock/off adapters reuse the local route; fixed six-section prompt separates server rules from authorized context, with no tactical prescriptions. Whitelisted bounded environment, ignored local env files, neutral fixture/example and dual-shell README added. Seven new provider/config tests plus nine existing HTTP tests pass; full offline suite 166/166 (PROGRESS). Real provider remains M10 gated; transport/static game M9.3.
 - [ ] M9.3 Browser transport integration and local run instructions, off/mock toggle and clear status; no database. Check CORS/local-only defaults and key isolation.
 **Gate:** local end-to-end transport using mock provider without paid access, browser resumes after server stop and restart; no secret in bundles/logs. Document exact local start commands.
 
