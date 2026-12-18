@@ -97,3 +97,14 @@ Local backend exposes a narrow decision endpoint, is stateless with respect to f
 ## 10. Logging and acceptance
 Whole session log retains floor and event timestamps, authorized observations, assigned tasks/transitions, sanitized decision input and output, request duration, available token usage, validation outcomes, failures and game result. Never include credentials, authorization headers or hidden truthful coordinates in Commander's context. On settlement screen show collapsible AI statistics/events/decisions and export JSON. Log access during active play must not expose the NPC information advantage to the player unless intentionally using developer-only debugging. Logs can be bounded/exportable as appropriate and must not block game. Log schema versioned.
 Acceptance criteria: original game playable; cross-room tasks and local fallback work offline; mock drives full loop; floor/session isolation and async invalidation pass; real integration is tested only with approval; summary/export works. See TEST_PLAN and TASKS.
+
+
+## Confirmed startup update — UX-01 (2026-12-19)
+User explicitly requested default Offline Mock and removal of the visible Off
+choice. Startup therefore installs the local automatic Mock provider and enables
+NPC task/perception/reaction wiring for every new session without a mode click.
+Menu/pause offer Offline Mock and server Commander only. Offline default requires
+no backend, credential or network. Existing internal/backend off/failure paths
+remain for testing and resilience; this supersedes prior opt-in UI assumptions.
+Neutral Mock does not prescribe tactics. Door/navigation, information boundaries,
+COMBAT-before-PURSUE semantics and model authorization limits stay unchanged.

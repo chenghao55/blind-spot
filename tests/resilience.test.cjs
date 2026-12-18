@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {boot}=require('./helpers/game-harness.cjs');
+const {bootLegacy:boot}=require('./helpers/game-harness.cjs');
 const {createCurrentState}=require('../commander/current-state.js');
 const {createEventPriority}=require('../commander/event-priority.js');
 const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};

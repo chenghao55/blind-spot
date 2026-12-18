@@ -809,3 +809,42 @@ Git Bash: `node.exe --test tests/gemini-live-smoke.test.cjs tests/gemini-provide
 49 passed/0 failed, 7885ms. No real API or local key use by tests. This is current
 relevant regression evidence; full220 remains M10.2 historical evidence, not rerun.
 No further live tests are authorized by the exhausted six-request allowance.
+
+
+## UX-01 default Offline Mock / doors
+Three new tests use the unmodified shipped startup: local automatic Mock without
+a mode click or backend/fetch; tasks/vision/hearing and fresh restart; frozen LKP
+pursuit; closed-door cross-room pursuit that only opens at <=32-unit approach.
+Legacy baseline/calibration fixtures explicitly select bootLegacy for their old
+setup/roster assumptions; this does not change production startup or add game
+test flags. Former Off-button tests now invoke the retained developer API.
+
+PowerShell: `node.exe --test tests/commander-default.test.cjs tests/resilience.test.cjs`
+
+Git Bash: `node.exe --test tests/commander-default.test.cjs tests/resilience.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='routed NPC ticks|authorized LKP pursuit|browser HTTP pipeline dispatches|full session off|full session mock' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='routed NPC ticks|authorized LKP pursuit|browser HTTP pipeline dispatches|full session off|full session mock' tests/baseline.test.cjs`
+
+Both selected runs pass6/6. Hidden in-app browser on a temporary loopback Mock
+server verified menu Offline Mock selected, no Off choice, Start Game and HUD
+Offline Mock ready, with no captured page errors. Escape targeting on canvas was
+not supported by this browser action path; no native pause claim, VM lifecycle
+checks still cover pause. Temporary tab/server closed; no real provider or key.
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+UX-01 full run completed 231 cases:230 passed/1 failed (229940ms), only the old
+Gemini cancel/timeout fixture's20ms competing timer/assertion-attachment race.
+Production deadlines unchanged; corrected that test's cancellation deadline to
+normal8s and installed the rejection assertion before yielding.
+
+PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/commander-default.test.cjs tests/resilience.test.cjs`
+
+Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/commander-default.test.cjs tests/resilience.test.cjs`
+
+Final changed-file verification:21 passed/0 failed,4249ms. Full run was not repeated
+after this test-only fixture correction; do not report a clean231-case rerun.

@@ -77,4 +77,11 @@ function boot(seed = 20261218, options = {}) {
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
-module.exports={boot};
+// Historical regression/calibration fixtures explicitly retain their original
+// pre-Commander baseline. Production-default tests must use unmodified boot().
+function bootLegacy(seed,options){
+ const run=boot(seed,options);
+ run("commanderConfigured=false;commanderMode='off';commanderProvider=null;commanderAutomatic=false;refreshCommanderStatus();");
+ return run;
+}
+module.exports={boot,bootLegacy};

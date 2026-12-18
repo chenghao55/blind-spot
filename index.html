@@ -588,7 +588,6 @@
   </div>
   <div id="commander-controls" aria-label="Commander 模式">
     <span id="commander-status" role="status"></span>
-    <button id="commander-off" type="button">關閉</button>
     <button id="commander-local" type="button">離線 Mock</button>
     <button id="commander-http" type="button">伺服器 Commander</button>
   </div>
@@ -1014,7 +1013,7 @@
       return client;
     }
     // Offline pipeline with manual or opt-in frame scheduling; no provider timers or network.
-    let commanderConfigured = false, commanderMode = 'off', commanderProvider = null, commanderAutomatic = false, commanderTransport = 'local', commanderErrorCode = null, commanderConnected = false;
+    let commanderConfigured = true, commanderMode = 'mock', commanderProvider = BlindSpotMockProvider.createMockProvider(), commanderAutomatic = true, commanderTransport = 'local', commanderErrorCode = null, commanderConnected = false;
     let commanderSession = null, commanderFloor = null, commanderSessionSerial = 0, commanderFloorSerial = 0;
     function closeCommanderFloor(reason = 'FLOOR_CHANGED') {
       if (!commanderFloor) return;
@@ -1149,7 +1148,7 @@
       record('CONTROL',{mode:commanderMode,transport:commanderTransport,automatic:commanderAutomatic});
     }
     window.BlindSpotCommander = Object.freeze({
-      configure({ mode = 'off', decisions = [], wait, automatic = false, transport = 'local', baseUrl } = {}) {
+      configure({ mode = 'mock', decisions = [], wait, automatic = false, transport = 'local', baseUrl } = {}) {
         if (typeof automatic !== 'boolean' || !['local','http'].includes(transport) || !['off', 'mock'].includes(mode)) throw new TypeError('invalid Commander mode');
         const provider = mode === 'mock' ? (transport === 'http' ? BlindSpotHttpProvider.createHttpProvider({ origin: window.location?.origin, baseUrl }) : BlindSpotMockProvider.createMockProvider({ decisions, ...(wait ? { wait } : {}) })) : null;
         commanderFloor?.cancel('CANCELLED');
@@ -1181,12 +1180,12 @@
       $('commander-controls').classList.toggle('hidden', game.mode === 'PLAYING');
       const available = window.location?.protocol === 'http:' && ['127.0.0.1','localhost'].includes(window.location.hostname);
       $('commander-http').disabled = !available;
-      $('commander-http').title = available ? '使用本機伺服器的 Mock' : '請從本機伺服器開啟遊戲';
-      for (const choice of ['off','local','http']) $('commander-'+choice).setAttribute('aria-pressed',
-        commanderMode === 'off' ? choice === 'off' : choice === commanderTransport);
+      $('commander-http').title = available ? '使用本機 Commander 伺服器' : '請從本機伺服器開啟遊戲';
+      for (const choice of ['local','http']) $('commander-'+choice).setAttribute('aria-pressed',
+        commanderMode !== 'off' && choice === commanderTransport);
     }
-    for (const choice of ['off','local','http']) $('commander-'+choice).addEventListener('click', () => {
-      try { window.BlindSpotCommander.configure({mode: choice === 'off' ? 'off' : 'mock', transport: choice === 'http' ? 'http' : 'local', automatic: choice !== 'off'}); }
+    for (const choice of ['local','http']) $('commander-'+choice).addEventListener('click', () => {
+      try { window.BlindSpotCommander.configure({mode: 'mock', transport: choice === 'http' ? 'http' : 'local', automatic: true}); }
       catch { notice('請從本機伺服器開啟遊戲'); }
     });
     function enableFloorReports(f, scope) {

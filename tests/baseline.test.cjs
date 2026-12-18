@@ -5,7 +5,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const {boot}=require('./helpers/game-harness.cjs');
+// Original fixtures explicitly opt into the historical baseline; new default
+// startup is exercised separately by commander-default.test.cjs.
+const {bootLegacy:boot}=require('./helpers/game-harness.cjs');
 
 // Manual M7.3 uses the shipped browser scripts and real engine adapters.
 function pipelineFixture(run) {
@@ -302,7 +304,7 @@ test('browser HTTP pipeline dispatches actual valid partial output through UI mo
  const result=await run('api.decide()');assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.outcomes[0].status,'APPLIED');assert.equal(result.outcomes[1].status,'REJECTED');
  assert.equal(received.player.status,'UNKNOWN');assert.equal(Object.hasOwn(received,'inventory'),false);assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
  run('refreshCommanderStatus()');assert.equal(run("$('commander-status').textContent.includes('已連線')"),true);
- run("const taskId=e.taskExecution.getTask().taskId;pause();$('commander-off').click();resume();update(.04)");assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);assert.equal((await run('api.decide()')).code,'OFF');
+ run("const taskId=e.taskExecution.getTask().taskId;pause();api.configure({mode:'off'});resume();update(.04)");assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);assert.equal((await run('api.decide()')).code,'OFF');
  run("pause();$('commander-local').click();resume();performance.now=()=>3000");assert.equal((await run('api.decide()')).ok,true);assert.equal(calls,1);
  const fileRun=boot();assert.equal(fileRun("$('commander-http').disabled"),true);fileRun("$('commander-http').click()");assert.equal(fileRun('window.BlindSpotCommander.inspect().mode'),'off');
 });
@@ -2286,7 +2288,7 @@ for (const [mode,seed] of [['off',20261218],['mock',20261219]]) {
       if(!stair)throw Error('missing stair');Object.assign(game.player,{x:stair.x,y:stair.y});
       if(interactionCandidates()[0]?.obj!==stair)throw Error('stair inaccessible');key('KeyE');up('KeyE');};
   `);
-  run(`$('commander-${mode==='off'?'off':'local'}').click();$('screen').dispatchClick('start');step()`);
+  run(mode==='off'?"api.configure({mode:'off'});$('screen').dispatchClick('start');step()":"$('commander-local').click();$('screen').dispatchClick('start');step()");
   assert.equal(run('window.BLIND_SPOT.validate().length'),0);
   assert.equal(run('game.mode'),'PLAYING');assert.equal(run("$('screen').classList.contains('hidden')"),true);
   assert.equal(run("$('commander-controls').classList.contains('hidden')"),true);
@@ -2355,7 +2357,7 @@ for (const [mode,seed] of [['off',20261218],['mock',20261219]]) {
   assert.equal(run('archive.closed'),true);assert.equal(run('commanderFloor'),null);
   const requests=run("archive.diagnostics.filter(d=>d.kind==='REQUEST_STARTED').length");
   if(mode==='off')assert.equal(requests,0);else assert.ok(requests>=5);
-  run(`$('commander-off').click();const retained=api.inspect().sessionLog;`);
+  run(`api.configure({mode:'off'});const retained=api.inspect().sessionLog;`);
   assert.equal(run('retained.sessionId===won.sessionId && retained.result===won.result'),true);
   run(`$('screen').dispatchClick('start');const fresh=api.inspect();`);
   assert.equal(run('game.floors!==originalFloors && game.runTime===0 && game.player.hp===100'),true);

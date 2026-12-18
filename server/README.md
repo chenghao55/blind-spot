@@ -18,8 +18,10 @@ node.exe server/commander-server.cjs
 Open `http://127.0.0.1:8787/` in a desktop browser. The decision endpoint is POST
 `/api/commander/decide`. Stop the foreground process with Ctrl+C.
 
-At the menu or pause screen select **關閉**, **離線 Mock**, or **伺服器 Commander**.
-The default is off. Offline Mock uses in-browser fixtures without a backend;
+At the menu or pause screen select **離線 Mock** or **伺服器 Commander**.
+The default is automatic Offline Mock: local sensing, pursuit, hearing and tasks
+are installed on every new game without a mode click. There is no player-facing
+Off button. Offline Mock uses in-browser fixtures without a backend;
 server Commander uses the same-origin HTTP endpoint and automatic scheduling;
 backend configuration selects Mock or the separately gated Gemini adapter. The
 status shows waiting, connected, coded retry or suspension; no tactical knowledge
@@ -27,7 +29,7 @@ is displayed during play. Press Esc to change mode. Active local tasks survive
 offline/outage/mode changes. Server failure invokes bounded backoff while the game
 continues; restart the server on the same port to allow the next eligible retry.
 After retry exhaustion or CONFIG/AUTH suspension, reselect server Commander to retry.
-Opening index.html as a local file still supports off/offline Mock; server Commander
+Opening index.html as a local file defaults to offline Mock; server Commander
 is disabled there. Different origins/ports and remote backends are not enabled.
 
 ## Optional local configuration
@@ -213,3 +215,18 @@ discarded, never retained/replayed; thought:true/tool parts still fail closed.
 Response-shape diagnostics contain only fixed enums/counts/booleans, no signatures
 or raw provider error text. Missing usage/cost stay unknown. The full report states
 which historical raw/normalized data was not retained; none was fabricated.
+
+
+## UX-01 startup and enemy doors (2026-12-19)
+User requested default Offline Mock and removal of the Off choice. Refresh the
+page and start a new game to load this version. Menu/pause offer only Offline Mock
+and server Commander. Default local automatic scheduling never calls a model API,
+reads credentials or needs a server. Mock emits neutral empty decisions unless
+explicitly scripted; pursuit/hearing are fixed NPC reactions, not model tactics.
+
+Existing routeEnemy opens a closed door only within its 32-unit approach and then
+crosses legally; remote opening is forbidden. Tasks, pursuit of last legitimately
+observed position and sound investigation reuse that navigation. Seeing a player
+still prioritizes local aiming/shooting; loss of sight triggers LKP pursuit/search.
+Developer/off backend paths remain available for regression and failure handling,
+but are no longer player menu choices. No Gemini settings/allowance changed.

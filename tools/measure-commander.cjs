@@ -1,6 +1,6 @@
 'use strict';
 // Deterministic offline simulation measurements, never a gameplay/provider strategy.
-const {boot}=require('../tests/helpers/game-harness.cjs');
+const {bootLegacy:boot}=require('../tests/helpers/game-harness.cjs');
 const {createCurrentState}=require('../commander/current-state.js');
 const {createEventPriority,DEFAULTS:priorityDefaults}=require('../commander/event-priority.js');
 const {createDecisionScheduler,DEFAULTS}=require('../commander/decision-scheduler.js');

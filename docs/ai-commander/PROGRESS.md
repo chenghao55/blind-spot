@@ -6,6 +6,11 @@ M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M1
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
 ## Resume
+UX-01 complete: shipped startup defaults to local automatic Mock and visible Off
+choice is removed. Refresh/restart a game to load new startup. Native menu/HUD and
+new default pursuit/approach-only door tests pass. Developer/backend off remains
+for failure/regression only. No real model activation or ledger reset.
+
 M10.3 was explicitly authorized for six Free Tier attempts and is now complete as
 a bounded assessment: 2 successes/4 failures, 14 orders applied, allowance exhausted.
 See LIVE_TEST_M10_3.md and measurements/m10-3.json. Do not send another request,
@@ -13,6 +18,63 @@ reset/delete the ledger or assume M12.4 has a new allowance. Paid activation rem
 prohibited. .env.local contains the user-provided key but stays ignored and all
 persisted live flags remain false/Mock. M12.4 comparative work and M13 need their
 own authorization; no unblocked task remains in this request. No push/deployment.
+
+## Manual checkpoint - UX-01 default offline Mock (2026-12-19, prior HEAD 463be22)
+- User explicitly requested default Offline Mock and removal of the visible Off
+  option, and asked whether enemies open doors. This authorizes superseding the
+  old opt-in UI behavior. Started clean on original feature/ai-commander, outside
+  Supervisor. Read current rules/contracts; no new worktree or unrelated edits.
+- Initialize configured local Mock with automatic scheduling before the menu;
+  startGame installs existing task/vision/hearing reactions for actual NPCs.
+  Remove Off DOM button and associated player selection/bindings; choices remain
+  Offline Mock/server Commander. Developer configure defaults to mock; explicit
+  internal/backend off remains for failure and historical regression paths.
+  No server/credential/network required for the default. Neutral Mock does not
+  provide invented tactics; existing local combat/pursuit/search/sound do the work.
+- Verified existing routeEnemy opens only within32-unit approach and crosses real
+  doors legally. Three new unmodified-production-startup tests cover default/no
+  fetch/no Off/disabled HTTP on file origin, fresh restart/sensor wiring, frozen
+  legitimate LKP pursuit and closed-door cross-room pursuit. No movement, sensor,
+  collision, combat or timeout numerical changes made.
+- Historical baseline/calibration/resilience fixtures explicitly use bootLegacy
+  to retain their old pre-Commander/roster-before-wiring setup. Normal boot still
+  executes shipped code unmodified and is used by production-default tests and
+  the manual smoke tool. No runtime test flags/hooks. Replaced former Off-button
+  test clicks with explicit developer off calls, preserving negative-mode checks.
+- First edit script had a string syntax error and made no writes; corrected.
+  New DOM assertion initially called unsupported stub getAttribute, corrected to
+  existing stub storage. Resilience's synthetic roster fixture needed explicit
+  legacy setup after default-enabled wiring; its original assertions then pass.
+- PowerShell: `node.exe --test tests/commander-default.test.cjs tests/resilience.test.cjs`.
+  Git Bash: `node.exe --test tests/commander-default.test.cjs tests/resilience.test.cjs`.
+  Exit0, 6 passed/0 failed, 6836ms.
+- PowerShell: `node.exe --test --test-name-pattern='routed NPC ticks|authorized LKP pursuit|browser HTTP pipeline dispatches|full session off|full session mock' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='routed NPC ticks|authorized LKP pursuit|browser HTTP pipeline dispatches|full session off|full session mock' tests/baseline.test.cjs`.
+  Exit0, 6 passed/0 failed, 33627ms. Full-session cases cover floors/escape/restart/
+  death/menu and stale replies; approach-only door opening and real HTTP pass.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Completed: 231 cases, 230 passed/1 failed/0 skipped, 229940ms. Only failure was
+  the existing Gemini cancellation/timeout fixture: its20ms timer could reject
+  before cancellation/assertion attachment under parallel load. Production logic
+  unchanged. Fix test: attach rejection assertion before yielding, use normal8s
+  deadline for cancellation case and20ms only for explicit timeout case.
+- Corrected-file PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/commander-default.test.cjs tests/resilience.test.cjs`.
+  Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/commander-default.test.cjs tests/resilience.test.cjs`.
+  Exit0, 21 passed/0 failed, 4249ms after final runtime/test changes. All new
+  startup/door checks also passed the full run. No claim of a second clean full
+  run after this test-only race correction; unrelated passing cases not repeated.
+- Actual hidden in-app browser against a temporary loopback Mock-only server:
+  menu showed Offline Mock checked/no Off, Start Game showed3F/HP100 and Offline
+  Mock ready; no captured page errors. Canvas Escape action unsupported, so no
+  native pause claim; VM pause/lifecycle coverage remains. Tab closed and exact
+  owned temporary server stopped after identifying its command/PID; user server
+  was not stopped. No game browser state or real API was modified.
+- Updated SPEC/DECISIONS/TASKS/TEST_PLAN/server instructions. Diff reviewed and
+  checkpoint prepared for local commit. No real credential reads/calls, paid
+  activation, cap reset, deployment/push or automation; M10.3 allowance stays0.
+  Next: user refreshes page/new game; M12.4 or further live tests need new explicit
+  authorization. No unblocked task remains in this requested UI change.
 
 ## Manual checkpoint - M10.3 bounded real test (2026-12-19, prior HEAD 8c8b67d)
 - User explicitly authorized original-project M10.3, existing Gemini credentials,

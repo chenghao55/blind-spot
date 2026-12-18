@@ -44,6 +44,7 @@ existing combat behavior is preserved at this increment.
 | D25 | Game objective: Prevent the player from escaping the current floor. |
 | D26 | Stage M0–M13; repository audit before implementation, reuse existing code. Spec-driven development, test/commit/checkpoint for cross-session resumption. |
 | D27 | Separate future discussion: investigate PowerShell/Windows Task Scheduler + Codex CLI continuation on usage reset after specs, not activated automatically. |
+| D28 | User-confirmed UX-01: default automatic Offline Mock; remove player-facing Off choice, keep offline/backend-independent local reactions and internal regression/failure paths. No real model activation. |
 
 ## Superseded/rejected
 | Old option | Current decision |
@@ -597,3 +598,20 @@ lock/cooldown/case checks and failure stop. Reviewed-fix acknowledgement allows
 manual post-review attempts without changing past failures or overriding cap.
 No automatic retries. Default persisted Mock/live-disabled unchanged. No more
 M10.3 or M12.4 calls without new allowance; no stability/win-rate/deployment claim.
+
+
+### UX-01 default local Mock (2026-12-19)
+User requested this startup behavior and removal of the Off control, explicitly
+superseding the prior opt-in UI default. Initialize local Mock/automatic wiring
+before menu; startGame opens fresh session/sensors/tasks normally. Remove the Off
+DOM button and binding/selection handling; keep developer configure({mode:'off'})
+and backend off for existing failure/regression contracts. Player choices are
+local Mock or server Commander; do not auto-connect HTTP or enable real providers.
+
+Legacy baseline/calibration fixtures now explicitly use bootLegacy to preserve
+their original pre-Commander setup and synthetic roster-before-wiring assumptions.
+The normal boot remains unmodified and is used by new production-default tests
+and the manual smoke tool. No shipped test flags or runtime hooks introduced.
+New tests cover startup without fetch/backend, restart/sensors, immediate local
+pursuit and approach-only closed-door crossing. Actual browser menu/HUD confirmed
+Offline Mock and absent Off; no combat/movement/sound numerical tuning was made.

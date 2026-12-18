@@ -99,10 +99,11 @@ test('Gemini maps sanitized failures and latches quota/auth/config failures rath
 });
 test('Gemini cancellation/timeout settle even when transport ignores abort; late results cannot emit usage',async()=>{
  for(const action of ['cancel','timeout']){
-  let release,seenSignal,usages=0;const p=configured(async(_u,init)=>{seenSignal=init.signal;await new Promise(r=>release=r);return response();},{timeoutMs:20});
+  let release,seenSignal,usages=0;const p=configured(async(_u,init)=>{seenSignal=init.signal;await new Promise(r=>release=r);return response();},{timeoutMs:action==='cancel'?8000:20});
   const abort=new AbortController(),pending=p.decide(context(),abort.signal,{onUsage:()=>usages++});
+  const checked=assert.rejects(pending,kind(action==='cancel'?'CANCELLED':'TIMEOUT'));
   await new Promise(r=>setImmediate(r));if(action==='cancel')abort.abort();
-  await assert.rejects(pending,kind(action==='cancel'?'CANCELLED':'TIMEOUT'));assert.equal(seenSignal.aborted,true);
+  await checked;assert.equal(seenSignal.aborted,true);
   release();await new Promise(r=>setImmediate(r));assert.equal(usages,0);
  }
  let calls=0;const abort=new AbortController();abort.abort();

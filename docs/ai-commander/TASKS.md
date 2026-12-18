@@ -102,3 +102,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 
 ## Separate follow-up: overnight Codex continuation (not in scope of feature implementation)
 User requested discussion after specification is ready. Use the tracked task/checkpoint/Git process above first. Windows PowerShell Supervisor + Task Scheduler + Codex CLI may be feasible. Before implementation, verify current official CLI flags, non-interactive invocation, authentication, actual usage-limit behavior/reset observability, safe exit classification, job lock, capped retries, stop conditions and clean shutdown. Do not assume automatic resumption at exact reset time or bypass service limits. Never silently run paid APIs or grant broad unattended approvals. Do not install/enable supervisor without user authorization.
+
+
+## UX-01 — User-requested default mode (2026-12-19)
+- [x] UX-01 Default to automatic Offline Mock and remove the player-facing Off option. Three production-startup/pursuit/closed-door tests pass, as do resilience and selected HTTP/navigation/full-session checks. Native browser menu/start HUD confirms default and removed control. Full run initially 230/231 (one pre-existing short-deadline cancellation fixture race); test-only timing/early rejection handling fixed, related files rerun 21/21. PROGRESS records exact evidence; no claim of a clean full rerun after that test-only fix. No model requests, key/config or six-attempt ledger changes.
