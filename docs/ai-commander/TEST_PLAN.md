@@ -146,6 +146,18 @@ sight. Legacy alert/lastSeen do not create reports. Real report-bus consumers an
 autonomous sensor wiring remain M4.3/M4.4; browser playthrough remains M12.
 
 ## Memory/context (M5/M7)
+M5.3 automated evidence: session-log tests cover all report families, copied
+whitelists, floor retention/revisit rejection, new-session reset, closure,
+retained-window dedupe, oldest-event eviction, oversized-event rejection,
+UTF-8 byte budgets and bounded preserved segment metadata. The CurrentState
+game-VM hearing/task fixture now fans the same real reports to diagnostics and
+memory, verifying fresh tactical memory never imports old diagnostic events.
+Automatic lifecycle/fan-out, decision records and settlement/export are pending
+M7/M11; this is not a complete playable-session/export claim.
+
+- PowerShell: `node.exe --test tests/session-log.test.cjs tests/report-bus.test.cjs`
+- Git Bash: `node.exe --test tests/session-log.test.cjs tests/report-bus.test.cjs`
+
 M5.2 automated evidence: three added CurrentState unit fixtures verify copied
 floor history, retained expired clues and complete/incomplete search records,
 simulation-time expiration boundaries/tuning, bounded flood selection, immutable

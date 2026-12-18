@@ -1,13 +1,58 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3/M4 COMPLETE; M5 IN_PROGRESS; M6-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3/M4/M5 COMPLETE; M6-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M5.3 (minimal whole-session diagnostics sink for authorized events), as documented
+continue M6.1 (decision envelope/parser and live per-order validation), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M5.3 (2026-12-18, prior HEAD 6554851)
+- Started clean on feature/ai-commander; inspected Git status/diff/history,
+  root instructions and all seven feature docs. Prior M5.2 work is in the host
+  checkpoint; no unfinished changes or ownership ambiguity. Completed one task,
+  M5.3; M5 simulation gate closed. Changes left unstaged for host checkpoint.
+- Added opt-in commander/session-log.js: schemaVersion 1, session-scoped copied
+  reports, floor segments including revisits, active-roster/scope validation,
+  new-session isolation and sealed readable snapshots. Shared pure sanitizer
+  extracted from report bus so every existing typed event uses the same whitelist.
+  No hidden source/debug/engine objects enter this boundary.
+- Bounds default to 5000 retained events/8MiB UTF-8, including preserved floor
+  metadata and envelope allowance. Oldest events evict with dropped count;
+  oversized events reject without erasing retained records. Floor metadata caps
+  at 5000 segments and the byte budget, returning CAPACITY on exhaustion. Dedupe
+  covers retained event IDs only; the bus remains full-floor dedupe authority.
+  DECISIONS documents this bounded-storage choice and caller responsibilities.
+- Three new unit fixtures cover every report family, copied whitelist boundaries,
+  stale/unknown/malformed/duplicate rejection, floor retention, session reset,
+  closure, eviction/drop counters, multibyte UTF-8 limits and metadata capacity.
+  Extended real-game CurrentState hearing/task fixture to fan out reports into
+  both sinks, preserving diagnostics while fresh revisit memory stays empty.
+- Focused PowerShell: `node.exe --test tests/session-log.test.cjs tests/report-bus.test.cjs`.
+  Git Bash: `node.exe --test tests/session-log.test.cjs tests/report-bus.test.cjs`.
+  Exit 0, 6 passed, 0 failed, 143ms.
+- VM PowerShell: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`.
+  Exit 0, 2 passed, 0 failed, 1621ms.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 86 passed, 0 failed, 105689ms. No runtime/test edits after full run.
+- Reviewed new source/tests and existing runtime/report/harness changes plus
+  documentation diff. PowerShell: `git diff --check`; Git Bash:
+  `git diff --check` - exit 0, line-ending warnings only. TASKS/PROGRESS updated.
+- Limits: opt-in API only; M7 must create/close logs and fan out drained reports
+  during the automatic lifecycle. M11 adds decision/result records, settlement
+  UI and export. No complete browser session/visual/audio verification claimed.
+  No blocker, Git writes, external/paid requests, secrets, background services,
+  global setting changes or deployments.
+- Next exact action: M6.1 build envelope parser (whole-response structural errors
+  versus per-order errors), validate against live enemy identity, actual graph/
+  geometry and authorized unexpired clue registry. Reject all conflicting orders
+  for a duplicate enemy while keeping other independent valid orders. Reuse task
+  normalization; preserve assignments on rejection. Dispatch is M6.2, request
+  correlation/invalidation M6.3. Use deterministic local fixtures only.
 
 ## Latest supervisor increment - M5.2 (2026-12-18, prior HEAD 1783550)
 - Resumed on feature/ai-commander with unfinished M5.2 changes in

@@ -59,6 +59,14 @@
     }
     return out;
   }
+  function sanitizeReport(report) {
+    if (![report?.eventId, report?.sessionId, report?.floorEpoch, report?.enemyId].every(id) || !time(report.timestamp)) throw TypeError('report');
+    const clean = payload(report.payload, report.enemyId);
+    const observed = clean.observation?.observedAt ?? clean.lastKnown?.observedAt ?? clean.clue?.detectedAt ?? clean.searchRecord?.searchedAt;
+    if (observed > report.timestamp) throw TypeError('future observation');
+    return { eventId: report.eventId, sessionId: report.sessionId, floorEpoch: report.floorEpoch,
+      enemyId: report.enemyId, timestamp: report.timestamp, payload: clean };
+  }
   function createReportBus({ sessionId, floorEpoch, enemyIds }, isCurrent = () => true) {
     if (![sessionId, floorEpoch].every(id) || !Array.isArray(enemyIds) || !enemyIds.every(id) || typeof isCurrent !== 'function') throw TypeError('report scope');
     const enemies = new Set(enemyIds), seen = new Set();
@@ -70,13 +78,10 @@
         if (!id(report.eventId) || !time(report.timestamp)) return 'INVALID_REPORT';
         if (seen.has(report.eventId)) return 'DUPLICATE';
         let clean;
-        try { clean = payload(report.payload, report.enemyId); } catch { return 'INVALID_REPORT'; }
-        const observed = clean.observation?.observedAt ?? clean.lastKnown?.observedAt ?? clean.clue?.detectedAt ?? clean.searchRecord?.searchedAt;
-        if (observed > report.timestamp) return 'INVALID_REPORT';
+        try { clean = sanitizeReport(report); } catch { return 'INVALID_REPORT'; }
         seen.add(report.eventId);
         if (pending.length === 5000) { pending.shift(); dropped++; }
-        pending.push({ eventId: report.eventId, sessionId, floorEpoch, enemyId: report.enemyId,
-          timestamp: report.timestamp, payload: clean });
+        pending.push(clean);
         return 'ACCEPTED';
       },
       takeReports() { const reports = structuredClone(pending); pending = []; return reports; },
@@ -84,6 +89,6 @@
       dispose() { disposed = true; }
     });
   }
-  if (typeof module === 'object' && module.exports) module.exports = { createReportBus };
-  else root.BlindSpotReports = Object.freeze({ createReportBus });
+  if (typeof module === 'object' && module.exports) module.exports = { createReportBus, sanitizeReport };
+  else root.BlindSpotReports = Object.freeze({ createReportBus, sanitizeReport });
 })(globalThis);

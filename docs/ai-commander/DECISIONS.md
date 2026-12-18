@@ -82,6 +82,23 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M5.3: session-log.js is an opt-in diagnostics sink, separate from CurrentState.
+It shares the report bus's pure sanitizeReport whitelist and accepts only the
+active session/floor roster. beginFloor creates a fresh epoch segment; previous
+events remain diagnostic-only and cannot populate new tactical memory. A new
+session uses a new sink; close seals writes while leaving copied snapshots
+readable. Automatic lifecycle/report fan-out remains M7; decision records,
+result, settlement UI and export remain M11.
+Default bounds are 5000 retained events and 8MiB serialized UTF-8, with a small
+reserved envelope allowance. Evict oldest events with cumulative dropped count;
+reject oversized individual events without evicting existing data. Floor metadata
+is preserved (up to 5000 segments, also charged to the byte budget); return
+CAPACITY if a new segment cannot fit. Scope IDs/roster entries cap at 128 chars.
+Duplicate suppression covers retained (epoch,eventId) pairs only, bounding its
+storage too; the live report bus remains the full-floor dedupe authority before
+fan-out. Thus a replay of an already evicted event can be recorded again by the
+sink alone. Never use diagnostic snapshots as Commander context.
+
 M5.2: retain each accepted sanitized report in floor-local EventHistory; only
 the report bus acceptance boundary may append. Keep copied sound clues indexed
 by clue ID, choosing newest detectedAt then lexically greatest serialized clue

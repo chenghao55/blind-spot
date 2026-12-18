@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 7, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 8, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -60,7 +60,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/report-bus.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/current-state.js'), 'utf8'),
     context, { filename: 'commander/current-state.js', timeout: 10000 });
-  vm.runInContext(scripts[6][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/session-log.js'), 'utf8'),
+    context, { filename: 'commander/session-log.js', timeout: 10000 });
+  vm.runInContext(scripts[7][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -71,12 +73,16 @@ test('CurrentState floor history retains real hearing and task reports, expires 
     const e={id:'memory',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
     f.enemies=[e]; Object.assign(game.player,{x:e.x-70,y:e.y});
     const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope);
+    const log=BlindSpotSessionLog.createSessionLog({sessionId:'s'});
+    log.beginFloor({floorEpoch:'f',floorId:String(game.currentFloor),enemyIds:[e.id],startedAt:0});
     const ex=enableEnemyTasks(f,e,scope), memory=createFloorCurrentState(f,scope);
     enableEnemyHearing(f,e,scope,()=>.5);
     emitPlayerSound('DASH');
     ex.assign({enemyId:e.id,type:'MOVE',target:{roomId:'6',position:{x:150,y:150}}});
     game.runTime+=.04; updateEnemies(.04,blockers(f));
-    for(const r of bus.takeReports()) if(memory.applyReport(r,game.runTime*1000)!=='ACCEPTED') return 'accept';
+    for(const r of bus.takeReports()) {
+      if(memory.applyReport(r,game.runTime*1000)!=='ACCEPTED' || log.appendReport(r)!=='ACCEPTED') return 'accept';
+    }
     const selection=memory.selectRelevant(), clue=selection.clues[0];
     if(!clue || clue.expired || memory.snapshot().player.status!=='UNKNOWN' ||
        !memory.getHistory().some(r=>r.payload.type==='TASK_COMPLETED')) return 'records';
@@ -85,6 +91,8 @@ test('CurrentState floor history retains real hearing and task reports, expires 
     const old=memory.getHistory()[0]; invalidateEnemyRoutes();
     if(memory.advance(game.runTime*1000)!=='STALE_SCOPE') return 'stale';
     const fresh=createFloorCurrentState(f,{sessionId:'s',floorEpoch:'revisit'});
+    log.beginFloor({floorEpoch:'revisit',floorId:String(game.currentFloor),enemyIds:[e.id],startedAt:game.runTime*1000});
+    if(log.appendReport(old)!=='STALE_SCOPE' || !log.snapshot().records.length || log.snapshot().floors.length!==2) return 'session log';
     return fresh.getHistory().length===0 && fresh.snapshot().clues.length===0 &&
       fresh.applyReport(old,game.runTime*1000)==='STALE_SCOPE' ? 'ok' : 'reset';
   })()`), 'ok');
