@@ -82,6 +82,22 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M6.3: decision-requests.js owns one logical active token with frozen local
+session/floor/decision/request/snapshot metadata and object-identity checks.
+Transport echoes only requestId; a matching echo without the original local
+token cannot apply. A completed attempt consumes the token even on malformed
+output. cancel explicitly supersedes it; begin rejects IN_FLIGHT unless the
+previous token has expired. Tokens are unique across gate recreation within
+the browser lifetime. Snapshot revision changes alone do not reject responses;
+the existing dispatcher validates current agents/targets before assignment.
+Injected monotonic wall time enforces the 10s timeout at check/receive/begin;
+there are no timers, retries or provider calls in this primitive. Pause prevents
+begin/dispatch without consuming a timely response; M8 must retain it and retry
+on resume, subject to the same wall deadline. createFloorDecisionRequests is
+opt-in, disposes its predecessor and clears intent/gate on the existing floor,
+menu, end and restart navigation invalidation. M7 owns fresh automatic epoch
+setup; M8 owns promise orchestration, abort and deferred-response storage.
+
 M6.2: order-dispatcher.js synchronously runs fresh validation for every dispatch,
 then assigns only independent accepted entries through existing scoped executors.
 It returns ordered APPLIED/UNCHANGED/REJECTED outcomes with local task IDs or

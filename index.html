@@ -584,6 +584,7 @@
   <script src="commander/session-log.js"></script>
   <script src="commander/order-validator.js"></script>
   <script src="commander/order-dispatcher.js"></script>
+  <script src="commander/decision-requests.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -738,6 +739,7 @@
     // Even a saved controller reference cannot move after a floor revisit/reset.
     let navigationEpoch = 0;
     function invalidateEnemyRoutes() {
+      for (const f of game.floors) if (f.decisionRequests) { f.decisionRequests.dispose(); f.decisionRequests = null; }
       for (const f of game.floors) if (f.reportBus) { f.reportBus.dispose(); f.reportBus = null; }
       navigationEpoch++;
       nextSprintSoundAt = 0;
@@ -966,6 +968,23 @@
           return { ok: true, changed: result.changed, taskId: result.task.taskId };
         }
       });
+    }
+    // Opt-in local response boundary. M7/M8 supply context, providers and scheduling.
+    function createFloorDecisionRequests(f, scope, getClue = () => null, options = {}) {
+      if (floorNow() !== f) throw new Error('inactive floor');
+      const dispatcher = createFloorOrderDispatcher(f, scope, getClue), epoch = navigationEpoch;
+      const requests = BlindSpotDecisionRequests.createDecisionRequests({
+        sessionId: scope.sessionId, floorEpoch: scope.floorEpoch,
+        dispatch: dispatcher.dispatch,
+        isCurrent: () => epoch === navigationEpoch && floorNow() === f && f.decisionRequests === client,
+        isPlaying: () => game.mode === 'PLAYING',
+        wallNow: options.wallNow || (() => performance.now()), timeoutMs: options.timeoutMs
+      });
+      const client = Object.freeze({ ...requests, getTacticalIntent: dispatcher.getTacticalIntent,
+        dispose() { requests.dispose(); dispatcher.dispose(); } });
+      if (f.decisionRequests) f.decisionRequests.dispose();
+      f.decisionRequests = client;
+      return client;
     }
     function enableFloorReports(f, scope) {
       if (floorNow() !== f) throw new Error('inactive floor');

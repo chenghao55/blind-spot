@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 10, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 11, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -66,9 +66,67 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/order-validator.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/order-dispatcher.js'), 'utf8'),
     context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
-  vm.runInContext(scripts[9][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/decision-requests.js'), 'utf8'),
+    context, { filename: 'commander/decision-requests.js', timeout: 10000 });
+  vm.runInContext(scripts[10][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
+
+test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'request',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+    f.enemies=[e]; Object.assign(game.player,{x:-1000,y:-1000});
+    const scope={sessionId:'s',floorEpoch:'f'}, ex=enableEnemyTasks(f,e,scope);
+    ex.assign({enemyId:e.id,type:'IDLE',target:null});
+    const memory=createFloorCurrentState(f,scope);
+    let wall=0; const client=createFloorDecisionRequests(f,scope,()=>null,{wallNow:()=>wall});
+    const begin=()=>client.begin({requestedAt:game.runTime*1000,snapshotVersion:memory.snapshot().revision}).token;
+    const response=(token,type='GUARD')=>({requestId:token.requestId,decision:{tacticalIntent:'new',
+      orders:[{enemyId:e.id,type,target:type==='IDLE'?null:{roomId:'6',x:150,y:150}}]}});
+    const token=begin(), before=JSON.stringify(ex.getTask());
+    pause(); const value=response(token);
+    if(client.receive(token,value).code!=='PAUSED' || JSON.stringify(ex.getTask())!==before || client.getTacticalIntent()!==null) return 'pause mutation';
+    resume(); game.runTime+=.5;
+    if(memory.applyReport({eventId:'new-sight',sessionId:'s',floorEpoch:'f',enemyId:e.id,timestamp:500,
+      payload:{type:'PLAYER_SPOTTED',observation:{position:{roomId:'6',x:180,y:150},observedAt:500}}},500)!=='ACCEPTED') return 'sight fixture';
+    if(memory.snapshot().revision<=token.snapshotVersion) return 'fixture revision';
+    const accepted=client.receive(token,value);
+    if(!accepted.ok || accepted.outcomes[0].status!=='APPLIED' || ex.getTask().order.type!=='GUARD') return 'fresh '+JSON.stringify(accepted);
+    const task=JSON.stringify(ex.getTask());
+    if(client.receive(token,value).code!=='STALE_REQUEST' || JSON.stringify(ex.getTask())!==task) return 'replay';
+    const dead=begin(); e.hp=0;
+    const rejected=client.receive(dead,response(dead,'IDLE'));
+    if(!rejected.ok || rejected.outcomes[0].code!=='DEAD_ENEMY' || JSON.stringify(ex.getTask())!==task) return 'death '+JSON.stringify(rejected);
+    e.hp=50; const timed=begin(); wall=10000;
+    if(client.receive(timed,response(timed)).code!=='TIMEOUT' || JSON.stringify(ex.getTask())!==task) return 'timeout';
+    const malformed=begin();
+    if(client.receive(malformed,{requestId:malformed.requestId,decision:{orders:[]}}).code!=='INVALID_ENVELOPE' || client.getTacticalIntent()!=='new') return 'malformed';
+    return true;
+  })()`), true);
+});
+
+test('decision requests isolate replaced clients, floor lifetimes, menu, finish and restart', () => {
+  for (const transition of ['invalidateEnemyRoutes()', 'menu()', 'finish(false)', 'startGame()']) {
+    const run = boot();
+    assert.equal(run(`(() => {
+      startGame(); const f=floorNow(); f.furniture=[];
+      const e={id:'request',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+      f.enemies=[e]; const scope={sessionId:'s',floorEpoch:'f'};
+      const ex=enableEnemyTasks(f,e,scope); ex.assign({enemyId:e.id,type:'IDLE',target:null});
+      const a=createFloorDecisionRequests(f,scope), old=a.begin({requestedAt:0,snapshotVersion:0}).token;
+      const client=createFloorDecisionRequests(f,scope), token=client.begin({requestedAt:0,snapshotVersion:0}).token;
+      const response=t=>({requestId:t.requestId,decision:{tacticalIntent:'late',orders:[]}});
+      if(a.receive(old,response(old)).code!=='STALE_SCOPE' || a.getTacticalIntent()!==null) return 'replacement';
+      if(!client.check(token).ok) return 'old client affected current';
+      ${transition};
+      if(client.receive(token,response(token)).code!=='STALE_SCOPE' || client.getTacticalIntent()!==null) return 'lifecycle';
+      if(client.begin({requestedAt:0,snapshotVersion:0}).code!=='STALE_SCOPE') return 'restart old';
+      return true;
+    })()`), true, transition);
+  }
+});
 
 test('order validator probes six commands across closed doors without changing live tasks, routes or world', () => {
   const run = boot();

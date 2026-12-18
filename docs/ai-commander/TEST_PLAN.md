@@ -187,6 +187,20 @@ retention across floors remains M5.3/M11.
 | CTX-04 | Prompt inspection | Correct audited rules, available orders/limitations/objective, no tactical prescriptions or secret credentials |
 
 ## Order Processing (M6)
+M6.3 evidence: five request-gate unit tests use fake monotonic time and delayed
+mock promises for single-flight admission, immutable client metadata, forged
+token copies, echoed-ID rejection, replay, cancellation/supersession, timeout
+including pause, scope invalidation and disposal. Two actual-game `decision
+requests` fixtures cover newer authorized sight revision acceptance, live death
+revalidation, task/intent preservation while paused/stale, malformed decisions,
+client replacement and the floor/menu/end/restart invalidation hooks. Automatic
+pipeline and deferred promise storage remain M7/M8; no network is exercised.
+
+- PowerShell: `node.exe --test tests/decision-requests.test.cjs`
+- Git Bash: `node.exe --test tests/decision-requests.test.cjs`
+- PowerShell: `node.exe --test --test-name-pattern='decision requests' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='decision requests' tests/baseline.test.cjs`
+
 M6.2 evidence: three actual-game `order dispatcher` fixtures cover mixed valid/
 invalid/duplicate/absent entries, empty and malformed decisions, intent retention,
 fresh death checks, unavailable/wrong-scope executors and lifecycle disposal.

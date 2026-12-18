@@ -1,16 +1,60 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3/M4/M5 COMPLETE; M6 IN_PROGRESS (M6.1-M6.2 COMPLETE);
+M2/M3/M4/M5/M6 COMPLETE;
 M7-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M6.3 (request token correlation and invalidation), as documented
+continue M7.1 (whitelisted bounded immutable context builder), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
-## Latest supervisor increment - M6.2 (2026-12-18, prior HEAD a3233ae)
+## Latest supervisor increment - M6.3 (2026-12-18, prior HEAD bae9d26)
+- Started clean on feature/ai-commander; read root instructions and all seven
+  feature documents, inspected status/diff/history. No interrupted changes or
+  ownership ambiguity. Completed one task, M6.3; M6 simulation gate closed.
+- Added commander/decision-requests.js with frozen client-owned scope, request,
+  decision and snapshot metadata, local object-identity and transport echo checks,
+  single-flight admission, single-use results, explicit cancellation and expiry
+  supersession. Timeout uses injected monotonic wall time (10s default).
+- Opt-in createFloorDecisionRequests gates the fresh existing dispatcher, clears
+  its predecessor and disposes requests/intent at existing floor/menu/end/restart
+  invalidation. Paused responses remain eligible until their wall deadline; no
+  dispatch/start during pause. M8 will own deferred response storage and abort.
+  New observations do not invalidate a request solely by revision; live agent
+  and target validation still applies before assignment.
+- Five unit tests cover frozen metadata, forged token copies, echoes/replay,
+  cancel/supersession, delayed mock promises, timeout during pause, scope/disposal
+  and invalid configuration. Two actual-game fixtures cover newer authorized
+  sight, live death, persistent task/intent during pause/stale output, malformed
+  decisions, client replacement and floor/menu/end/restart invalidation hooks.
+- Unit PowerShell: `node.exe --test tests/decision-requests.test.cjs`.
+  Git Bash: `node.exe --test tests/decision-requests.test.cjs`.
+  Exit 0, 5 passed/0 failed, 148ms.
+- Focused PowerShell: `node.exe --test --test-name-pattern='decision requests' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='decision requests' tests/baseline.test.cjs`.
+  First run exit 1, 1 passed/1 failed (8387ms): fixture called nonexistent
+  memory.refresh. Replaced with an authorized PLAYER_SPOTTED report through
+  applyReport, proving revision change with real memory validation. Rerun exit
+  0, 2 passed/0 failed, 10440ms. No runtime change needed for this test failure.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 104 passed/0 failed, 154194ms. Runtime/tests unchanged after full run.
+- Reviewed new module/tests and runtime/harness/documentation diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS/PROGRESS updated; changes left unstaged for host checkpoint.
+- Limits: opt-in correlation primitives, no automatic full pipeline, scheduler,
+  transport or provider. VM/simulation evidence only; browser playthrough,
+  visuals/audio and live integration unverified. No blocker, Git metadata writes,
+  external/paid requests, secrets, global settings, services or deployment.
+- Next exact action: M7.1 implement ContextBuilder over copied CurrentState and
+  bounded selectRelevant output, whitelist map/agents/authorized observations,
+  ages/status, intent and feedback; enforce the documented 64KiB byte cap and
+  fail safely for oversized core map/agents. Test snapshot isolation, hidden-data
+  exclusion and bounded truncation without reading session diagnostics.
+
+## Prior supervisor increment - M6.2 (2026-12-18, prior HEAD a3233ae)
 - Started clean on feature/ai-commander; read root instructions/all seven feature
   documents and inspected status/diff/history. No interrupted changes or ownership
   ambiguity. Completed one focused task, M6.2; M6 gate remains open.
