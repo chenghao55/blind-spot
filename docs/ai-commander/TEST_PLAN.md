@@ -187,6 +187,21 @@ retention across floors remains M5.3/M11.
 | CTX-04 | Prompt inspection | Correct audited rules, available orders/limitations/objective, no tactical prescriptions or secret credentials |
 
 ## Order Processing (M6)
+M6.1 evidence: five order-validator unit tests cover strict bounded envelope
+parsing, empty/partial decisions, all six canonical shapes, copied results,
+invalid targets/types/radii, live NPC identity, reject-all duplicate groups,
+authorized clue age/scope fields and long generated clue IDs. Three actual-game
+VM fixtures cover cross-room closed doors, no mutation of live tasks/routes/doors,
+hidden-player independence, physical portal recovery, disconnected links, missing
+doors, walls/furniture barriers, unavailable search/patrol points, real hearing
+registry input, expiry without refresh, removed/dead/other-floor NPCs and lifecycle
+invalidation. Dispatch and request correlation remain M6.2/M6.3.
+
+- PowerShell: `node.exe --test tests/order-validator.test.cjs`
+- Git Bash: `node.exe --test tests/order-validator.test.cjs`
+- PowerShell: `node.exe --test --test-name-pattern='order validator' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='order validator' tests/baseline.test.cjs`
+
 | ID | Scenario | Expected |
 |---|---|---|
 | ORD-01 | Valid individual order and no other entries | Only named enemy receives assignment |

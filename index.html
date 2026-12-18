@@ -582,6 +582,7 @@
   <script src="commander/report-bus.js"></script>
   <script src="commander/current-state.js"></script>
   <script src="commander/session-log.js"></script>
+  <script src="commander/order-validator.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -879,6 +880,73 @@
         floorMap: { floorId: String(f.number), rooms: f.rooms.map(r => ({ id: String(r.id), neighbors: r.links.map(String) })),
           exits: [...f.stairs.map(st => localExit(st, 'STAIRS')), ...(f.exit ? [localExit(f.exit, 'EXIT')] : [])] },
         enemies: ownAgentSnapshots(f) }, () => epoch === navigationEpoch && floorNow() === f);
+    }
+    // Read-only external-order validation seam; dispatch/request lifetime are M6.2/M6.3.
+    function createFloorOrderValidator(f, getClue = () => null) {
+      if (floorNow() !== f) throw new Error('inactive floor');
+      if (typeof getClue !== 'function') throw new TypeError('clue lookup must be a function');
+      const epoch = navigationEpoch;
+      const live = {
+        isCurrent: () => epoch === navigationEpoch && floorNow() === f,
+        now: () => game.runTime * 1000,
+        getClue,
+        hasRoom: id => f.rooms.some(r => String(r.id) === id),
+        getEnemy(id) {
+          const own = f.enemies.find(e => e.id === id);
+          const e = own || game.floors.flatMap(other => other.enemies).find(e => e.id === id);
+          return e ? { enemyId: id, currentFloor: !!own, alive: e.hp > 0 } : null;
+        },
+        checkTarget(order, identity, position) {
+          if (order.type === 'IDLE') return null;
+          const enemy = f.enemies.find(e => e.id === identity.enemyId);
+          const graph = BlindSpotRoomGraph.createRoomGraph(f.rooms), start = roomAt(enemy.x, enemy.y);
+          let destination = Number(position.roomId);
+          if (order.type === 'PATROL') {
+            const allowed = graph.getRoomsWithinRadius(destination, order.target.radius);
+            const reachable = allowed.filter(id => graph.getDistance(start, id) !== null);
+            reachable.sort((a, b) => graph.getDistance(start, a) - graph.getDistance(start, b) || a - b);
+            if (!reachable.length) return 'UNREACHABLE_TARGET';
+            destination = reachable[0];
+          }
+          const path = graph.findPath(start, destination);
+          if (!path) return 'UNREACHABLE_TARGET';
+          // Doors are traversable structural links. Probes may plan through open
+          // copies, but never tick a controller, mutate a live door or install a route.
+          const probeFloor = { ...f, doors: f.doors.map(d => ({ ...d, open: true })) };
+          const probe = { ...enemy };
+          const planned = nav => nav.getResult().status !== 'FAILED';
+          const startCenter = center(start);
+          if (Math.abs(probe.x - startCenter.x) > CONFIG.room / 2 - probe.radius ||
+              Math.abs(probe.y - startCenter.y) > CONFIG.room / 2 - probe.radius) {
+            const door = roomDoors(probeFloor, start).find(d => distance(probe, d) <= 32.01);
+            if (!door) return 'UNREACHABLE_TARGET';
+            const approach = doorApproach(door, start);
+            if (!planned(portalEnemyNavigation(probeFloor, probe, door, approach))) return 'UNREACHABLE_TARGET';
+            Object.assign(probe, approach);
+          }
+          for (let i = 0; i < path.length - 1; i++) {
+            const from = path[i], to = path[i + 1];
+            const door = roomDoors(probeFloor, from).find(d => d.roomA === to || d.roomB === to);
+            if (!door) return 'UNREACHABLE_TARGET';
+            const approach = doorApproach(door, from), landing = doorApproach(door, to);
+            if (!planned(localEnemyNavigation(probeFloor, from, probe, approach, .001))) return 'UNREACHABLE_TARGET';
+            Object.assign(probe, approach);
+            if (!planned(portalEnemyNavigation(probeFloor, probe, door, landing))) return 'UNREACHABLE_TARGET';
+            Object.assign(probe, landing);
+          }
+          if (order.type === 'SEARCH' || order.type === 'PATROL') {
+            return enemySearchPlan(probeFloor, probe, destination) ? null : 'UNREACHABLE_TARGET';
+          }
+          const c = center(destination), target = Object.hasOwn(position, 'x')
+            ? { x: c.x - CONFIG.room / 2 + position.x, y: c.y - CONFIG.room / 2 + position.y } : c;
+          // Separate illegal endpoints from legal but disconnected local geometry.
+          if (!canStand(target, enemy.radius, blockers(probeFloor)) ||
+              Math.abs(target.x - c.x) > CONFIG.room / 2 - enemy.radius ||
+              Math.abs(target.y - c.y) > CONFIG.room / 2 - enemy.radius) return 'INVALID_TARGET';
+          return planned(localEnemyNavigation(probeFloor, destination, probe, target)) ? null : 'UNREACHABLE_TARGET';
+        }
+      };
+      return Object.freeze({ validate: input => BlindSpotOrderValidator.validateDecision(input, live) });
     }
     function enableFloorReports(f, scope) {
       if (floorNow() !== f) throw new Error('inactive floor');

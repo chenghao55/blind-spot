@@ -82,6 +82,26 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M6.1: order-validator.js accepts a JSON decision string or copied JSON object;
+the exact envelope is {tacticalIntent, orders}. Reject malformed structure, intent
+over the existing 500-character cap, more than 128 entries, or more than 128KiB
+UTF-8. Invalid individual entries remain per-order rejections. Reuse task-controller
+normalization, reject every entry naming a duplicated enemy (even malformed
+members), and emit only index/optional bounded enemyId/fixed reason codes.
+Clue IDs can include long scope prefixes; the envelope byte cap bounds them.
+Live validation checks the current roster/HP, actual room IDs and geometry, and
+only authorized clue estimates (reject expired or age >=15s, including without
+memory refresh). Validation does not inspect task progress or change tasks.
+The opt-in createFloorOrderValidator plans the same shortest graph route as
+routeEnemy on copied actors and open door copies, including doorway recovery,
+each room approach, swept portal crossing and destination. SEARCH/PATROL reuse
+the five-point reachable planner; PATROL first chooses the executor's nearest
+reachable allowed room. No controller is ticked and no live door/route is changed.
+Temporary actor occupancy stays an execution-time bounded-navigation concern;
+static geometry uses the existing conservative planner, so tight routes or an
+alternate path beyond the executor's chosen BFS route may reject safely. Request
+correlation/session tokens are M6.3; partial dispatch and intent storage M6.2/M7.
+
 M5.3: session-log.js is an opt-in diagnostics sink, separate from CurrentState.
 It shares the report bus's pure sanitizeReport whitelist and accepts only the
 active session/floor roster. beginFloor creates a fresh epoch segment; previous

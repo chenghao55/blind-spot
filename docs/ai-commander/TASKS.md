@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M5 complete on feature/ai-commander; M6.1 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M5 and M6.1 complete on feature/ai-commander; M6.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -51,7 +51,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate:** multiple-observer cases, out-of-order observations, stale clues/old epochs and floor transitions pass; no cross-floor tactical leak.
 
 ## M6 — Order Processing (M2, M5)
-- [ ] M6.1 Build parser/envelope and per-order validator; verify target validity, reachability, clue ID, duplicates, and live NPC identity.
+- [x] M6.1 Build parser/envelope and per-order validator; verify target validity, reachability, clue ID, duplicates, and live NPC identity. Five unit tests and three actual-game fixtures pass; full offline suite 94/94. Read-only geometry probes preserve live tasks/routes/doors, reject duplicate groups and invalid targets independently, and recheck authorized clue age/roster/lifetime. Review fix for long generated clue IDs passes all five unit tests (PROGRESS). Dispatch/request correlation remain M6.2/M6.3.
 - [ ] M6.2 Implement dispatcher for partial acceptance/update, idempotent task matching, current COMBAT preservation and log reasons.
 - [ ] M6.3 Add request token/session/floor correlation/invalidation primitives; mock stale responses before full scheduler.
 **Gate:** valid independent orders applied, invalid rejected with reason, same task keeps progress, absent orders preserve tasks, wrong-floor/dead NPC not affected.

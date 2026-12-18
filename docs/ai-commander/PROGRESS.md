@@ -1,15 +1,66 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3/M4/M5 COMPLETE; M6-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M2/M3/M4/M5 COMPLETE; M6 IN_PROGRESS (M6.1 COMPLETE);
+M7-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M6.1 (decision envelope/parser and live per-order validation), as documented
+continue M6.2 (partial dispatcher, idempotent assignment and reason records), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
-## Latest supervisor increment - M5.3 (2026-12-18, prior HEAD 6554851)
+## Latest supervisor increment - M6.1 (2026-12-18, prior HEAD ec6222e)
+- Started clean on feature/ai-commander; read root instructions/all seven feature
+  documents and inspected status/diff/history. No interrupted work or ownership
+  ambiguity. Completed one focused task, M6.1; M6 gate remains open. All changes
+  remain unstaged for the host Supervisor; no Git metadata writes.
+- Added commander/order-validator.js: bounded strict JSON envelope parsing,
+  canonical six-command normalization, independent accepted/rejected entries,
+  reject-all duplicate NPC groups, live floor/alive identity, legal target and
+  authorized unexpired clue checks. Invalid whole envelopes expose a fixed code;
+  per-order diagnostics retain only index/optional enemyId/reason. No task changes.
+- Opt-in createFloorOrderValidator checks the executor's actual shortest route
+  and static local geometry using existing bounded planners on copied actors and
+  open door copies. Includes doorway recovery, physical doors/swept portal legs,
+  legal endpoint checks, SEARCH points and nearest allowed PATROL entry. Never
+  ticks a probe, opens a live door, installs a route or reads hidden player truth.
+- Five unit fixtures cover parsing/bounds, copied six-command normalization,
+  invalid shapes/types/targets/radii, partial/empty output, duplicate groups,
+  live identity and authorized clue age/copying. Three game-VM fixtures cover
+  closed-door routes, unchanged live task/route/world, hidden-player independence,
+  disconnected/missing-door/blocked geometry, actual hearing registry/expiry,
+  dead/removed/other-floor NPCs, doorway recovery and lifecycle invalidation.
+- Focused PowerShell: `node.exe --test tests/order-validator.test.cjs`.
+  Git Bash: `node.exe --test tests/order-validator.test.cjs`.
+  Exit 0, 5 passed, 0 failed, 659ms.
+- VM PowerShell: `node.exe --test --test-name-pattern='order validator' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='order validator' tests/baseline.test.cjs`.
+  Exit 0, 3 passed, 0 failed, 2881ms.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 94 passed, 0 failed, 144032ms. Review found generated clue IDs can
+  exceed 128 chars because they include the complete scope. Removed that clue-ID
+  limit (whole response still capped at 128KiB), added regression and reran the
+  five unit tests: same PowerShell/Git Bash unit command, exit 0, 5/5, 265ms.
+  No game-adapter changes after full suite; this final clue-policy adjustment is
+  covered by the focused rerun. No failed tests in this increment.
+- Reviewed runtime/test/new module and documentation diff; PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS and PROGRESS updated for host checkpoint.
+- Limits: validation only; no dispatch, accepted-intent storage or active request
+  correlation yet. Static conservative geometry may reject tight/alternate paths;
+  transient actor occupancy stays execution-time bounded navigation. No complete
+  browser playthrough, visuals/audio or provider claims. No blocker, external or
+  paid requests, secrets, services, global changes, deployment or Git writes.
+- Next exact action: M6.2 add partial dispatcher over fresh validator results and
+  existing taskExecution.assign; preserve absent/invalid NPC tasks, identical
+  active SEARCH/PATROL progress and live COMBAT. Return sanitized per-entry
+  APPLIED/UNCHANGED/rejected reasons for M11 logging, and preserve intent on whole
+  envelope rejection. M6.3 then binds dispatch to local session/floor/request
+  tokens and rejects stale responses before any assignment or intent update.
+
+## Prior supervisor increment - M5.3 (2026-12-18, prior HEAD 6554851)
 - Started clean on feature/ai-commander; inspected Git status/diff/history,
   root instructions and all seven feature docs. Prior M5.2 work is in the host
   checkpoint; no unfinished changes or ownership ambiguity. Completed one task,

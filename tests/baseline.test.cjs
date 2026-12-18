@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 8, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 9, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -62,9 +62,100 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/current-state.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/session-log.js'), 'utf8'),
     context, { filename: 'commander/session-log.js', timeout: 10000 });
-  vm.runInContext(scripts[7][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/order-validator.js'), 'utf8'),
+    context, { filename: 'commander/order-validator.js', timeout: 10000 });
+  vm.runInContext(scripts[8][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
+
+test('order validator probes six commands across closed doors without changing live tasks, routes or world', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'validator',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+    f.enemies=[e]; Object.assign(game.player,{x:-1000,y:-1000});
+    const ex=enableEnemyTasks(f,e,{sessionId:'s',floorEpoch:'f'});
+    ex.assign({enemyId:e.id,type:'SEARCH',target:{roomId:'6'}});
+    updateEnemies(.04,blockers(f));
+    const before=JSON.stringify({enemy:e,doors:f.doors}), task=JSON.stringify(ex.getTask()), route=e.navigation;
+    const destination=BlindSpotRoomGraph.createRoomGraph(f.rooms).getNeighbors(6)[0];
+    if(destination===undefined) return 'fixture';
+    const clue={clueId:'heard',detectedAt:0,estimatedPosition:{roomId:String(destination),x:150,y:150},trueSource:{x:1,y:2}};
+    const v=createFloorOrderValidator(f,id=>id==='heard'?clue:null);
+    for(const [type,target] of [['MOVE',{roomId:String(destination)}],
+      ['MOVE',{roomId:String(destination),position:{x:150,y:150}}],
+      ['GUARD',{roomId:String(destination),x:150,y:150}],['SEARCH',{roomId:String(destination)}],
+      ['PATROL',{roomId:String(destination),radius:0}],['PATROL',{roomId:String(destination),radius:1}],
+      ['INVESTIGATE',{clueId:'heard'}],['IDLE',null]]) {
+      const r=v.validate(JSON.stringify({tacticalIntent:'Probe',orders:[{enemyId:e.id,type,target}]}));
+      if(!r.ok || r.accepted.length!==1) return type+':'+JSON.stringify(r);
+    }
+    if(before!==JSON.stringify({enemy:e,doors:f.doors}) || task!==JSON.stringify(ex.getTask()) || route!==e.navigation) return 'mutation';
+    Object.assign(game.player,{x:9999,y:9999,hp:1});
+    const input={tacticalIntent:'Same',orders:[{enemyId:e.id,type:'MOVE',target:{roomId:String(destination)}}]};
+    const a=JSON.stringify(v.validate(input)); Object.assign(game.player,{x:10,y:10,hp:99});
+    if(a!==JSON.stringify(v.validate(input))) return 'hidden dependency';
+    e.hp=0;
+    if(v.validate(input).rejected[0].code!=='DEAD_ENEMY') return 'live death';
+    invalidateEnemyRoutes();
+    return v.validate(input).code==='STALE_SCOPE' ? 'ok' : 'lifetime';
+  })()`), 'ok');
+});
+
+test('order validator rejects actual disconnected, illegal, missing-door and blocked-route targets', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'validator',...center(6),roomId:6,radius:11,hp:50,angle:0}; f.enemies=[e];
+    const v=createFloorOrderValidator(f), input=(target,type='MOVE')=>({tacticalIntent:'',orders:[{enemyId:e.id,type,target}]});
+    const code=(target,type)=>v.validate(input(target,type)).rejected[0]?.code;
+    if(code({roomId:'6',position:{x:0,y:150}})!=='INVALID_TARGET') return 'wall';
+    if(code({roomId:'99'})!=='INVALID_TARGET') return 'room';
+    const to=f.rooms[6].links[0], door=roomDoors(f,6).find(d=>d.roomA===to || d.roomB===to);
+    const originalDoors=f.doors; f.doors=f.doors.filter(d=>d!==door);
+    if(code({roomId:String(to)})!=='UNREACHABLE_TARGET') return 'missing door';
+    f.doors=originalDoors;
+    const original=f.rooms.map(r=>r.links); f.rooms.forEach(r=>r.links=[]);
+    if(code({roomId:String(to)})!=='UNREACHABLE_TARGET') return 'disconnected';
+    f.rooms.forEach((r,i)=>r.links=original[i]);
+    // A legal endpoint on the far side of a full-height furniture barrier.
+    Object.assign(e,{x:center(6).x-60});
+    f.furniture=[{roomId:6,bounds:{x:center(6).x-5,y:center(6).y-150,w:10,h:300}}];
+    if(code({roomId:'6',position:{x:210,y:150}})!=='UNREACHABLE_TARGET') return 'local barrier';
+    f.furniture=[{roomId:6,bounds:{x:center(6).x-150,y:center(6).y-150,w:300,h:300}}];
+    if(code({roomId:'6'},'SEARCH')!=='UNREACHABLE_TARGET' ||
+       code({roomId:'6',radius:0},'PATROL')!=='UNREACHABLE_TARGET') return 'points';
+    const other=game.floors.find(other=>other!==f).enemies[0];
+    const r=v.validate({tacticalIntent:'',orders:[{enemyId:other.id,type:'IDLE',target:null},
+      {enemyId:'unknown',type:'IDLE',target:null},{enemyId:e.id,type:'IDLE',target:null}]});
+    return r.rejected[0].code==='WRONG_FLOOR' && r.rejected[1].code==='UNKNOWN_ENEMY' && r.accepted.length===1 ? 'ok' : 'identity';
+  })()`), 'ok');
+});
+
+test('order validator rechecks real authorized hearing clues, expiry, replacement and doorway recovery', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'validator',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+    f.enemies=[e]; Object.assign(game.player,{x:e.x-70,y:e.y});
+    const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope), memory=createFloorCurrentState(f,scope);
+    enableEnemyHearing(f,e,scope,()=>.5); emitPlayerSound('DASH');
+    for(const report of bus.takeReports()) memory.applyReport(report,0);
+    const clue=memory.snapshot().clues[0]; if(!clue) return 'fixture';
+    const v=createFloorOrderValidator(f,id=>memory.snapshot().clues.find(c=>c.clueId===id));
+    const input={tacticalIntent:'',orders:[{enemyId:e.id,type:'INVESTIGATE',target:{clueId:clue.clueId}}]};
+    if(v.validate(input).accepted.length!==1) return 'heard';
+    game.runTime=15;
+    if(v.validate(input).rejected[0].code!=='EXPIRED_CLUE') return 'age without refresh';
+    const door=roomDoors(f,6)[0]; Object.assign(e,{x:door.x,y:door.y});
+    const before=JSON.stringify(f.doors);
+    const r=v.validate({tacticalIntent:'',orders:[{enemyId:e.id,type:'MOVE',target:{roomId:String(roomAt(e.x,e.y))}}]});
+    if(r.accepted.length!==1 || JSON.stringify(f.doors)!==before) return 'portal recovery';
+    f.enemies=[];
+    if(v.validate(input).rejected[0].code!=='UNKNOWN_ENEMY') return 'removed';
+    return 'ok';
+  })()`), 'ok');
+});
 
 test('CurrentState floor history retains real hearing and task reports, expires clues and isolates revisits', () => {
   const run = boot();
