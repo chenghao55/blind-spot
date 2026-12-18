@@ -380,3 +380,21 @@ and a fixed-code suspension notice. M8.2/M8.3 temporary failure suspension is no
 superseded by this finite classified policy. Mock barrier errors remain generic;
 typed adapters are injected in deterministic tests, with no live API or network.
 No rule-based Commander takeover, services, secrets or external automation added.
+
+
+### M9.1 implementation note (2026-12-18)
+Follow audited M0.5 Node http / IPv4 loopback / 8787 / 128KiB body / neutral mock
+selection, with no dependency install. Add server/commander-server.cjs and a strict
+request-schema adapter reusing existing ContextBuilder sanitization and canonical
+comparison. Reject unknown/hidden fields and inconsistent derived/age/scope data,
+rather than silently stripping them. Preserve omission counters and canonical
+browser array ordering; key order is irrelevant. Context cap remains 64KiB.
+Bound body and provider waits (5s/10s), headers, connections and response envelopes;
+abort on disconnect/timeout, consume late output, no per-floor server state or
+provider retries. Keep partial acceptance at the browser: server validates whole
+decision envelope, not current game geometry or freshness. Default provider is
+existing offline empty MockProvider; prompt/config expansion M9.2, static files/
+transport M9.3. Narrow route, local Host/Origin guards and no CORS permissions;
+these are local defaults, not public authentication/hosting readiness. JSON errors
+contain only fixed codes and validated rate delay, never raw exceptions. CLI is
+foreground and does not install/start a persistent service. No real API or keys.

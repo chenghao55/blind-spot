@@ -464,3 +464,24 @@ Git Bash: `node.exe --test --test-name-pattern='failure recovery|async lifecycle
 
 Full offline gate uses the previously documented node test wildcard. Browser
 pixels/audio/playthrough, hosted outage and live provider claims remain unverified.
+
+
+## M9.1 automated evidence
+Nine tests exercise strict request-schema copying/freezing and actual ContextBuilder
+output, unknown/hidden fields, inconsistent ages/scope/player state and budgets;
+real ephemeral loopback POST correlation/default mock/partial individual orders;
+wrong route/method/media/encoding/Host/Origin/fetch-site rejection before provider;
+invalid JSON/UTF-8, declared/chunked body bytes, exact 128KiB acceptance and multibyte
+limits; typed provider error redaction/status/rate delay; malformed whole output;
+provider timeout with noncooperative late rejection; slow-body deadline and client
+disconnect abort; raw malformed framing and oversized headers with fixed errors.
+Every server/socket is closed by fixtures. No external provider/network service,
+key, install or paid call; static/browser transport gate remains M9.3.
+
+PowerShell: `node.exe --test tests/commander-server.test.cjs`
+
+Git Bash: `node.exe --test tests/commander-server.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`

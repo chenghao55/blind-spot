@@ -518,3 +518,67 @@ a fixed-code Commander notice. Reconfigure to retry after correcting configurati
 or choose off/mock. Manual-only fixture mode remains explicitly stepped as before;
 the finite automatic retry policy applies to automatic:true. Still no HTTP server,
 real/paid provider or credentials are required for any of these offline tests.
+
+
+## M9.1 local HTTP decision endpoint
+Audited stack: Node built-in http, no install/framework/database. From repository
+root, start the foreground offline mock endpoint:
+
+PowerShell: `node.exe server/commander-server.cjs`
+
+Git Bash: `node.exe server/commander-server.cjs`
+
+CLI binds only 127.0.0.1:8787. Stop with Ctrl+C. This increment serves only the
+endpoint, not static game files; same-origin static serving/browser transport
+remain M9.3. Existing index.html off/manual/mock modes remain unchanged. No env
+key, paid provider, external network service or deployment is configured.
+
+POST /api/commander/decide accepts application/json (optional charset=utf-8),
+identity encoding and strict UTF-8 JSON. Request shape is exactly {requestId,
+context}; context.schemaVersion=1. requestId is opaque, nonblank and <=512 chars,
+echoed only after validation. Total raw body <=131072 bytes, including declared
+length and actual chunked bytes; context JSON <=65536 UTF-8 bytes. Read deadline
+5s, provider deadline 10s. Partial/slow input cannot retain a request indefinitely.
+The factory createCommanderServer accepts a trusted provider and bounded positive
+integer readTimeoutMs/providerTimeoutMs overrides <=60s for local tests/adapters.
+It returns a Node HTTP server; tests bind an ephemeral IPv4 loopback port and close
+all sockets. CLI exposes no host/provider/key override. Connections cap at 32,
+header bytes at 8192, parsed header count at 32; responses close the connection.
+
+server/request-schema.cjs reuses the shipped ContextBuilder and CurrentState/
+report sanitizers, then compares canonical data to reject everything they would
+remove, normalize or truncate. Accept key order differences, require the canonical
+array/selection representation produced by the actual browser ContextBuilder.
+Validate copied core map/agents/observers, derived player knowledge, ages/scopes,
+clues/search/events, intent/feedback/triggers and omission counters. Omission
+counts are nonnegative safe integers preserved from client truncation. Map max
+25 rooms, own-agent max 128; finer geometry/live identity remains browser-owned.
+No hidden player HP/inventory/raw-source/debug fields or unknown envelope fields
+are forwarded. The provider receives a copied recursively frozen authorized
+context and AbortSignal, not request headers or engine/session log objects.
+
+Successful response: {requestId,decision:{tacticalIntent,orders}}. Reuse existing
+bounded decision-envelope parser; malformed whole output returns 502, while bad
+individual order entries remain available for independent live browser rejection.
+Server cannot certify current enemy/geometry/session validity; browser token and
+live order validation remain mandatory. Default provider returns an empty update,
+no strategy synthesis or retained floor/session memory. Provider-specific prompt/
+config and adapter expansion remain M9.2.
+
+Errors return {requestId?,error:{code,retryAfterMs?}}, no request/body/exception echo.
+Status codes: 400 invalid JSON/schema (INVALID_JSON/INVALID_REQUEST), 413 body
+limit, 415 media/encoding, 404 unknown path, 405 wrong method (Allow: POST),
+421 invalid Host, 403 cross-origin/fetch-site, 408 body timeout, 504 provider timeout,
+502 malformed response, 429 RATE_LIMIT, 503 sanitized provider/config/auth/network
+failure. RATE_LIMIT alone can return validated retryAfterMs and Retry-After seconds
+rounded up. Typed failures use the M8.4 classifier; raw messages/headers/stack/
+credentials never enter errors or logs. Parser errors receive a fixed empty 400;
+a closing connection never gets a second parser-error response after its reply.
+
+Host must match localhost/127.0.0.1 with the actual bound port. If supplied, Origin
+must equal http://Host; cross-site/same-site fetch metadata is rejected. No CORS
+allow headers, file-origin access, public exposure/authentication or hosted abuse
+protection is claimed. All responses use no-store and nosniff. Provider timeout,
+client abort/disconnect or reply aborts the request signal and clears its timer;
+late promises are consumed with no second response. No automatic server retries.
+Loopback tests make no real/paid provider calls and leave no running service.

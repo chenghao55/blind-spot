@@ -2,14 +2,53 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8 COMPLETE; M9/M11-M12 NOT_STARTED;
+M7/M8 COMPLETE; M9 IN_PROGRESS (M9.1 COMPLETE); M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M9.1 (local structured endpoint and request validation), as documented
+continue M9.2 (provider adapter, minimal prompt and local configuration), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M9.1 (2026-12-18, prior HEAD 1f58448)
+- User requested original-project implementation, tests/progress and local commit.
+  Started clean on feature/ai-commander; reviewed root policy, server/context/
+  partial-acceptance contracts and audited M0.5 Node http/loopback/8787 defaults.
+- Added dependency-free server/commander-server.cjs and request-schema.cjs. Narrow
+  POST decision route defaults to existing neutral offline mock; no env/API key,
+  database, install, real provider or browser runtime change. Static game serving,
+  browser transport M9.3; six-part prompt/provider configuration M9.2.
+- Strict raw body (128KiB) and context (64KiB) bounds, UTF-8 JSON/schema, copied/
+  frozen authorized context via existing ContextBuilder and exact canonical
+  comparison. Reject hidden/unknown fields and inconsistent scopes/ages/state.
+  Preserve omission counts. Existing bounded response parser retains individually
+  invalid orders for live browser rejection; server cannot validate engine truth.
+- Local Host/Origin/fetch-site guards, no CORS grants, bounded header/connections,
+  5s body / 10s provider deadlines. Disconnect/reply/timeout abort and clear timers;
+  ignore late results. Error bodies use fixed codes/rate delay only, no raw data.
+- First focused PowerShell: `node.exe --test tests/commander-server.test.cjs`.
+  Git Bash: `node.exe --test tests/commander-server.test.cjs`.
+  Exit 1, 7 passed/1 failed, 348ms: GET fixture sent body without explicit length,
+  producing a second parser error after the method response. Fixed test framing
+  and hardened closing sockets against duplicate parser replies. Rerun 8/8 passed
+  (315ms); added exact/multibyte body boundaries and raw parser/header coverage.
+- Final focused same PowerShell/Git Bash command: exit 0, 9 passed/0 failed,
+  342ms. Node syntax checks for both server files exit 0. Tests use ephemeral
+  127.0.0.1 sockets and injected mock/error adapters, closed after every fixture.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 159 passed/0 failed/0 skipped, 199261ms. No source/test changes after
+  final run. M9.1 complete; M9 overall remains IN_PROGRESS.
+- Reviewed server/schema/tests and documentation; PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0. User-authorized local feature commit
+  includes code/tests/checkpoint; no main change or push.
+- Reviewed boundaries and implementation; local-only evidence, not browser HTTP
+  transport/playthrough, paid API, cloud security or production readiness. CLI
+  8787 documented; tests bind ephemeral ports, no service left running. No blocker,
+  external automation, secrets, deployment, push or global configuration changes.
+- Next exact action after checkpoint: M9.2 provider adapter/prompt/local config/env
+  examples using the same contract and offline mock; real model remains M10 gated.
 
 ## Manual implementation increment - M8.4 (2026-12-18, prior HEAD e492840)
 - User requested original-project M8.4 and an automatic local commit. Started
