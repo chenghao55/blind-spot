@@ -583,6 +583,7 @@
   <script src="commander/current-state.js"></script>
   <script src="commander/session-log.js"></script>
   <script src="commander/order-validator.js"></script>
+  <script src="commander/order-dispatcher.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -881,7 +882,7 @@
           exits: [...f.stairs.map(st => localExit(st, 'STAIRS')), ...(f.exit ? [localExit(f.exit, 'EXIT')] : [])] },
         enemies: ownAgentSnapshots(f) }, () => epoch === navigationEpoch && floorNow() === f);
     }
-    // Read-only external-order validation seam; dispatch/request lifetime are M6.2/M6.3.
+    // Read-only external-order validation seam; request lifetime remains M6.3.
     function createFloorOrderValidator(f, getClue = () => null) {
       if (floorNow() !== f) throw new Error('inactive floor');
       if (typeof getClue !== 'function') throw new TypeError('clue lookup must be a function');
@@ -947,6 +948,24 @@
         }
       };
       return Object.freeze({ validate: input => BlindSpotOrderValidator.validateDecision(input, live) });
+    }
+    // Opt-in partial dispatch into existing scoped executors. M7 owns setup.
+    function createFloorOrderDispatcher(f, scope, getClue = () => null) {
+      const validator = createFloorOrderValidator(f, getClue), epoch = navigationEpoch;
+      scope = { sessionId: scope?.sessionId, floorEpoch: scope?.floorEpoch };
+      if (![scope.sessionId, scope.floorEpoch].every(id => typeof id === 'string' && id.length > 0)) {
+        throw new TypeError('dispatcher requires session and floor scope');
+      }
+      return BlindSpotOrderDispatcher.createOrderDispatcher({
+        isCurrent: () => epoch === navigationEpoch && floorNow() === f,
+        validate: validator.validate,
+        assign(order) {
+          const executor = f.enemies.find(e => e.id === order.enemyId)?.taskExecution;
+          if (!executor?.acceptsSensorScope(scope)) return { ok: false, code: 'UNAVAILABLE_EXECUTOR' };
+          const result = executor.assign(order);
+          return { ok: true, changed: result.changed, taskId: result.task.taskId };
+        }
+      });
     }
     function enableFloorReports(f, scope) {
       if (floorNow() !== f) throw new Error('inactive floor');

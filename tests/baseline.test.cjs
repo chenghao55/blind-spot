@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 9, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 10, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -64,7 +64,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/session-log.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/order-validator.js'), 'utf8'),
     context, { filename: 'commander/order-validator.js', timeout: 10000 });
-  vm.runInContext(scripts[8][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/order-dispatcher.js'), 'utf8'),
+    context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
+  vm.runInContext(scripts[9][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -1641,6 +1643,93 @@ test('sound interruption retains three SEARCH visits and combat resumes only the
     e.hp=0; updateEnemies(.04,blockers(f));
     let rejected=false; try {exec.assign(saved.order);} catch {rejected=true;}
     return rejected && exec.getReaction()===null && !e.navigation ? 'ok' : 'death';
+  })()`),'ok');
+});
+
+test('order dispatcher partially applies fresh orders and preserves absent, invalid and duplicate tasks', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[]; Object.assign(game.player,center(24));
+    const scope={sessionId:'dispatch',floorEpoch:'1'};
+    f.enemies=Array.from({length:4},(_,i)=>({id:'d'+i,...center(i),roomId:i,radius:11,hp:50,angle:0,state:'patrol'}));
+    const ex=f.enemies.map(e=>enableEnemyTasks(f,e,scope));
+    const idle=i=>({enemyId:'d'+i,type:'IDLE',target:null});
+    ex.forEach((e,i)=>e.assign(idle(i)));
+    const before=ex.map(e=>JSON.stringify(e.getTask()));
+    const dispatch=createFloorOrderDispatcher(f,scope);
+    const result=dispatch.dispatch({tacticalIntent:'partial',orders:[
+      {enemyId:'d0',type:'SEARCH',target:{roomId:'0'}},
+      {enemyId:'d1',type:'MOVE',target:{roomId:'1',position:{x:0,y:0}}},
+      idle(2), {...idle(2),type:'INVALID'}]});
+    if(result.outcomes.map(o=>o.status).join(',')!=='APPLIED,REJECTED,REJECTED,REJECTED') return 'statuses';
+    if(result.outcomes[1].code!=='INVALID_TARGET' || result.outcomes[2].code!=='DUPLICATE_ENEMY') return 'reasons';
+    if(ex.slice(1).some((e,i)=>JSON.stringify(e.getTask())!==before[i+1])) return 'preservation';
+    if(dispatch.getTacticalIntent()!=='partial') return 'intent';
+    const saved=JSON.stringify(ex.map(e=>e.getTask()));
+    if(dispatch.dispatch({tacticalIntent:'empty',orders:[]}).outcomes.length) return 'empty';
+    if(dispatch.dispatch('{bad').ok || dispatch.getTacticalIntent()!=='empty') return 'malformed';
+    if(JSON.stringify(ex.map(e=>e.getTask()))!==saved) return 'empty mutation';
+    f.enemies[1].hp=0;
+    if(dispatch.dispatch({tacticalIntent:'live',orders:[idle(1)]}).outcomes[0].code!=='DEAD_ENEMY') return 'death';
+    const retained=JSON.stringify(ex[0].getTask());
+    invalidateEnemyRoutes();
+    if(dispatch.dispatch({tacticalIntent:'stale',orders:[idle(0)]}).code!=='STALE_SCOPE' ||
+        dispatch.getTacticalIntent()!=='live') return 'scope';
+    return retained ? 'ok' : 'missing task';
+  })()`),'ok');
+});
+
+test('order dispatcher keeps SEARCH and PATROL progress and maintains actual combat on replacement', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const scope={sessionId:'dispatch',floorEpoch:'1'};
+    const e={id:'d',...center(0),roomId:0,radius:11,hp:50,angle:0,state:'patrol',aim:0,cooldown:0,flash:0}; f.enemies=[e];
+    Object.assign(game.player,center(24));
+    const ex=enableEnemyTasks(f,e,scope), dispatch=createFloorOrderDispatcher(f,scope);
+    const send=order=>dispatch.dispatch({tacticalIntent:'test',orders:[order]});
+    const search={enemyId:e.id,type:'SEARCH',target:{roomId:'0'}};
+    send(search);
+    for(let i=0;i<2500 && ex.getTask().progress.visitedPoints?.length!==3;i++) ex.tick(.04);
+    const saved=JSON.stringify(ex.getTask());
+    if(ex.getTask().progress.visitedPoints.length!==3 || send(search).outcomes[0].status!=='UNCHANGED' ||
+        JSON.stringify(ex.getTask())!==saved) return 'search reset';
+    const patrol={enemyId:e.id,type:'PATROL',target:{roomId:'0',radius:0}};
+    send(patrol); for(let i=0;i<30;i++) ex.tick(.04);
+    const patrolSaved=JSON.stringify(ex.getTask());
+    if(send(patrol).outcomes[0].status!=='UNCHANGED' || JSON.stringify(ex.getTask())!==patrolSaved) return 'patrol reset';
+    Object.assign(e,center(0)); e.angle=0;
+    Object.assign(game.player,{x:210,y:150,hp:100});
+    ex.observeVisual({position:{roomId:'0',x:210,y:150},observedAt:0});
+    const idle={enemyId:e.id,type:'IDLE',target:null};
+    if(send(idle).outcomes[0].status!=='APPLIED' || ex.getBehavior()!=='COMBAT') return 'combat replaced';
+    let fired=false;
+    for(let i=0;i<45;i++) {updateEnemies(.04,blockers(f)); if(game.effects.some(effect=>effect.enemy)) fired=true;}
+    if(!fired || ex.getBehavior()!=='COMBAT' || ex.getTask().order.type!=='IDLE') return 'combat stopped';
+    // A terminal assignment is a new assignment when issued again.
+    Object.assign(game.player,center(24)); e.alerted=false; e.lostSight=0;
+    ex.observeVisual(null);
+    const move={enemyId:e.id,type:'MOVE',target:{roomId:'0'}};
+    send(move); for(let i=0;i<100;i++) ex.tick(.04);
+    const terminal=ex.getTask();
+    if(terminal.status!=='COMPLETED' || send(move).outcomes[0].status!=='APPLIED' || ex.getTask().taskId===terminal.taskId) return 'terminal';
+    return 'ok';
+  })()`),'ok');
+});
+
+test('order dispatcher rejects unavailable and mismatched executors without resetting them', () => {
+  const run=boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'d',...center(0),roomId:0,radius:11,hp:50,angle:0}; f.enemies=[e];
+    const scope={sessionId:'s',floorEpoch:'f'}, d=createFloorOrderDispatcher(f,scope);
+    const input={tacticalIntent:'valid',orders:[{enemyId:e.id,type:'IDLE',target:null}]};
+    if(d.dispatch(input).outcomes[0].code!=='UNAVAILABLE_EXECUTOR') return 'missing';
+    const ex=enableEnemyTasks(f,e,{...scope,floorEpoch:'other'});
+    ex.assign(input.orders[0]); const before=JSON.stringify(ex.getTask());
+    if(d.dispatch(input).outcomes[0].code!=='UNAVAILABLE_EXECUTOR' || JSON.stringify(ex.getTask())!==before) return 'mismatch';
+    d.dispose();
+    return d.getTacticalIntent()===null && d.dispatch(input).code==='STALE_SCOPE' ? 'ok' : 'disposed';
   })()`),'ok');
 });
 

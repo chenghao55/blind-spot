@@ -82,6 +82,19 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M6.2: order-dispatcher.js synchronously runs fresh validation for every dispatch,
+then assigns only independent accepted entries through existing scoped executors.
+It returns ordered APPLIED/UNCHANGED/REJECTED outcomes with local task IDs or
+fixed codes for M11 logging; raw rejected fields and exception text are omitted.
+Missing, disposed or mismatched executors reject UNAVAILABLE_EXECUTOR rather
+than silently replacing a controller. M7 owns automatic executor initialization.
+The existing executor preserves normalized active task progress and local COMBAT.
+Every valid envelope, including empty or all-rejected orders, updates the brief
+tactical intent; malformed/stale envelopes preserve it. Dispatcher disposal clears
+intent and seals writes. Its floor adapter captures navigation lifetime and a
+copied session/floor scope; M6.3 must additionally gate asynchronous request
+tokens/timeouts before dispatch. M7 must create a fresh dispatcher each epoch.
+
 M6.1: order-validator.js accepts a JSON decision string or copied JSON object;
 the exact envelope is {tacticalIntent, orders}. Reject malformed structure, intent
 over the existing 500-character cap, more than 128 entries, or more than 128KiB

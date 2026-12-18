@@ -1,16 +1,53 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
-M2/M3/M4/M5 COMPLETE; M6 IN_PROGRESS (M6.1 COMPLETE);
+M2/M3/M4/M5 COMPLETE; M6 IN_PROGRESS (M6.1-M6.2 COMPLETE);
 M7-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M6.2 (partial dispatcher, idempotent assignment and reason records), as documented
+continue M6.3 (request token correlation and invalidation), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
 
-## Latest supervisor increment - M6.1 (2026-12-18, prior HEAD ec6222e)
+## Latest supervisor increment - M6.2 (2026-12-18, prior HEAD a3233ae)
+- Started clean on feature/ai-commander; read root instructions/all seven feature
+  documents and inspected status/diff/history. No interrupted changes or ownership
+  ambiguity. Completed one focused task, M6.2; M6 gate remains open.
+- Added opt-in commander/order-dispatcher.js and createFloorOrderDispatcher.
+  Each synchronous dispatch validates fresh live state before applying independent
+  accepted entries to existing matching scoped executors. Missing/disposed/wrong-
+  scope executors reject UNAVAILABLE_EXECUTOR. No automatic setup or network.
+- Ordered APPLIED/UNCHANGED/REJECTED records carry local task ID or fixed reason
+  for M11 logging. Omitted/invalid/duplicate NPC tasks remain intact. Existing
+  normalized active orders keep task/progress; changed orders preserve COMBAT.
+  Valid empty/all-rejected envelopes update intent; malformed/stale input retains
+  it. Disposal clears intent and seals dispatch. New epoch setup remains M7.
+- Three actual-game VM fixtures cover mixed/empty/malformed updates, reason
+  codes, death/lifecycle checks, unavailable/mismatched executors, three retained
+  SEARCH visits, exact PATROL snapshots, actual combat firing and terminal reuse.
+- Focused PowerShell: `node.exe --test --test-name-pattern='order dispatcher' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='order dispatcher' tests/baseline.test.cjs`.
+  First run: exit 1, 2 passed/1 failed (3634ms): injected visual sight was still
+  active in terminal MOVE fixture. Added the legitimate sight-loss signal before
+  assignment; rerun exit 0, 3 passed/0 failed, 4401ms. No runtime fix needed.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 97 passed/0 failed, 150027ms. No runtime/test edits after this run.
+- Reviewed runtime/new module/test and documentation diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending warnings
+  only. TASKS/PROGRESS updated; changes left unstaged for host checkpoint.
+- Limits: synchronous opt-in dispatch only; async token/timeout/supersession
+  isolation remains M6.3, automatic wiring M7, persistence of decision records
+  M11. No browser playthrough/visual/audio/provider claims. No blocker, Git writes,
+  secrets, external/paid requests, global changes, deployment or background service.
+- Next exact action: M6.3 add client-owned request tokens tied to session/floor,
+  decision ID and snapshot version; invalidate on timeout/cancel/supersession and
+  lifecycle. Reject stale responses before task or intent mutation; allow changed
+  observation revisions when current targets are still valid. Test mock delayed
+  responses deterministically before building the M7/M8 async pipeline.
+
+## Prior supervisor increment - M6.1 (2026-12-18, prior HEAD ec6222e)
 - Started clean on feature/ai-commander; read root instructions/all seven feature
   documents and inspected status/diff/history. No interrupted work or ownership
   ambiguity. Completed one focused task, M6.1; M6 gate remains open. All changes

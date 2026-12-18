@@ -187,6 +187,16 @@ retention across floors remains M5.3/M11.
 | CTX-04 | Prompt inspection | Correct audited rules, available orders/limitations/objective, no tactical prescriptions or secret credentials |
 
 ## Order Processing (M6)
+M6.2 evidence: three actual-game `order dispatcher` fixtures cover mixed valid/
+invalid/duplicate/absent entries, empty and malformed decisions, intent retention,
+fresh death checks, unavailable/wrong-scope executors and lifecycle disposal.
+Identical SEARCH at three visited points and active PATROL keep exact task
+snapshots; changed orders preserve real combat firing, and completed MOVE can be
+issued anew. Async request correlation remains M6.3; automatic wiring remains M7.
+
+- PowerShell: `node.exe --test --test-name-pattern='order dispatcher' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='order dispatcher' tests/baseline.test.cjs`
+
 M6.1 evidence: five order-validator unit tests cover strict bounded envelope
 parsing, empty/partial decisions, all six canonical shapes, copied results,
 invalid targets/types/radii, live NPC identity, reject-all duplicate groups,
