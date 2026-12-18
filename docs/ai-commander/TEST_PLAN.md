@@ -146,6 +146,18 @@ sight. Legacy alert/lastSeen do not create reports. Real report-bus consumers an
 autonomous sensor wiring remain M4.3/M4.4; browser playthrough remains M12.
 
 ## Memory/context (M5/M7)
+M7.1 automated evidence: six context-builder tests cover CTX-01 through CTX-03
+at the pure memory boundary: copied/frozen explicit fields, hidden/debug/source/
+uncertainty exclusion, multiple observers and death, historical observation ages,
+expired clues and search results, intent/feedback/trigger bounds, invalid scope/
+room/time rejection, low-priority trimming, a multibyte flood at the default
+64KiB cap, oversized core failure and unchanged floor history. A separate VM
+loads classic browser modules without Node globals. Game pipeline wiring and
+full browser scenarios remain M7.3/M12; server prompt remains M9.
+
+- PowerShell: `node.exe --test tests/context-builder.test.cjs`
+- Git Bash: `node.exe --test tests/context-builder.test.cjs`
+
 M5.3 automated evidence: session-log tests cover all report families, copied
 whitelists, floor retention/revisit rejection, new-session reset, closure,
 retained-window dedupe, oldest-event eviction, oversized-event rejection,

@@ -82,6 +82,27 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M7.1: context-builder.js synchronously reads snapshot and selectRelevant from the
+same trusted floor memory. Reuse CurrentState's core map/agent sanitization and
+typed report sanitization; reconstruct global player knowledge from per-observer
+records instead of forwarding a player/cache/debug object. No full history or
+session diagnostics are read. Copy explicit fields, preserve historical search
+results and selected clue expiration, recompute simulation ages, then recursively
+freeze the result. snapshotVersion is the source revision, never the temporary
+sanitizer's revision. Observation weapon remains omitted under the M4 rule.
+Intent caps at 500 characters; feedback and trigger lists cap at 10 each. Feedback
+uses known agent IDs and bounded uppercase reason codes; message repeats the code
+instead of forwarding raw rejected output/error text. Request-specific intent,
+feedback and triggers are supplied by the trusted floor owner (M7.3), never pulled
+from cross-floor diagnostics. Default empty intent/feedback provides fresh setup.
+The serialized context, including omission counts, caps at 65536 UTF-8 bytes;
+tests may lower this cap. Trim oldest position events first, then routine task/
+local results, search records and expired clues, then live clues, then remaining
+discrete events. Ties follow stable selection order. Core map/agents/observers/
+player and bounded continuity fields are never partially truncated: if they do
+not fit, return CONTEXT_TOO_LARGE with no context. Invalid data returns
+INVALID_CONTEXT. This pure module is not loaded by the game until M7.3 wiring.
+
 M6.3: decision-requests.js owns one logical active token with frozen local
 session/floor/decision/request/snapshot metadata and object-identity checks.
 Transport echoes only requestId; a matching echo without the original local

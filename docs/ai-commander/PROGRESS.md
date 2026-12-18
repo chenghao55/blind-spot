@@ -2,13 +2,57 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_GATED.
+M7 IN_PROGRESS (M7.1 COMPLETE); M8-M9/M11-M12 NOT_STARTED;
+M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M7.1 (whitelisted bounded immutable context builder), as documented
+continue M7.2 (deterministic offline provider interface and scripted mock), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M7.1 (2026-12-18, prior HEAD a1730be)
+- Started clean on feature/ai-commander; read root instructions and feature
+  documents, inspected status/diff/history. No interrupted work or ownership
+  ambiguity. Completed one focused task, M7.1; M7 integration gate remains open.
+- Added commander/context-builder.js, a synchronous pure memory boundary with
+  copied explicit fields and recursive freezing. Reuses map/agent and typed-report
+  sanitizers, reconstructs aggregate visibility from authorized observers and
+  retains historical observations after death. No world/session-log/history read.
+  Includes source revision, simulation ages, selected clue expiry/search results,
+  bounded intent, coded feedback/triggers and explicit omission counts.
+- Enforces 65536 serialized UTF-8 bytes (configurable downward), evicting oldest
+  low-priority selections first. Core map/agents/player/observers remain intact;
+  oversized core returns CONTEXT_TOO_LARGE. Bad scope/room/time/shape returns
+  INVALID_CONTEXT without exposing raw input/error details.
+- Six deterministic tests cover whitelist injection, input mutation/frozen output,
+  observer/death aggregation, ages/expiry, count/continuity limits, truncation
+  priority, default-cap multibyte flood, oversized core, invalid selection and
+  classic browser-module loading without Node globals. No network or timers.
+- Focused PowerShell: `node.exe --test tests/context-builder.test.cjs`.
+  Git Bash: `node.exe --test tests/context-builder.test.cjs`.
+  Exit 0, 6 passed/0 failed, 214ms. Initial five-test run also passed (212ms);
+  added the explicit default-cap multibyte flood assertion before the final run.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 109 passed/0 failed, 207239ms. This run loaded the original five
+  context tests before the sixth default-cap flood test was added; that final
+  test-only addition is covered by the six-test focused run above. No runtime
+  changes after the full run started; no test failures in this increment.
+- Reviewed new source/tests and documentation diff. TASKS/PROGRESS updated;
+  PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0,
+  line-ending warnings only. Changes remain unstaged for host checkpoint.
+  No Git metadata writes.
+- Limits: standalone context module, deliberately not loaded by index.html until
+  M7.3 pipeline wiring. No provider, scheduler, transport or automatic lifecycle
+  setup. Browser playthrough/pixels/audio and live integration remain unverified.
+  No blocker, external/paid calls, secrets, background services, global changes
+  or deployment.
+- Next exact action: M7.2 add dependency-free CommanderProvider contract and a
+  deterministic scripted MockProvider returning copied structured decisions as
+  promises. Exercise empty/partial/six-command fixtures and cancellation without
+  credentials, network or strategy takeover; then M7.3 wires the manual pipeline
+  and resets floor-owned intent/feedback on lifecycle transitions.
 
 ## Latest supervisor increment - M6.3 (2026-12-18, prior HEAD bae9d26)
 - Started clean on feature/ai-commander; read root instructions and all seven
