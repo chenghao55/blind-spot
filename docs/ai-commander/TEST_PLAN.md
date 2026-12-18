@@ -533,3 +533,28 @@ off/local selection and return to menu. Initial negative-dt RangeError was fixed
 and the page reloaded before successful repetition. Temporary tab/server closed.
 This is a smoke test; full human input/combat/floor/audio/session balance remains
 M12 and real-provider/cost/hosted-security claims remain unverified.
+
+
+## M11.1 automated evidence
+Six added session-log fixtures (nine total) cover authorized request/output
+whitelists and mutation isolation; raw header/error/hidden source rejection;
+accepted normalization vs rejected sentinels; typed state/retry/control/error/
+lifecycle records; cross-floor scope/sealing/final result; shared count/UTF-8
+budgets with oversize preservation; malformed envelope, invalid/unknown/empty
+usage and bounded ISO metadata. One HTTP test adds copied validated usage and
+nonblocking callback failure. Three actual-game VM fixtures cover correlated
+latency/output, state change coalescing, floor-retained diagnostics with empty
+new-floor tactical context, game result/restart, coded errors/retries, single
+cancel result with late-output isolation, optional usage and successful task
+dispatch even when a tiny log rejects the request snapshot for capacity.
+
+PowerShell: `node.exe --test tests/session-log.test.cjs tests/http-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/session-log.test.cjs tests/http-provider.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='whole-session diagnostics' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='whole-session diagnostics' tests/baseline.test.cjs`
+
+Existing manual and real-loopback HTTP game fixtures are rerun, plus the full
+wildcard suite. UI settlement/export gates remain open until M11.2/M11.3.

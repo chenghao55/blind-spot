@@ -435,3 +435,22 @@ already-issued RAF timestamp. Clamp at zero before strict local ticks; positive
 speed/physics limits remain unchanged. This fixes a concrete playable-integration
 blocker, backed by a regression fixture and repeated browser check. No real API,
 server-side game memory, deployment or external automation introduced.
+
+
+### M11.1 implementation note (2026-12-18)
+Extend schemaVersion 1 additively: keep existing typed report records and add
+explicit diagnostic records, shared 5000-entry/8MiB retention and drop accounting.
+Preserve floor segments and seal final result/ISO session start metadata. Reuse
+ContextBuilder, report sanitizer, decision parser and order normalizer; move
+browser session-log loading after these dependencies. Logs never feed context.
+Store full authorized request snapshots and only normalized accepted orders plus
+coded/sentinel rejected entries. Do not retain arbitrary malformed output, raw
+errors/headers or engine objects. Explicit optional token counts remain null if
+unknown; HTTP usage hook is validation-gated, copied and nonblocking, not a live
+provider/cost claim. Measure wall latency independently of sim timestamps.
+Compare compact own-agent state at pumps, excluding per-frame positions, angles
+and local progress; record actual changes plus existing exact terminal reports.
+Keep control/retry/lifecycle/errors as fixed shaped kinds. Cancel records once
+before scope teardown and late promises cannot append to a successor. Capacity
+failure never blocks gameplay. This prepares data only; settlement/export remain
+M11.2/M11.3, and no server persistence or live/paid provider is added.

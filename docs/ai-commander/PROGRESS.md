@@ -2,14 +2,55 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8/M9 COMPLETE; M11-M12 NOT_STARTED;
+M7/M8/M9 COMPLETE; M11 IN_PROGRESS (M11.1 COMPLETE); M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M11.1 (whole-session request/decision/state diagnostics), as documented
+continue M11.2 (collapsible settlement AI statistics/events/decisions), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M11.1 (2026-12-18, prior HEAD b00a52b)
+- User requested original-project M11.1 with testing/progress/local commit.
+  Started clean on feature/ai-commander; reviewed instructions, observability,
+  existing report log, pipeline/transport and lifecycle contracts. M10 stays gated.
+- Extended version-1 log with copied typed diagnostics alongside existing report
+  records, shared 5000-entry/8MiB budget/eviction, retained floor segments, bounded
+  ISO start metadata and sealed final result. No server persistence/database.
+- Added request/context, result/latency/accepted-output/coded-rejection, optional
+  usage, sampled compact own-agent state, retry/control/lifecycle and fixed error
+  records. Reuse existing validators/whitelists, drop raw hidden/debug/header/
+  malformed output fields. Unknown/empty usage null; no fabricated cost metrics.
+- Wired session-wide capture across floor entries/revisits and game reset/end.
+  Logs do not feed tactical memory. Cancellation emits one result before teardown,
+  late promises cannot overwrite it, and capacity/rejection never blocks dispatch.
+  Positions/angles/progress are not per-frame logged; observed stable state
+  transitions coalesce. M11.2 settlement and M11.3 download not implemented here.
+- Moved browser log script after its pure context/order dependencies; transport
+  forwards only validated available usage through a nonblocking diagnostic hook.
+- Initial existing log suite exit 0, 3/3 (256ms). Existing manual/real HTTP game
+  fixtures exit 0, 8/8 (16399ms). Initial expanded unit run 14/14 (248ms) and
+  new game fixtures 3/3 (4634ms), all without failures.
+- Final focused PowerShell: `node.exe --test tests/session-log.test.cjs tests/http-provider.test.cjs`.
+  Git Bash: `node.exe --test tests/session-log.test.cjs tests/http-provider.test.cjs`.
+  Exit 0, 15 passed/0 failed, 239ms (includes strict ISO and empty usage checks).
+- Final game PowerShell: `node.exe --test --test-name-pattern='whole-session diagnostics' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='whole-session diagnostics' tests/baseline.test.cjs`.
+  Exit 0, 3 passed/0 failed, 7607ms. Tests exercise actual adapters, not browser
+  pixels/full playthrough. No test failures in this increment.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 187 passed/0 failed/0 skipped, 214260ms. Runtime/tests unchanged after
+  final run. M11.1 complete; M11 overall remains IN_PROGRESS.
+- Reviewed runtime/log/transport/tests and documentation. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0. User-authorized local
+  feature commit includes implementation/tests/checkpoint; no main change/push.
+- Limits: offline unit/HTTP/VM evidence, optional usage from fixtures only; no
+  live model, actual cost, settlement UI/download, hosted or production claim.
+  No keys, paid calls, global services, Supervisor changes, deployment or push.
+- Next exact action after checkpoint: M11.2 collapsible settlement AI statistics,
+  events and decision records while preserving game result/restart controls.
 
 ## Manual implementation increment - M9.3 (2026-12-18, prior HEAD d017c67)
 - User requested original-project implementation, tests/progress and local commit.

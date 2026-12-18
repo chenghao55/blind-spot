@@ -691,3 +691,69 @@ loopback game-VM fixtures verify dispatch, async ticks, mode/off task continuity
 same-port outage/restart automatic recovery and real disconnect cancellation.
 Browser smoke verifies successful start, connected status, pause/off/local controls
 and return to menu. Full playthrough/input/combat/audio/balance remains M12.
+
+
+## M11.1 whole-session diagnostic records
+createSessionLog retains schemaVersion:1 with additive fields. snapshot returns
+{schemaVersion,sessionId,startedAt,floors,records,diagnostics,accepted,dropped,
+closed,result}. startedAt is a canonical 24-character ISO UTC string (injectable
+for deterministic callers); result is null until first close, then STOPPED/MENU/
+RESTART/VICTORY/GAME_OVER. Later close calls cannot overwrite a sealed result.
+Existing records remains the copied typed-report array. diagnostics is a separate
+copied array for the kinds below; both share one chronological retention ring,
+5000 records / 8MiB UTF-8 by default. accepted/dropped count both families.
+Floor metadata remains preserved, including separate entries for revisits. Oldest
+records evict across both families; a single oversized record rejects CAPACITY
+without erasing useful retained records. This is bounded diagnostics, not replay.
+
+appendDiagnostic accepts {recordId,sessionId,floorEpoch,timestamp,kind,data}; scope
+must match the active floor and timestamp must not precede its start. Wrong scope,
+closed, malformed, duplicate and capacity results are fixed status values, not
+throwing into gameplay. Dedupe covers retained (floorEpoch,recordId); report IDs
+use a separate key space. The copied payload is explicitly shaped by kind:
+
+- REQUEST_STARTED: requestId/decisionId, snapshotVersion, transport local/http and
+  immutable-snapshot context copied through ContextBuilder/report sanitizers.
+  Rebuild aggregate player knowledge, drop unknown/hidden/debug/header fields,
+  preserve valid omission counts and enforce current roster/scope and context cap.
+- REQUEST_FINISHED: requestId/decisionId, ok, fixed code, durationMs, decision,
+  outcomes and usage. durationMs is monotonic wall elapsed from logical request
+  creation through live validation or cancellation; timestamp remains simulation
+  ms. Code ACCEPTED means a valid envelope, not that every order was accepted.
+- Sanitized decision is null for malformed output, otherwise {tacticalIntent,
+  orders:[{index,order}|{index,invalid:true,enemyId?}]}. Only APPLIED/UNCHANGED orders
+  from known current agents retain canonical type/target; rejected/unknown entries
+  lose raw targets/extra fields. Outcomes retain index/status, known enemyId,
+  local taskId and fixed rejection code. No raw invalid body or provider error.
+- usage is null when absent/empty/unavailable; otherwise only nonnegative safe
+  integer inputTokens/outputTokens/totalTokens. No inference of costs or fake
+  zero usage. Provider diagnostic metadata has optional onUsage callback; HTTP
+  calls it only after correlation/output/usage validation. Callback failures do
+  not fail transport; pipeline copies only valid counts, including cancellation
+  isolation. No live usage/cost evidence is claimed by offline fixtures.
+- AGENT_STATE: previous (or null) and current {enemyId,hp,alive,behavior,task}; task
+  has taskId/order/status only. Own-agent changes are sampled at regular pipeline
+  pumps, compared without positions/angles/progress, and emitted only on change.
+  Reports retain exact terminal task outcomes. Intra-tick intermediate states may
+  coalesce; this is no frame-by-frame replay. Replacement identities and behavior/
+  status/HP/death changes remain observable without raw engine objects.
+- RETRY_STATE: kind/failures/retryAt/suspended from M8 policy on failure and changed
+  pump snapshots. retryAt uses the monotonic wall-clock domain; it is not sim time.
+- CONTROL: mode/off/mock, local/http transport and automatic boolean only; no
+  endpoint URL, headers, env or credentials. FLOOR_ENDED has a fixed lifecycle
+  reason. ERROR has only a fixed code and CONTEXT/ADMISSION stage.
+
+The browser fans typed reports and diagnostics into the same session log. Initial
+agent states/control/retry snapshot are recorded at floor setup. Requests/results
+survive floor reset; cancellation records one terminal result before disposal,
+with pending identity rejecting late duplicates. Fresh floor memory/intent/feedback
+never read diagnostics. Final menu/end/restart seals the old log while a new run
+creates fresh session diagnostics. No log capacity/validation failure cancels a
+game task or request. Existing 32-entry developer traces remain a short floor view,
+not the session archive. Current UI still shows public connection state only;
+settlement panels and JSON download remain M11.2/M11.3.
+
+Browser script order places session-log after its context/order validators. It
+uses the same pure whitelist logic in Node and the shipped classic scripts. Tests
+verify scope/copy/redaction, mixed budgets, optional usage and real game lifecycle;
+no API keys, auth headers, raw hidden source or player HP/inventory are stored.

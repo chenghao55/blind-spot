@@ -44,3 +44,9 @@ test('abort/timeout settle independently of a fetch ignoring abort, remove liste
  const pre=new AbortController();pre.abort();let calls=0;
  await assert.rejects(createHttpProvider({origin,fetchImpl:()=>{calls++;}}).decide({},pre.signal),fail('CANCELLED'));assert.equal(calls,0);
 });
+
+test('validated optional usage is copied into a trusted diagnostic callback; callback errors cannot fail gameplay',async()=>{
+ const make=()=>createHttpProvider({origin,fetchImpl:async()=>response({requestId:'r',decision:empty,usage:{inputTokens:2,outputTokens:3,totalTokens:5}})});
+ let usage;assert.deepEqual(await make().decide({},undefined,{requestId:'r',onUsage:v=>usage=v}),empty);assert.equal(usage.totalTokens,5);assert.ok(Object.isFrozen(usage));
+ assert.deepEqual(await make().decide({},undefined,{requestId:'r',onUsage:()=>{throw Error('diagnostics unavailable')}}),empty);
+});

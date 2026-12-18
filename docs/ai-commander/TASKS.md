@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M9 complete on feature/ai-commander; M10 approval-gated, M11.1 next independent task. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M9 and M11.1 complete on feature/ai-commander; M10 approval-gated, M11.2 next independent task. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -82,7 +82,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate (AI RTS):** authorized live LLM can return legal actions using only permitted context; malformed or delayed output cannot freeze simulation. If no authorization, keep mock usable, record BLOCKED and continue permitted independent tests/UI.
 
 ## M11 — Session Log & UI (M5, M6, M8; independent of real provider)
-- [ ] M11.1 Session diagnostics across floors, request input/output, latency, optional usage, errors, order validation and state/task transitions; redact credentials. JSON schema version.
+- [x] M11.1 Session diagnostics across floors, request input/output, latency, optional usage, errors, order validation and state/task transitions; redact credentials. JSON schema version. Additive schemaVersion 1 diagnostics share the report count/byte budget, retain correlated authorized request/normalized output, latency/nullable usage, compact state/retry/control/lifecycle and fixed errors across floors. Context/output whitelists strip raw metadata; cancellation is single-terminal and logs never feed memory or block gameplay. Unit and actual-game fixtures pass; full offline suite 187/187 (PROGRESS). Settlement/export remain M11.2/M11.3.
 - [ ] M11.2 Add settlement screen collapsible AI statistics, event history and decision records while preserving original UI/restart.
 - [ ] M11.3 Export JSON from browser; include game result and all floor segments; no database needed.
 **Gate:** complete offline/mock session can export valid JSON; floor reset does not erase log; no hidden-source leakage in context or secrets in log.

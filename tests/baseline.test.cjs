@@ -61,8 +61,6 @@ function boot(seed = 20261218, options = {}) {
     context, { filename: 'commander/report-bus.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/current-state.js'), 'utf8'),
     context, { filename: 'commander/current-state.js', timeout: 10000 });
-  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/session-log.js'), 'utf8'),
-    context, { filename: 'commander/session-log.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/order-validator.js'), 'utf8'),
     context, { filename: 'commander/order-validator.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/order-dispatcher.js'), 'utf8'),
@@ -71,6 +69,8 @@ function boot(seed = 20261218, options = {}) {
     context, { filename: 'commander/decision-requests.js', timeout: 10000 });
   for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js', 'failure-policy.js', 'decision-scheduler.js', 'http-provider.js'])
     vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/session-log.js'), 'utf8'),
+    context, { filename: 'commander/session-log.js', timeout: 10000 });
   vm.runInContext(scripts[16][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
@@ -400,6 +400,48 @@ test('frame timing clamps stale RAF timestamps after resume before ticking stric
  const run=boot();pipelineFixture(run);run("api.configure({mode:'mock'});lastTime=2000;frame(1999)");
  assert.equal(run('game.runTime'),0);assert.equal(run('game.mode'),'PLAYING');
  run('frame(2100)');assert.equal(run('game.runTime'),.04);
+});
+
+test('whole-session diagnostics retain correlated latency/output and state changes across floors without tactical feedback',async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let wall=1000;performance.now=()=>wall;let release;const barrier=new Promise(r=>release=r);
+ api.configure({mode:'mock',decisions:[decision([order('IDLE',null),{enemyId:'unknown',type:'GUARD',target:{private:'secret'}}])],wait:()=>barrier});
+ other.taskExecution.assign({enemyId:other.id,type:'IDLE',target:null});`);
+ const result=run('api.decide()');await Promise.resolve();run('wall=1123;release()');assert.equal((await result).ok,true);
+ assert.equal(run(`(()=>{const s=api.inspect().sessionLog;const a=s.diagnostics.find(d=>d.kind==='REQUEST_STARTED'),b=s.diagnostics.find(d=>d.kind==='REQUEST_FINISHED');
+ return a.data.requestId===b.data.requestId&&b.data.durationMs===123&&b.data.usage===null&&b.data.outcomes.length===2&&b.data.decision.orders[1].invalid})()`),true);
+ assert.equal(run("JSON.stringify(api.inspect().sessionLog).includes('secret')"),false);
+ run('update(.04);const stateCount=api.inspect().sessionLog.diagnostics.filter(d=>d.kind===\'AGENT_STATE\').length;for(let i=0;i<20;i++)update(.04)');
+ assert.equal(run("api.inspect().sessionLog.diagnostics.filter(d=>d.kind==='AGENT_STATE').length===stateCount"),true);
+ run('const first=api.inspect();const down=f.stairs.find(s=>s.toFloor<game.currentFloor);Object.assign(game.player,{x:down.x,y:down.y});interact()');
+ assert.equal((await run('api.decide()')).ok,true);
+ assert.equal(run(`(()=>{const s=api.inspect();const request=s.sessionLog.diagnostics.filter(d=>d.kind==='REQUEST_STARTED').at(-1);
+ return s.sessionLog.floors.length===2&&request.floorEpoch!==first.floorEpoch&&request.data.context.recentEvents.length===0&&request.data.context.player.status==='UNKNOWN'&&request.data.context.previousTacticalIntent===null})()`),true);
+ run('const savedLog=commanderSession.log;finish(false)');assert.equal(run('api.inspect().sessionLog.result'),'GAME_OVER');assert.equal(run('api.inspect().sessionLog.closed'),true);
+ run('startGame()');assert.equal(run('savedLog.snapshot().result'),'GAME_OVER');assert.equal(run("api.inspect().sessionLog.diagnostics.some(d=>d.kind==='REQUEST_STARTED')"),false);
+});
+
+test('whole-session diagnostics record typed failures, retry state and exactly one cancelled result without raw errors',async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let wall=1000;performance.now=()=>wall;api.configure({mode:'mock',automatic:true});
+ commanderProvider={decide:()=>Promise.reject({kind:'NETWORK',message:'private error',headers:{authorization:'private'}})};`);
+ assert.equal((await run('api.decide()')).code,'NETWORK');
+ assert.equal(run("api.inspect().sessionLog.diagnostics.some(d=>d.kind==='RETRY_STATE'&&d.data.kind==='NETWORK'&&d.data.failures===1)"),true);
+ run(`let release;const barrier=new Promise(r=>release=r);api.configure({mode:'mock',automatic:true,decisions:[decision([order('IDLE',null)])],wait:()=>barrier});wall=3000;`);
+ const pending=run('api.decide()');await Promise.resolve();run('wall=3250;api.cancel()');assert.equal((await pending).code,'CANCELLED');run('release()');for(let i=0;i<12;i++)await Promise.resolve();
+ assert.equal(run(`(()=>{const log=api.inspect().sessionLog;const last=log.diagnostics.filter(d=>d.kind==='REQUEST_STARTED').at(-1);const results=log.diagnostics.filter(d=>d.kind==='REQUEST_FINISHED'&&d.data.requestId===last.data.requestId);
+ return results.length===1&&results[0].data.code==='CANCELLED'&&results[0].data.durationMs===250&&results[0].data.decision===null})()`),true);
+ assert.equal(run("JSON.stringify(api.inspect().sessionLog).includes('private')"),false);
+});
+
+test('whole-session diagnostics accept available usage and never block dispatch when the shared log budget fills',async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`api.configure({mode:'mock'});commanderProvider={decide:(_c,_s,metadata)=>{metadata.onUsage({authorization:'private'});metadata.onUsage({inputTokens:2,outputTokens:3,totalTokens:5});return Promise.resolve(decision([order('IDLE',null)]));}};`);
+ assert.equal((await run('api.decide()')).ok,true);assert.equal(run("api.inspect().sessionLog.diagnostics.find(d=>d.kind==='REQUEST_FINISHED').data.usage.totalTokens"),5);
+ assert.equal(run("JSON.stringify(api.inspect().sessionLog).includes('private')"),false);
+ const tiny=boot();pipelineFixture(tiny);tiny(`const originalLogFactory=BlindSpotSessionLog.createSessionLog;BlindSpotSessionLog={createSessionLog:opts=>originalLogFactory({...opts,maxRecords:2,maxBytes:1024})};
+ api.configure({mode:'mock',decisions:[decision([order('IDLE',null)])]});`);
+ assert.equal((await tiny('api.decide()')).ok,true);assert.equal(tiny('e.taskExecution.getTask().order.type'),'IDLE');assert.equal(tiny('api.inspect().sessionLog.dropped>0'),true);
 });
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {
