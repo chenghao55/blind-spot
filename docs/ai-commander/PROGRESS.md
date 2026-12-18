@@ -2,14 +2,58 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8/M9 COMPLETE; M11 IN_PROGRESS (M11.1/M11.2 COMPLETE); M12 NOT_STARTED;
+M7/M8/M9 COMPLETE; M11 COMPLETE; M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M11.3 (browser JSON export including result and floor segments), as documented
+continue M12.1 (full off/mock session integration and regression), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M11.3 (2026-12-18, prior HEAD 84eddf8)
+- User requested original-project M11.3, testing/progress and automatic local commit.
+  Started clean on feature/ai-commander, outside Supervisor; reviewed rules and the
+  existing sealed session schema/settlement/lifecycle contracts. M10 remains gated.
+- Added settlement JSON download with a safe bounded filename and UTF-8 JSON Blob.
+  Explicit existing version-1 envelope includes final result, all retained floor
+  segments/revisits, reports, diagnostics and capacity counters, without UI display
+  truncation. Only sanitized SessionLog.snapshot is supplied; no engine object,
+  provider internals, server upload, storage, database or tactical import.
+- Guard the delegated action to GAME_OVER/VICTORY; off/no log has no button.
+  Fixed inline error/status handling never exposes exceptions or blocks restart.
+  Hidden anchors removed in finally; URL revoked after 1000ms on success or
+  immediately on failure. Download started is browser handoff, not a saved-file
+  promise. New session archive remains isolated from prior final results.
+- Added five export unit fixtures and one actual-game delegated action fixture.
+  Tests include redaction, UTF-8/JSON parse, schema/result/all floors, retained
+  budgets, large complete payload, malformed/open handling, download bytes/MIME,
+  safe filename, cleanup/retry and active/off/restart isolation. No test failures.
+- Focused PowerShell: `node.exe --test tests/session-export.test.cjs tests/settlement-view.test.cjs`.
+  Git Bash: `node.exe --test tests/session-export.test.cjs tests/settlement-view.test.cjs`.
+  Exit 0, 10 passed/0 failed, 171ms.
+- Game PowerShell: `node.exe --test --test-name-pattern='session export settlement' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='session export settlement' tests/baseline.test.cjs`.
+  Exit 0, 1 passed/0 failed, 6480ms. Actual shipped adapters drive two-floor mock
+  requests and sealed VICTORY/GAME_OVER exports through the settlement handler.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 199 passed/0 failed/0 skipped, 261603ms. Runtime/tests unchanged since.
+- Browser smoke: production helper/renderer/CSS, synthetic three-floor VICTORY
+  log on temporary loopback fixture. Button/retention notice rendered. Initial
+  download-event capture stalled and continuation expired; rebound existing tab,
+  native click confirmed Download started. Tool returned no saved artifact path;
+  no matching fixture file in default Downloads. Browser disk save/parse remains
+  unverified; automated Blob bytes/JSON parse evidence passed. Tab/server closed.
+- Initial read command used unsupported PowerShell brace syntax and failed before
+  execution; reran with explicit paths. Reviewed runtime/test/doc diff. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0. Local feature commit
+  is user-authorized; no new worktree/main change/push or external automation.
+- M11.3 and M11 complete based on export/unit/game evidence; browser artifact
+  retrieval limitation is documented for M12. No full human playthrough, live
+  model/cost or cross-browser save claim. No paid/API-key/deployment changes.
+- Next exact action: M12.1 full off/mock playable-session integration across
+  floors, restart, game end, memory/stale isolation and original gameplay.
 
 ## Manual implementation increment - M11.2 (2026-12-18, prior HEAD 01d4d23)
 - User requested original-project M11.2, AGENTS testing/progress and automatic

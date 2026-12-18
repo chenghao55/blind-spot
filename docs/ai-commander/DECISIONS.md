@@ -468,3 +468,17 @@ history to 60 recent entries / 2000 characters each and decisions to 20 groups /
 8000 characters per endpoint, with labels. This bounds settlement DOM independently
 of archive retention; export is separately M11.3. Escape every dynamic text/JSON
 field and scope CSS to the diagnostic section. No dependency or live service added.
+
+
+### M11.3 implementation note (2026-12-18)
+Reuse schemaVersion 1 and the existing sanitized copied session snapshot. Serialize
+an explicit envelope with all retained records/floor segments/result and capacity
+counters. Do not export rendered text, current floor memory or raw game objects.
+Use compact JSON to avoid pretty-print expansion of the bounded archive, encode via
+UTF-8 JSON Blob and download anchor, with safe bounded filename. No dependencies,
+persistence, importer or backend route needed. Guard action by final game modes;
+off/no session has no download button. Show fixed inline status and preserve
+restart/menu on errors. Remove temporary anchor in finally, defer successful URL
+revocation 1000ms and revoke immediately on failure. Success only claims browser
+handoff, since save location/policy is outside app control. Dependency-injected
+browser API fixtures verify cleanup/retry without mutating global APIs.

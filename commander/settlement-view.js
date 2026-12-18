@@ -38,9 +38,49 @@
     const decisions=[...pairs.values()];
     const decisionBody=`<p>保留 ${decisions.length} 組，顯示最近 ${Math.min(decisions.length,20)} 組。缺少端點可能因容量捨棄；內容顯示上限每端 8000 字元。</p>`+decisions.slice(-20).reverse().map(p=>panel(`${stamp(p.record)} · ${text(p.record.data.requestId)} · ${text(p.end?.data.code || '缺少結束紀錄')}`,
       `<p>輸入快照</p>${p.start?json(p.start.data):'<p>缺少開始紀錄</p>'}<p>回覆、驗證與用量</p>${p.end?json(p.end.data):'<p>缺少結束紀錄</p>'}`)).join('');
-    return `<section class="commander-settlement" aria-label="AI 結算診斷"><h3>AI 結算診斷</h3>${panel('AI 統計',stats)}${panel('事件歷史',eventBody)}${panel('決策紀錄',decisionBody)}</section>`;
+    return `<section class="commander-settlement" aria-label="AI 結算診斷"><h3>AI 結算診斷</h3>${panel('AI 統計',stats)}${panel('事件歷史',eventBody)}${panel('決策紀錄',decisionBody)}<button data-do="export-session">下載 AI 日誌 JSON</button><p id="commander-export-status" role="status">匯出包含全部已保留紀錄；容量捨棄的資料無法還原。</p></section>`;
   }
-  const api={renderSettlement};
+  // The only production caller supplies SessionLog.snapshot(), never raw game state.
+  function buildSessionExport(snapshot) {
+    if (!snapshot) return {ok:false,code:'NO_SESSION'};
+    if (!snapshot.closed) return {ok:false,code:'SESSION_OPEN'};
+    try {
+      if (snapshot.schemaVersion!==1 || typeof snapshot.sessionId!=='string' ||
+          typeof snapshot.startedAt!=='string' || !Array.isArray(snapshot.floors) ||
+          !Array.isArray(snapshot.records) || !Array.isArray(snapshot.diagnostics) ||
+          !['VICTORY','GAME_OVER','MENU','RESTART','STOPPED'].includes(snapshot.result))
+        return {ok:false,code:'SERIALIZATION_FAILED'};
+      const {schemaVersion,sessionId,startedAt,floors,records,diagnostics,accepted,dropped,closed,result}=snapshot;
+      const json=JSON.stringify({schemaVersion,sessionId,startedAt,floors,records,diagnostics,accepted,dropped,closed,result})+'\n';
+      const stamp=startedAt.replace(/[^0-9TZ]/g,'').slice(0,20);
+      const safeId=sessionId.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,64);
+      return {ok:true,filename:`blind-spot-${stamp}-${safeId}.json`,json};
+    } catch { return {ok:false,code:'SERIALIZATION_FAILED'}; }
+  }
+  function downloadSession(log, platform=root) {
+    let archive;
+    try { archive=buildSessionExport(log?.snapshot()); }
+    catch { return {ok:false,code:'SERIALIZATION_FAILED'}; }
+    if (!archive.ok) return archive;
+    let url=null, anchor=null;
+    try {
+      const blob=new platform.Blob([archive.json],{type:'application/json;charset=utf-8'});
+      url=platform.URL.createObjectURL(blob);
+      anchor=platform.document.createElement('a');
+      anchor.href=url;anchor.download=archive.filename;anchor.hidden=true;
+      platform.document.body.appendChild(anchor);
+      anchor.click();
+      const pending=url;
+      platform.setTimeout(()=>{try {platform.URL.revokeObjectURL(pending);} catch {}},1000);
+      url=null;
+      return {ok:true,code:'DOWNLOAD_STARTED'};
+    } catch { return {ok:false,code:'DOWNLOAD_FAILED'}; }
+    finally {
+      try {anchor?.remove();} catch {}
+      if (url!==null) {try {platform.URL.revokeObjectURL(url);} catch {}}
+    }
+  }
+  const api={renderSettlement,buildSessionExport,downloadSession};
   if(typeof module==='object' && module.exports) module.exports=api;
   else root.BlindSpotSettlement=api;
 })(typeof globalThis==='object'?globalThis:this);

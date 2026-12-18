@@ -85,3 +85,12 @@ or appears during active play. Retained-only statistics, limited recent history
 and floor/request-correlated decisions label omissions and unavailable usage.
 Bounded, escaped JSON text provides request/output inspection without a replay UI.
 Browser/static allowlist and VM harness load the same standalone classic module.
+
+
+### M11.3 download boundary
+Settlement download serializes the sealed sanitized SessionLog snapshot directly,
+including version/result/floor segments and all retained records with drop counters.
+Only local UTF-8 Blob/anchor download APIs are used; no HTTP upload, server archive,
+storage or database. Compact output is independent of UI display truncation.
+Download errors are fixed status values, temporary anchors/URLs are cleaned up and
+restart/menu stay available. Neither diagnostics nor exported JSON feed tactics.

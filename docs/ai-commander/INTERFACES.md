@@ -783,3 +783,29 @@ at 8000 characters per endpoint. Missing endpoints and truncation are labelled.
 This bounds DOM without mutating the retained archive. Text, IDs and JSON are HTML
 escaped. JSON bodies are diagnostic text, never executable markup. Session download
 remains M11.3; no database, replay, live provider or cost claim is introduced.
+
+
+## M11.3 browser JSON export
+The settlement module additionally exports buildSessionExport(snapshot) and
+downloadSession(sessionLog, platform=globalThis). buildSessionExport consumes
+only a copied sanitized SessionLog snapshot, not engine state or arbitrary provider
+output. It requires closed schemaVersion 1 with a known result, serializes the
+explicit existing envelope (schemaVersion/sessionId/startedAt/floors/records/
+diagnostics/accepted/dropped/closed/result) as compact JSON plus newline, and
+returns {ok:true,filename,json}. Filename uses a bounded safe ASCII timestamp/ID.
+All retained floor segments/revisits and report/diagnostic bodies are included;
+settlement's display caps do not apply. Existing retention counters disclose
+records lost to capacity. No schema migration, database or server upload.
+
+The download helper snapshots only the supplied session log at click time, creates
+an application/json;charset=utf-8 Blob, attaches a hidden download anchor, clicks
+and removes it. Revoke the Blob URL after 1000ms to allow browser download handling;
+failures revoke immediately. Each click owns its URL. platform injection permits
+Blob/DOM/URL/timer tests without changing global browser APIs. Fixed failure codes
+NO_SESSION, SESSION_OPEN, SERIALIZATION_FAILED and DOWNLOAD_FAILED expose no raw
+error. Success DOWNLOAD_STARTED means handed to the browser, not proof of save.
+Browser download policies can still block saving; the status asks users to inspect
+downloads. Settlement errors use a local role=status message; restart/menu remain
+usable. The game action accepts only GAME_OVER/VICTORY; active play/pause/menu
+cannot invoke download, and off/no log shows no download action. New sessions do
+not inherit the prior archive. Runtime never reads exported JSON back into memory.

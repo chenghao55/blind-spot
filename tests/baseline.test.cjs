@@ -32,6 +32,7 @@ function boot(seed = 20261218, options = {}) {
           toggle(c, force) { if (force ?? !classes.has(c)) classes.add(c); else classes.delete(c); }
         },
         setAttribute(key,value) { this[key]=String(value); },
+        dispatchClick(action) { listeners.get('click')?.({target:{closest:()=>({dataset:{do:action}})}}); },
         addEventListener(type,fn) { listeners.set(type,fn); }, click() { if(!this.disabled) listeners.get('click')?.({target:this}); }, getContext: () => context2d
       });
     }
@@ -2314,4 +2315,27 @@ test('settlement diagnostics appear only at game end and preserve restart in off
   run('startGame()');
   assert.equal(run('game.mode'),'PLAYING');
   assert.equal(run('commanderSession.log.snapshot().result'),null);
+});
+
+
+test('session export settlement action retains cross-floor mock data and isolates restart, off and active play', async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let archives=[];BlindSpotSettlement.downloadSession=log=>{
+   const built=BlindSpotSettlement.buildSessionExport(log?.snapshot());
+   if(built.ok)archives.push(JSON.parse(built.json));return built;
+ };configure([decision([order('IDLE',null),{enemyId:'unknown',type:'GUARD',target:{secret:'private-marker'}}])]);`);
+ await run('api.decide()');run("$('screen').dispatchClick('export-session')");assert.equal(run('archives.length'),0);
+ run("const down=f.stairs.find(s=>s.toFloor<game.currentFloor);Object.assign(game.player,{x:down.x,y:down.y});interact()");
+ await run('api.decide()');
+ run("finish(true);$('screen').dispatchClick('export-session')");
+ assert.equal(run('archives.length'),1);assert.equal(run('archives[0].schemaVersion'),1);assert.equal(run('archives[0].result'),'VICTORY');assert.equal(run('archives[0].floors.length'),2);
+ assert.equal(run("archives[0].diagnostics.filter(d=>d.kind==='REQUEST_STARTED').length"),2);
+ assert.equal(run("JSON.stringify(archives[0]).includes('private-marker')"),false);
+ assert.match(run("$('commander-export-status').textContent"),/已送出/);
+ run("const previousSession=archives[0].sessionId;$('screen').dispatchClick('start');$('screen').dispatchClick('export-session')");assert.equal(run('archives.length'),1);assert.equal(run('game.mode'),'PLAYING');
+ run("finish(false);$('screen').dispatchClick('export-session')");assert.equal(run('archives[1].result'),'GAME_OVER');assert.equal(run('archives[1].sessionId!==previousSession'),true);
+ assert.equal(run("archives[1].diagnostics.some(d=>d.kind==='REQUEST_STARTED')"),false);
+ run("BlindSpotSettlement.downloadSession=()=>({ok:false,code:'DOWNLOAD_FAILED'});$('screen').dispatchClick('export-session')");assert.match(run("$('commander-export-status').textContent"),/無法下載/);
+ run("$('screen').dispatchClick('start')");assert.equal(run('game.mode'),'PLAYING');
+ const off=boot();off('startGame();finish(false)');assert.equal(off("$('panel').innerHTML.includes('export-session')"),false);
 });

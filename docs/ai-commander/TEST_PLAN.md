@@ -583,3 +583,37 @@ statistics expand/collapse, decision/group expansion, literal hostile HTML text
 and narrow viewport wrapping/scrolling. This is a renderer fixture, not a full
 human playthrough; game lifecycle is covered by VM tests. Temporary tab/server
 closed. JSON download remains M11.3; full playthrough/balance remains M12.
+
+
+## M11.3 JSON export evidence
+Five export fixtures verify UTF-8/parse roundtrip and exact version-1 snapshot,
+all three floor segments/result, report/diagnostic sanitizer redaction, safe bounded
+filename, retention counters under a tiny budget, no UI display truncation in a
+larger archive, missing/open/unserializable/unsupported-version rejection, exact
+JSON Blob/anchor filename/body, deferred revocation/removal and failure/retry cleanup.
+Actual-game VM test drives two-floor mock requests and the delegated settlement
+export action, verifies sanitized VICTORY archive, guards active play, restarts into
+a distinct GAME_OVER archive, and preserves restart after download failure. Off/no
+session has no download button. Existing tests cover cancellation/late isolation.
+
+PowerShell: `node.exe --test tests/session-export.test.cjs tests/settlement-view.test.cjs`
+
+Git Bash: `node.exe --test tests/session-export.test.cjs tests/settlement-view.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='session export settlement' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='session export settlement' tests/baseline.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+Browser smoke used the shipped renderer/download helper/CSS and a synthetic sealed
+three-floor VICTORY log on a temporary loopback page. Download button and retention
+notice rendered; native click returned Download started. Initial download-event
+capture stalled and the browser tool continuation expired. Rebound the existing
+tab and verified the action directly; no artifact path was returned. No matching
+fixture file appeared in the default Downloads directory. Therefore actual disk
+save/parse through browser automation is unverified; automated Blob bytes and
+JSON content tests passed. No claim of a completed human game playthrough or
+cross-browser save coverage. Temporary tab/server closed. M12 covers full sessions.
