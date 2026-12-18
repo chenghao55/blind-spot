@@ -2,14 +2,54 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7 COMPLETE; M8 IN_PROGRESS (M8.1-M8.2 COMPLETE); M9/M11-M12 NOT_STARTED;
+M7 COMPLETE; M8 IN_PROGRESS (M8.1-M8.3 COMPLETE); M9/M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M8.3 (asynchronous cancellation and lifecycle isolation), as documented
+continue M8.4 (failure classification and bounded retry/backoff), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M8.3 (2026-12-18, prior HEAD b555454)
+- User requested original-project implementation and automatic local commit.
+  Started clean on feature/ai-commander; reviewed root policy, feature lifecycle
+  requirements, scheduler, request gate, pipeline and test contracts.
+- Scheduler caller settlement now independent of provider promises. Cancel/pause/
+  reset/dispose/timeout invalidate ownership and resolve fixed results immediately
+  even for permanently unresolved/noncooperative providers. Late success/rejection
+  cannot affect a new ticket; stale errors are consumed. Existing pipeline abort,
+  token/pending identity/live-scope checks remain independent of scheduler safety.
+- pause() immediately cancels manual and scheduled inference. Chosen policy:
+  cancel rather than defer paused output. Preserve tasks, intent/feedback and
+  pending events; resume replans after cooldown without restoring old output.
+  Cancellation is not a provider failure; timeout/failure suspension remains M8.4
+  work. Explicit developer cancel cancels inference, not automatic mode itself.
+- Three new scheduler unit tests and two actual-game fixtures exercise stubborn
+  providers across nine lifecycle boundaries and successor ownership/rejection;
+  added safe pause/resume replan assertion. No live/network provider involved.
+- Unit PowerShell: `node.exe --test tests/decision-scheduler.test.cjs`.
+  Git Bash: `node.exe --test tests/decision-scheduler.test.cjs`.
+  Exit 0, 9 passed/0 failed, 107ms (initial unchanged six-test run also passed).
+- Integration PowerShell: `node.exe --test --test-name-pattern='async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`.
+  Exit 0, 8 passed/0 failed, 33848ms.
+- After adding pause/resume assertion, final targeted PowerShell:
+  `node.exe --test --test-name-pattern='async lifecycle|async cancellation' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='async lifecycle|async cancellation' tests/baseline.test.cjs`.
+  Exit 0, 2 passed/0 failed, 18562ms. No test failures this increment.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 140 passed/0 failed/0 skipped, 212503ms. No runtime/test edits after
+  the final full run. M8.3 complete; M8 overall remains IN_PROGRESS.
+- Reviewed runtime/module/tests/documentation diff. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0. Local feature-branch commit explicitly
+  authorized by user includes implementation, tests and progress checkpoint.
+- Limits: offline unit/VM simulation, not browser visuals/audio/playthrough or
+  production provider evidence. No credentials, paid calls, background services,
+  global settings, deployment, push or Supervisor configuration changes.
+- Next exact action after checkpoint: M8.4 failure classification, bounded backoff,
+  rate-limit handling, success reset and auth/config pause with fake-clock tests.
 
 ## Manual implementation increment - M8.2 (2026-12-18, prior HEAD 9175b2b)
 - User requested original-project M8.2 implementation and automatic local commit.

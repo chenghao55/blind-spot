@@ -18,17 +18,35 @@
    const pending=getPending();
    if(!force&&!pending.meaningful&&!pending.entries.some(e=>['TASK_COMPLETED','TASK_FAILED'].includes(e.reason)))return {ok:false,code:'NO_WORK'};
    const ticket={startedAt:t};active=ticket;lastStart=t;starts++;
-   // Reserve admission synchronously; tick cannot launch a second logical request.
-   ticket.promise=Promise.resolve().then(()=>active===ticket&&!disposed ? start() : {ok:false,code:'CANCELLED'}).then(
-    result=>{if(active===ticket){active=null;mediumSince=null;if(!result?.ok)failed=true;}return result;},
-    ()=>{if(active===ticket){active=null;failed=true;}return {ok:false,code:'SERVER_ERROR'};});
+   // Caller settlement is independent of provider cooperation with cancellation.
+   ticket.promise=new Promise(resolve=>ticket.resolve=resolve);
+   Promise.resolve().then(()=>{
+    if(active!==ticket||disposed)return;
+    if(!isActive()){cancelTicket('PAUSED');return;}
+    return start();
+   }).then(result=>{
+    if(active!==ticket)return;
+    active=null;mediumSince=null;
+    if(!result?.ok&&!['CANCELLED','PAUSED','INACTIVE','STALE_SCOPE'].includes(result?.code))failed=true;
+    ticket.resolve(result);
+   },()=>{
+    if(active!==ticket)return;
+    active=null;failed=true;ticket.resolve({ok:false,code:'SERVER_ERROR'});
+   });
    return {ok:true,promise:ticket.promise};
+  }
+  function cancelTicket(code='CANCELLED', suspend=false) {
+   const ticket=active;active=null;
+   if(suspend)failed=true;
+   // Invalidate ownership before calling abort/cancel adapters (which may settle).
+   if(ticket)ticket.resolve({ok:false,code});
+   cancel(code);
   }
   return Object.freeze({
    request:()=>request(true),
    tick(){
     const t=now();if(disposed)return;
-    if(active&&t-active.startedAt>=timing.apiTimeoutMs){active=null;failed=true;cancel('TIMEOUT');}
+    if(active&&t-active.startedAt>=timing.apiTimeoutMs){cancelTicket('TIMEOUT',true);}
     if(!isActive())return;
     const p=getPending();
     if(p.entries.some(e=>e.priority==='MEDIUM'))mediumSince??=t;else mediumSince=null;
@@ -38,9 +56,11 @@
     if(p.priority==='HIGH'||(mediumSince!==null&&t-mediumSince>=timing.mediumPriorityBatchWindowMs)||periodic)request();
    },
    resume(){failed=false;},
-   reset(){active=null;mediumSince=null;failed=false;},
+   cancel:()=>cancelTicket(),
+   pause:()=>cancelTicket('PAUSED'),
+   reset(){cancelTicket();mediumSince=null;failed=false;},
    snapshot:()=>({inFlight:!!active,lastStart:Number.isFinite(lastStart)?lastStart:null,starts,periodicChecks:checks,suspended:failed,config:{...timing}}),
-   dispose(){disposed=true;active=null;}
+   dispose(){if(disposed)return;disposed=true;cancelTicket('STALE_SCOPE');}
   });
  }
  const api=Object.freeze({createDecisionScheduler,DEFAULTS});

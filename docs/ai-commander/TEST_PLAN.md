@@ -416,3 +416,27 @@ Git Bash: `node.exe --test tests/decision-scheduler.test.cjs`
 PowerShell: `node.exe --test --test-name-pattern='scheduled mock|manual pipeline|event priority integration' tests/baseline.test.cjs`
 
 Git Bash: `node.exe --test --test-name-pattern='scheduled mock|manual pipeline|event priority integration' tests/baseline.test.cjs`
+
+
+## M8.3 automated evidence
+Three additional scheduler tests (nine total) exercise permanently unresolved
+providers, immediate cancel/pause/reset/dispose/timeout settlement, activity loss
+before invocation, old fulfilled/rejected results while a successor is active,
+non-failure cancellation and sealed disposal. Two new actual-game VM tests cover
+nine boundaries (pause, explicit cancel, timeout, off, stairs, restart, menu,
+death, victory) with providers that ignore abort. Assert caller completion before
+provider settlement, no late task/intent effects, fresh floor scope, pause/resume
+replanning, latest-task/absent-agent retention and no old-error leakage or successor
+suspension. Existing manual/scheduled regressions run alongside these fixtures.
+
+PowerShell: `node.exe --test tests/decision-scheduler.test.cjs`
+
+Git Bash: `node.exe --test tests/decision-scheduler.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='async lifecycle|async cancellation' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='async lifecycle|async cancellation' tests/baseline.test.cjs`

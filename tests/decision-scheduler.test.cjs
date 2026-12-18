@@ -52,3 +52,33 @@ test('configuration reset preserves cooldown and old completions cannot clear su
  releases[0]({ok:false});await flush();assert.equal(s.snapshot().inFlight,true);assert.equal(s.snapshot().suspended,false);
  releases[1]({ok:true});await flush();assert.equal(s.snapshot().inFlight,false);
 });
+
+test('lifecycle cancellation settles even if provider never resolves or ignores abort',async()=>{
+ for(const action of ['cancel','pause','reset','dispose','timeout']){
+  let wall=0;const callbacks=[];let starts=0;
+  const s=createDecisionScheduler({wallNow:()=>wall,isActive:()=>true,canStart:()=>true,getPending:()=>({priority:'HIGH',meaningful:true,entries:[]}),
+   start:()=>{starts++;return new Promise(()=>{});},cancel:code=>callbacks.push(code)});
+  const request=s.request();await flush();assert.equal(starts,1);
+  if(action==='timeout'){wall=10000;s.tick();}else s[action]();
+  assert.equal((await request.promise).code,{cancel:'CANCELLED',pause:'PAUSED',reset:'CANCELLED',dispose:'STALE_SCOPE',timeout:'TIMEOUT'}[action]);
+  assert.equal(s.snapshot().inFlight,false);assert.equal(callbacks.length,1);
+ }
+});
+test('cancellation before scheduled start prevents provider execution; pause is not a failure',async()=>{
+ let active=true,starts=0;
+ const s=createDecisionScheduler({wallNow:()=>0,isActive:()=>active,canStart:()=>true,getPending:()=>({priority:'HIGH',meaningful:true,entries:[]}),start:()=>{starts++;return {ok:true};},cancel:()=>{}});
+ const first=s.request();active=false;assert.equal((await first.promise).code,'PAUSED');assert.equal(starts,0);assert.equal(s.snapshot().suspended,false);
+ s.dispose();assert.equal(s.request().code,'INACTIVE');
+});
+test('late rejected and successful providers cannot affect cancelled callers or successor state',async()=>{
+ for(const rejectOld of [false,true]){
+  let wall=0;const completions=[];
+  const s=createDecisionScheduler({wallNow:()=>wall,isActive:()=>true,canStart:()=>true,getPending:()=>({priority:'HIGH',meaningful:true,entries:[]}),
+   start:()=>new Promise((resolve,reject)=>completions.push({resolve,reject})),cancel:()=>{}});
+  const first=s.request();await flush();s.reset();assert.equal((await first.promise).code,'CANCELLED');
+  wall=2000;const second=s.request();await flush();
+  if(rejectOld)completions[0].reject(Error('private'));else completions[0].resolve({ok:true});await flush();
+  assert.equal(s.snapshot().inFlight,true);assert.equal(s.snapshot().suspended,false);
+  completions[1].resolve({ok:true});assert.equal((await second.promise).ok,true);
+ }
+});

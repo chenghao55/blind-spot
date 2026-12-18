@@ -236,7 +236,7 @@ test('event priority integration preserves accepted reports and new events durin
  assert.equal(run('savedPriority.snapshot().entries.length'),0);
 });
 
-test('scheduled mock uses real frames, updates memory during inference and stops across timeout and lifecycle',async()=>{
+test('scheduled mock uses real frames, updates memory during inference and stops across pause and lifecycle',async()=>{
  const run=boot();pipelineFixture(run);
  run(`let wall=1000;performance.now=()=>wall;let release;const barrier=new Promise(r=>release=r);
  api.configure({mode:'mock',automatic:true,decisions:[decision([order('IDLE',null)])],wait:()=>barrier});
@@ -255,11 +255,63 @@ test('scheduled mock uses real frames, updates memory during inference and stops
  wall=5000; Object.assign(game.player,center(24));frame(wall);`);
  for(let i=0;i<4;i++)await Promise.resolve();
  run('pause();wall=15000;frame(wall)');for(let i=0;i<12;i++)await Promise.resolve();
- assert.equal(run('api.inspect().scheduler.suspended'),true);
+ assert.equal(run('api.inspect().scheduler.suspended'),false);
  assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
  run('const savedScheduler=commanderFloor.scheduler;menu();never()');for(let i=0;i<8;i++)await Promise.resolve();
  assert.equal(run('savedScheduler.snapshot().inFlight'),false);
  assert.equal((await run('api.decide()')).code,'INACTIVE');
+});
+
+test('async lifecycle settles stubborn providers promptly and ignores late output across every game boundary',async()=>{
+ for(const action of ['pause','cancel','timeout','off','stairs','restart','menu','death','victory']){
+  const run=boot();pipelineFixture(run);
+  run(`let wall=1000;performance.now=()=>wall;
+    api.configure({mode:'mock',automatic:true});
+    let settle,rejectLate;commanderProvider={decide:()=>new Promise((resolve,reject)=>{settle=resolve;rejectLate=reject})};
+    const oldSession=api.inspect().sessionId, oldFloor=api.inspect().floorEpoch;
+    const oldDecision=decision([order('GUARD',{roomId:'6',x:150,y:150})]);`);
+  const pending=run('api.decide()');for(let i=0;i<6;i++)await Promise.resolve();
+  if(action==='pause')run('pause()');
+  if(action==='cancel')run('api.cancel()');
+  if(action==='timeout')run('wall=11000;frame(wall)');
+  if(action==='off')run("api.configure({mode:'off'})");
+  if(action==='stairs')run('const down=f.stairs.find(s=>s.toFloor<game.currentFloor);Object.assign(game.player,down);interact()');
+  if(action==='restart')run('startGame()');
+  if(action==='menu')run('menu()');
+  if(action==='death')run('finish(false)');
+  if(action==='victory')run('finish(true)');
+  const result=await pending;
+  assert.equal(result.code,{pause:'PAUSED',cancel:'CANCELLED',timeout:'TIMEOUT',off:'CANCELLED'}[action]||'STALE_SCOPE',action);
+  run('settle(oldDecision)');for(let i=0;i<12;i++)await Promise.resolve();
+  assert.equal(run("e.taskExecution?.getTask()?.order.type==='GUARD'"),false,action);
+  assert.equal(run("api.inspect().tacticalIntent==='fixture'"),false,action);
+  if(['stairs','restart'].includes(action))assert.equal(run('api.inspect().floorEpoch!==oldFloor'),true);
+  if(action==='pause'){
+   run("commanderProvider=BlindSpotMockProvider.createMockProvider({decisions:[decision([order('IDLE',null)])]});resume();wall=3000;frame(wall)");
+   for(let i=0;i<16;i++)await Promise.resolve();
+   assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
+   assert.equal(run('api.inspect().scheduler.suspended'),false);
+  }
+ }
+});
+
+test('async cancellation and replacement preserve latest task, pending events and successor ownership after late rejection',async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let wall=1000;performance.now=()=>wall;api.configure({mode:'mock',automatic:true});
+   let failOld;commanderProvider={decide:()=>new Promise((resolve,reject)=>failOld=reject)};
+   other.taskExecution.assign({enemyId:other.id,type:'IDLE',target:null});`);
+ const old=run('api.decide()');for(let i=0;i<6;i++)await Promise.resolve();
+ run(`Object.assign(game.player,{x:e.x+60,y:e.y});updateEnemies(.01,blockers(f));commanderFloor.pump();
+   api.cancel();const pendingRevision=api.inspect().eventPriority.revision;
+   api.configure({mode:'mock',automatic:true,decisions:[decision([order('IDLE',null)])]});wall=3000;
+   Object.assign(game.player,center(24));`);
+ assert.equal((await old).code,'CANCELLED');
+ const next=run('api.decide()');run("failOld(new Error('private old error'))");
+ assert.equal((await next).ok,true);
+ assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
+ assert.equal(run('other.taskExecution.getTask().order.type'),'IDLE');
+ assert.equal(run('api.inspect().scheduler.suspended'),false);
+ assert.equal(run("JSON.stringify(api.inspect()).includes('private old error')"),false);
 });
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {

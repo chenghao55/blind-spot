@@ -429,3 +429,43 @@ Fresh floors own fresh schedulers, current memory/coalesced summaries and initia
 planning opportunity. Reconfiguration cancels inference and resets scheduler
 ownership without bypassing cooldown. Current M7 paused-response cancellation is
 retained; broader async cancellation/deferred-response policy remains M8.3.
+
+
+## M8.3 asynchronous cancellation and lifecycle policy
+The game pipeline and scheduler each invalidate their own request identity before
+aborting/cancelling or settling the caller. Scheduler request().promise now has an
+independent resolver: cancel, pause, reset, dispose and timeout settle promptly
+without awaiting start() or provider cooperation. Late fulfillments/rejections
+are consumed and ignored; they cannot clear a successor ticket or suspend it.
+No raw error data is exposed. The existing pipeline additionally aborts its
+AbortController, cancels its local request token and guards pending object identity
+and floor/session lifetime before dispatch, intent updates or acknowledgement.
+
+Scheduler cancel() resolves CANCELLED; pause() resolves PAUSED; reset() resolves
+CANCELLED and clears failure suspension while retaining last-start cooldown;
+dispose() resolves STALE_SCOPE and permanently seals admission; timeout resolves
+TIMEOUT and suspends calls pending the M8.4 failure policy. Cancellation before
+provider invocation also prevents start. If activity changes before the reserved
+microtask runs, it cancels with PAUSED without provider invocation or suspension.
+Pause/ordinary cancellation is not a provider failure. cancel adapters run after
+ownership is invalidated, including for a pipeline-only manual request.
+
+The chosen browser pause policy is immediate cancellation, not a deferred response
+buffer. pause() (including blur/visibility/controls paths) cancels both scheduled
+and manual inference immediately; game tasks, memory, tactical intent, feedback
+and pending priority summaries are preserved. No result arriving during pause can
+apply on resume. Resume can plan again after the existing cooldown from current
+memory; it does not revive a timed-out/failed call or bypass failure suspension.
+This completes the pause-policy choice previously left open in M7/M8.2; the
+standalone M6 request gate remains usable with other caller policies.
+
+Developer console `window.BlindSpotCommander.cancel()` cancels only current
+inference. Automatic mode may plan again on a later eligible frame from pending
+work; configure({mode:'off'}) disables automatic work while retaining local tasks.
+Floor transition/revisit, restart, menu, death and victory dispose the scheduler
+and cancel/abort the pipeline before clearing tactical components. A new floor/run
+owns fresh IDs and request state; no obsolete promise can apply orders, intent,
+feedback, event acknowledgements or errors to that successor. Mode/provider
+reconfiguration uses the same cancellation plus reset and retains cooldown.
+Cancellation does not erase pending events; only a live successful decision
+acknowledges its captured watermark. No automatic retry/backoff policy is added.

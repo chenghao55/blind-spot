@@ -345,3 +345,20 @@ preventing an unbounded retry loop before M8.4 implements classified backoff.
 Reset scheduler ownership on provider/mode reconfiguration while preserving
 last-start interval, so cancelled old results cannot suspend a successor.
 This is in-game decision scheduling, not external Codex Supervisor automation.
+
+
+### M8.3 implementation note (2026-12-18)
+Keep the existing conservative cancel-on-pause policy and make it immediate at
+pause(), covering manual and scheduled requests even if no frames/provider result
+arrive. Do not buffer a paused response. Preserve local assignments and pending
+work and rebuild on eligible resume; no stale response reuse. No confirmed
+requirement mandates deferred results, and cancellation already has M7 evidence.
+Decouple scheduler caller promises from provider promises so noncooperative
+providers cannot leave callers hanging after timeout/reset/disposal. Invalidate
+scheduler ticket first, resolve a fixed result, then cancel/abort pipeline. Consume
+late success/rejection silently; pipeline token, pending identity and session/floor
+checks remain independent. Normal pause/cancellation does not suspend scheduling;
+actual failures/timeouts retain M8.2 suspension pending M8.4. Reset preserves
+cooldown. Explicit developer cancel cancels inference only; off disables planning.
+Test with deliberately noncooperative provider adapters, not merely MockProvider's
+abort-aware barriers. No provider/network, new strategy or external automation.
