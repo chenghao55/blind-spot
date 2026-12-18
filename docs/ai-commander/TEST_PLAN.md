@@ -725,3 +725,21 @@ diagnostics and absent private-marker. Hash/file evidence is in the review.
 This closes prior disk-artifact verification for Chrome, not all-browser coverage.
 The tab/server closed; no actual game playthrough or real model was used. Focused
 5000-report pump timing 282–304ms is a host observation, not a frame-rate assertion.
+
+
+## M10.1 research-only evidence
+PROVIDER_EVALUATION.md links checked official model/price/schema/reasoning/tier
+sources (2026-12-18) and separates recommendation, token-fee arithmetic, proposed
+limits and unverified live performance. Direct API reference opening failed;
+indexed official reference plus accessible guides support the proposal, with
+parameter recheck required during M10.2. No generated model response or account
+lookup was used. Offline arithmetic verified four price scenarios and six-call
+Luna cache-write reservation $0.024288 below proposed $0.10; neither is actual spend.
+
+PowerShell: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`
+
+Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`
+
+Exit 0, 16 passed/0 failed, 712ms. Documentation-only work; full M12.3 evidence
+stays 206/206. API-05/live quality, deadline success, usage/cost and account access
+remain unverified; M10.1 selection with the user remains open.

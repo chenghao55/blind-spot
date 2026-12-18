@@ -3,17 +3,50 @@
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
-M10/M13 APPROVAL_GATED.
+M10.1 EVALUATION_READY / USER_SELECTION_PENDING; M10.2/M10.3/M13 APPROVAL_GATED.
 
 ## Resume
-Read AGENTS.md and all seven feature documents plus BALANCE/SECURITY_REVIEW,
-inspect status/diff/history and preserve unfinished changes. Current offline
-implementation has no remaining unblocked task. M12.4 was requested and LIVE_COMPARISON.md is prepared; provider/model,
-request/spend caps and M10 adapter work still need resolution; M13 deployment is a
-separate gate. No real provider, paid API, credentials or deployment is authorized.
-If M10 is requested/authorized next, start M10.1 with the user's provider/model
-choice and verified official API requirements. Supervisor/scheduling stays out
-of scope. Do not infer live/production readiness from the offline evidence.
+Read AGENTS.md and all feature documents, inspect status/diff/history and preserve
+unfinished changes. Latest authorized scope was M10.1 assessment only, no real API
+calls. PROVIDER_EVALUATION.md recommends Luna and proposes a shared six-attempt /
+US$0.10 M10.3+M12.4 batch, pending user selection/approval. Do not treat those limits
+as authorization or mark M10.1 selected until the user adopts a target. Next action
+is chosen-provider M10.2 offline adapter/config tests when requested; live calls,
+real credentials and deployment remain outside current authority. Existing
+provider stays mock/off. Supervisor/scheduling stays out of scope.
+
+## Manual checkpoint - M10.1 evaluation ready (2026-12-18, prior HEAD d03d256)
+- User authorized provider/model, fees and test-cap assessment in original repo,
+  expressly no real API calls, with progress/local commit. Started clean on
+  feature/ai-commander, outside Supervisor. Reviewed instructions, fixed prompt,
+  schema/context/body/clock contracts and prepared M12.4 comparison protocol.
+- Applied openai-docs onboarding/model-selection guidance; fetched current official
+  OpenAI/Anthropic/Google model, price and structured-output docs dated 2026-12-18.
+  Direct OpenAI API-reference opening failed; official indexed reference/accessibly
+  fetched guides support design, with API parameter recheck needed for M10.2.
+- Added PROVIDER_EVALUATION.md with source links, four candidate cost scenarios,
+  proposed endpoint/schema/effort/tier/storage/error handling, timeout/account/
+  latency limits and a concrete bounded batch. Recommend Luna as the initial
+  engineering candidate, not a proven tactical winner; alternatives documented.
+- Proposed six attempts / US$0.10 shared across M10.3 and M12.4, 16K complete-input
+  and 4096 generated-output caps, no automatic retries/autorun/fallback. Cost
+  estimates assume stated tiers/rates; true preflight accounting, unknown-usage
+  reservation and server limits must be implemented before authorized live use.
+  Arithmetic examples and reserve verified offline; no actual usage/cost measured.
+- PowerShell: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`.
+  Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`.
+  Exit 0, 16 passed/0 failed, 712ms. Node arithmetic assertions for candidate
+  estimates/reservation pass; no new tests/runtime changes warrant a full rerun.
+  Latest full suite remains 206/206 at M12.3, not claimed as newly rerun.
+- Updated TASKS/DECISIONS/TEST_PLAN and M12.4 protocol: assessment ready, final
+  choice USER_SELECTION_PENDING because original M10.1 requires selection with
+  user. M10.2/.3 and actual M12.4 remain unimplemented/unrun. No API/key/env/account
+  access, external model call, cost, package install, main/push or deployment.
+- PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0.
+  User-requested local documentation commit contains the reviewable recommendation.
+- Next exact action: user adopts provider/model; then requested M10.2 offline
+  adapter implementation. Before any live batch, obtain explicit credential use/
+  attempt/spend approval and reverify current prices, model access and counters.
 
 ## Manual checkpoint - M12.4 blocked/prepared (2026-12-18, prior HEAD d95acc4)
 - User requested M12.4 with testing/progress/local commit. Started clean on

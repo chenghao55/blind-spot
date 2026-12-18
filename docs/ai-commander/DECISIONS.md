@@ -528,3 +528,15 @@ Review the existing local HTTP guards and extend private-route/fetch-site checks
 Verify the actual JSON download in Chrome rather than infer saved-file success
 from a page status. Synthetic fixture disk parse closes the former artifact gap;
 all-browser/human/live-model/hosted-security claims remain outside this evidence.
+
+
+### M10.1 recommendation prepared (2026-12-18; not a confirmed provider choice)
+User authorized provider/model/cost assessment only, expressly no live API calls.
+PROVIDER_EVALUATION.md records current official sources, four candidate prices,
+engineering fit and a bounded Luna proposal. Suggested six attempts / US$0.10 is
+shared by M10.3 and M12.4, with complete input accounting and no autorun/retries;
+it is not an approved paid allowance. Existing confirmed scheduling stays intact.
+Recommendation is OpenAI gpt-6-luna through Responses/strict JSON; Haiku is an
+alternative, not automatic fallback. No game-quality/latency claim or real adapter
+exists yet. M10.1 remains USER_SELECTION_PENDING to honor selection with the user;
+M10.2 can follow the chosen target offline, live work only with separate authority.

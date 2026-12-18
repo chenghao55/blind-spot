@@ -1,7 +1,10 @@
 # M12.4 real-provider comparison protocol
 
 Status 2026-12-18: NOT_RUN / BLOCKED by unfinished M10 and missing provider/model
-and spending/request limits. The user requested M12.4 work; provider choice,
+and accepted spending/request limits. M10.1 now has a recommendation in
+[PROVIDER_EVALUATION.md](PROVIDER_EVALUATION.md): Luna, proposed six attempts /
+US$0.10 shared across M10.3 and M12.4, with 16K total input / 4096 output caps.
+These are unaccepted proposals, not execution authority. The user requested M12.4 work; provider choice,
 credential use and a paid test budget have not been specified. This document is
 a reviewable plan, not authorization to send requests or evidence of live results.
 
@@ -11,8 +14,8 @@ server/config.cjs accepts only mock/off and rejects unsupported providers. The
 configured provider factory implements those two modes only. Prompt/context,
 local transport, live browser validation, bounded scheduling and sanitized usage/
 latency diagnostics exist; they are integration seams, not a real model adapter.
-M10.1 selection, M10.2 implementation and M10.3 approved bounded smoke test remain
-unchecked. Never relabel Mock output or synthetic latency as real-model evidence.
+M10.1 research/recommendation is ready but final user selection remains pending;
+M10.2 implementation and M10.3 approved bounded smoke test remain unchecked. Never relabel Mock output or synthetic latency as real-model evidence.
 
 AGENTS.md requires explicit approval to use paid APIs, real API credentials or
 incur costs. TASKS M12.4 is conditional on M10 approval; API-05 in TEST_PLAN skips

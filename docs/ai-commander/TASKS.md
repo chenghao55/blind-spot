@@ -76,7 +76,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate:** local end-to-end transport using mock provider without paid access, browser resumes after server stop and restart; no secret in bundles/logs. Document exact local start commands.
 
 ## M10 — Real LLM Integration (M9; approval gated)
-- [ ] M10.1 Select provider/model with user and verify current official API docs/structured output requirements, latency and budget.
+- [ ] M10.1 Select provider/model with user and verify current official API docs/structured output requirements, latency and budget. EVALUATION_READY / USER_SELECTION_PENDING: requested assessment completed in PROVIDER_EVALUATION.md, current official docs/prices compared; recommend OpenAI gpt-6-luna, proposed shared six-attempt / US$0.10 batch with 16K input/4096 output caps. Pricing arithmetic and 16 offline tests pass. Final user choice pending; no provider activated or model calls sent.
 - [ ] M10.2 Implement configured real provider adapter, usage reporting when supported, strict response parsing and timeout/cancellation.
 - [ ] M10.3 With explicit user authorization/configuration only, perform small bounded live test; record results and cost/latency if known.
 **Gate (AI RTS):** authorized live LLM can return legal actions using only permitted context; malformed or delayed output cannot freeze simulation. If no authorization, keep mock usable, record BLOCKED and continue permitted independent tests/UI.
