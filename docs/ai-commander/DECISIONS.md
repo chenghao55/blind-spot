@@ -530,7 +530,7 @@ from a page status. Synthetic fixture disk parse closes the former artifact gap;
 all-browser/human/live-model/hosted-security claims remain outside this evidence.
 
 
-### M10.1 recommendation prepared (2026-12-18; not a confirmed provider choice)
+### M10.1 historical recommendation (superseded by confirmed Gemini choice below)
 User authorized provider/model/cost assessment only, expressly no live API calls.
 PROVIDER_EVALUATION.md records current official sources, four candidate prices,
 engineering fit and a bounded Luna proposal. Suggested six attempts / US$0.10 is
@@ -540,3 +540,14 @@ Recommendation is OpenAI gpt-6-luna through Responses/strict JSON; Haiku is an
 alternative, not automatic fallback. No game-quality/latency claim or real adapter
 exists yet. M10.1 remains USER_SELECTION_PENDING to honor selection with the user;
 M10.2 can follow the chosen target offline, live work only with separate authority.
+
+
+### M10.1 confirmed user selection (2026-12-18)
+User selected Gemini Free Tier / stable gemini-3.5-flash-lite and authorized M10.2
+offline implementation, tests/progress/local commits in the original repository.
+No real API call, real credential use or paid activation is authorized. This
+supersedes Luna recommendation and USER_SELECTION_PENDING; no US$0.10 allowance.
+Free quota/access and Google project billing cannot be inferred from model choice
+or enforced by a generateContent request. Require future account/tier verification
+and separate live authorization; never switch to paid fallback. See current
+PROVIDER_EVALUATION for official model/schema/REST/quota/data-policy sources.

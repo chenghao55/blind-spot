@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M9, M11 and M12.1/M12.2/M12.3 complete on feature/ai-commander; remaining M10/M12.4/M13 approval-gated, no unblocked offline implementation task. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M9, M11 and M12.1/M12.2/M12.3 complete on feature/ai-commander; M10.1 selected Gemini Free Tier; M10.2 offline implementation authorized; live M10.3/M12.4 and M13 remain approval-gated. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -76,7 +76,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate:** local end-to-end transport using mock provider without paid access, browser resumes after server stop and restart; no secret in bundles/logs. Document exact local start commands.
 
 ## M10 — Real LLM Integration (M9; approval gated)
-- [ ] M10.1 Select provider/model with user and verify current official API docs/structured output requirements, latency and budget. EVALUATION_READY / USER_SELECTION_PENDING: requested assessment completed in PROVIDER_EVALUATION.md, current official docs/prices compared; recommend OpenAI gpt-6-luna, proposed shared six-attempt / US$0.10 batch with 16K input/4096 output caps. Pricing arithmetic and 16 offline tests pass. Final user choice pending; no provider activated or model calls sent.
+- [x] M10.1 Select provider/model with user and verify current official API docs/structured output requirements, latency and budget. SELECTED: Google Gemini Free Tier / gemini-3.5-flash-lite; user authorized M10.2 offline implementation only, no live calls or paid access. Official model/schema/REST/quota/terms reviewed; PROVIDER_EVALUATION.md supersedes the unaccepted Luna proposal. Actual account quota, latency/quality and usage remain unmeasured.
 - [ ] M10.2 Implement configured real provider adapter, usage reporting when supported, strict response parsing and timeout/cancellation.
 - [ ] M10.3 With explicit user authorization/configuration only, perform small bounded live test; record results and cost/latency if known.
 **Gate (AI RTS):** authorized live LLM can return legal actions using only permitted context; malformed or delayed output cannot freeze simulation. If no authorization, keep mock usable, record BLOCKED and continue permitted independent tests/UI.

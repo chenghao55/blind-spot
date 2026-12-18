@@ -1,10 +1,29 @@
 # M10.1 provider／model 評估與測試額度建議
 
-查核日期：2026-12-18。狀態：評估及建議完成，**USER_SELECTION_PENDING**。
-使用者只授權選型研究，不呼叫實際 API。本文件不是模型採用確認或付費測試授權。
-實際模型請求數：0；未讀取／使用 API 金鑰，未變更 provider 設定或執行 M10.2。
+查核日期：2026-12-18。狀態：**SELECTED — Gemini 免費方案**。
+使用者已選定 Google Gemini 免費方案，授權 M10.2 離線實作；本次禁止實際 API
+呼叫或付費啟用。目標為穩定版 gemini-3.5-flash-lite；實際模型請求數：0。
 
-## 建議與理由
+## 已確認選擇與限制（取代下方歷史建議）
+
+採用 Gemini Developer API generateContent REST。模型支援結構化 JSON，免費層
+輸入／輸出免費。配額依專案及模型，以 AI Studio 實際顯示為準；無實測延遲、
+品質或持續遊玩容量保證。免費層內容可用於改善產品，只傳必要授權遊戲狀態。
+[模型與價格](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)、
+[配額](https://aistudio.google.com/docs/rate-limits)、[資料條款](https://aistudio.google.com/docs/terms)。
+
+付費授權為零；原 Luna 的 US$0.10 建議未採用。預設 Mock、真實連線關閉。
+未來實測前須另獲授權並確認所屬專案的 Free Tier、帳務及實際配額；REST 沒有
+強制免費參數，本機確認旗標不能驗證 Google 帳務，不能保證錯用付費金鑰也免費。
+不得改用付費專案或自動付費 fallback。本次不讀金鑰、不查帳號、不啟用 billing。
+
+M10.2 離線保護上限：每個 provider instance（CLI 每 process）最多六次嘗試、
+單一 in-flight、至少 60 秒間隔、完整請求 64KiB、輸出 4096 tokens、8 秒 deadline。
+這不是六次實測授權，也不保證符合個別帳號配額；重啟會重設本機計數，未來
+M10.3/M12.4 仍須共同手動累計授權額度。64KiB 是 bytes，取代舊 Luna 16K tokens
+提案，不能宣稱為等值 token 上限。免費專案配額用盡時停止，不轉付費。
+
+## 歷史建議與理由（未採用）
 
 首選建議為 **OpenAI 直接 API / `gpt-6-luna` / Responses API**。本案只需要
 當前樓層的結構化文字決策，沒有圖片、語音、工具執行或長時間代理工作需求。

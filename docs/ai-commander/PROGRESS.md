@@ -3,17 +3,28 @@
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
-M10.1 EVALUATION_READY / USER_SELECTION_PENDING; M10.2/M10.3/M13 APPROVAL_GATED.
+M10.1 COMPLETE (Gemini Free Tier); M10.2 IN_PROGRESS; M10.3/M13 APPROVAL_GATED.
 
 ## Resume
-Read AGENTS.md and all feature documents, inspect status/diff/history and preserve
-unfinished changes. Latest authorized scope was M10.1 assessment only, no real API
-calls. PROVIDER_EVALUATION.md recommends Luna and proposes a shared six-attempt /
-US$0.10 M10.3+M12.4 batch, pending user selection/approval. Do not treat those limits
-as authorization or mark M10.1 selected until the user adopts a target. Next action
-is chosen-provider M10.2 offline adapter/config tests when requested; live calls,
-real credentials and deployment remain outside current authority. Existing
-provider stays mock/off. Supervisor/scheduling stays out of scope.
+User selected Gemini Free Tier / gemini-3.5-flash-lite and authorized M10.2
+offline implementation, tests and local commits in the original project. No real
+API calls, credentials, paid billing, deployment or automation. M10.1 complete;
+M10.2 in progress. Default provider stays mock; live activation remains disabled.
+
+## Manual checkpoint - M10.1 Gemini selected (2026-12-18, prior HEAD 4dcc0f7)
+- Confirmed user choice replaces the earlier unaccepted Luna recommendation.
+  Reviewed current official model, schema, generateContent REST and quota docs.
+  Account access/quota and measured latency remain unknown; no claim of live fit.
+- Selected free-tier target, no paid allowance or live request authorization.
+  PROVIDER_EVALUATION records data-use conditions, billing verification limits,
+  proposed conservative per-process safeguards and superseded pricing research.
+- Existing M0 audit and subsequent offline milestones remain valid; clean original
+  feature branch inspected. M10.2 offline adapter is being implemented separately.
+- PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`.
+  Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`.
+  Exit 0: 34 passed, 0 failed, 828ms (includes working M10.2 fixtures). Initial
+  fixture lacked live.checkTarget; corrected test adapter and rerun passed.
+- Next: complete M10.2 offline integration/review/full regression and its checkpoint.
 
 ## Manual checkpoint - M10.1 evaluation ready (2026-12-18, prior HEAD d03d256)
 - User authorized provider/model, fees and test-cap assessment in original repo,
