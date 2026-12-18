@@ -2,14 +2,56 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8 COMPLETE; M9 IN_PROGRESS (M9.1-M9.2 COMPLETE); M11-M12 NOT_STARTED;
+M7/M8/M9 COMPLETE; M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M9.3 (same-origin static serving and browser transport), as documented
+continue M11.1 (whole-session request/decision/state diagnostics), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M9.3 (2026-12-18, prior HEAD d017c67)
+- User requested original-project implementation, tests/progress and local commit.
+  Started clean on feature/ai-commander; read policy and feature contracts/current
+  server/provider/scheduler/browser seams. Original game remains backend optional.
+- Added fixed static HTML/browser-module/audio allowlist, GET/HEAD/MIME and private
+  route rejection. No env/server/prompt/fixture/test/Git files served. Same-origin
+  loopback HTTP provider bounds body/stream bytes, validates correlation/envelope,
+  omits credentials/redirects and sanitizes errors/rate waits. Existing request
+  token/epoch/live validation and M8 pending/cancel/backoff retained.
+- Added local/http transport and menu/pause off/offline/server Mock controls,
+  public connection/error status only. File-mode HTTP disabled, default off,
+  active tasks survive mode/outage changes. Updated dual-shell local run docs.
+- Initial manual pipeline run exit 0, 5/5, 6646ms. Initial HTTP/server focused run
+  exit 0, 21/21, 459ms. Static run 2/2 (205ms); first real HTTP game run exit 1,
+  2 passed/1 failed (2557ms): fixture expected mode switch to bypass existing
+  cooldown. Advanced its fake wall clock; no cooldown behavior change. Added
+  normal HTTP-80 Host handling during review.
+- Final HTTP/static/server PowerShell: `node.exe --test tests/http-provider.test.cjs tests/static-assets.test.cjs tests/commander-server.test.cjs tests/server-provider.test.cjs`.
+  Git Bash: `node.exe --test tests/http-provider.test.cjs tests/static-assets.test.cjs tests/commander-server.test.cjs tests/server-provider.test.cjs`.
+  Exit 0, 23 passed/0 failed, 481ms. Real HTTP game rerun 3/3, 2467ms.
+- Actual browser smoke found stale RAF dt<0 at start/resume, throwing in strict
+  local controllers and stopping rendering. Clamped frame delta to [0,maxFrame],
+  added regression, reloaded and verified complete HUD, server Mock connected,
+  pause/off/local controls and menu return. Temporary tab and loopback server
+  closed; no service left running. No audio/full playthrough claim.
+- Final focused PowerShell: `node.exe --test --test-name-pattern='browser HTTP|frame timing' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='browser HTTP|frame timing' tests/baseline.test.cjs`.
+  Exit 0, 4 passed/0 failed, 7278ms after frame fix.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 177 passed/0 failed/0 skipped, 192574ms. Runtime/tests unchanged after
+  final run. M9.3 complete and M9 local mock integration gate closed.
+- Reviewed runtime/transport/static/server/tests and docs. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0. Local feature commit
+  explicitly authorized by user includes implementation/tests/checkpoint; no push.
+- Limits: offline unit/HTTP/game-VM plus actual browser smoke, not full input/
+  combat/floor/audio/balance or real model/cost/hosting verification. No secret,
+  paid call, deployment, push, global settings or Supervisor changes. No blocker.
+- Next exact action after checkpoint: M11.1 whole-session sanitized decision/
+  request/state diagnostics. M10 remains provider/model/budget approval-gated;
+  continue independent offline log/UI work without real requests.
 
 ## Manual implementation increment - M9.2 (2026-12-18, prior HEAD 6889a3d)
 - User requested original-project M9.2, testing/progress and automatic local

@@ -416,3 +416,22 @@ model claim until M10 approval. Off rejects CONFIG to keep client fallback intac
 Keep the native HTTP request timer above the configured body timer so longer
 allowed settings remain effective. Existing narrow route and local protections
 remain; browser HTTP/static integration is M9.3. No external automation or deploy.
+
+
+### M9.3 implementation note (2026-12-18)
+Serve only the exact game HTML/module/audio allowlist, never server/env/fixtures/
+Git/tests/docs. Preserve local Host/Origin guards and no CORS grants; accept normal
+portless Host for HTTP 80. Add a bounded same-origin loopback-only HTTP provider,
+no credential/redirect forwarding, no internal retry. Correlate the caller-owned
+requestId before forwarding a parsed decision to the existing local request gate
+and live dispatcher. Keep all M8 cancellation/backoff behavior. Map typed server
+errors/statuses to fixed categories and conservatively respect both body and
+Retry-After delay. Prompt/config/credentials stay outside public routes.
+Keep mode off/mock and add local/http transport, with menu/pause controls for off,
+offline Mock and server Mock. UI displays public connection/failure state only,
+never tactical records. Default off/direct-file workflow remains available.
+Live browser verification discovered negative dt when resume clock exceeds the
+already-issued RAF timestamp. Clamp at zero before strict local ticks; positive
+speed/physics limits remain unchanged. This fixes a concrete playable-integration
+blocker, backed by a regression fixture and repeated browser check. No real API,
+server-side game memory, deployment or external automation introduced.

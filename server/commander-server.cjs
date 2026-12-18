@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http');
+const {getPublicAsset}=require('./static-assets.cjs');
 const {validateDecisionRequest}=require('./request-schema.cjs');
 const {createMockProvider}=require('../commander/mock-provider.js');
 const {parseDecision}=require('../commander/order-validator.js');
@@ -11,22 +12,27 @@ function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000
  const server=http.createServer({maxHeaderSize:8192,headersTimeout:10000,requestTimeout:Math.max(15000,readTimeoutMs+1000),keepAliveTimeout:1000},(req,res)=>{
   let settled=false,timer,requestId;const abort=new AbortController();
   const cleanup=()=>{clearTimeout(timer);abort.abort();};
-  const reply=(status,body,extra={})=>{
+  const bytes=(status,body,type,extra={})=>{
    if(settled||res.destroyed)return;settled=true;cleanup();
-   const json=JSON.stringify(body);
+
    repliedSockets.add(req.socket);
-   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(json),
-    'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close',...extra});res.end(json);
+   res.writeHead(status,{'Content-Type':type,'Content-Length':body.length,
+    'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close',...extra});res.end(req.method==='HEAD'?undefined:body);
   };
+  const reply=(status,body,extra={})=>bytes(status,Buffer.from(JSON.stringify(body)),'application/json; charset=utf-8',extra);
   const error=(status,code,extra={})=>reply(status,{...(requestId===undefined?{}:{requestId}),error:{code,...extra}},
    code==='RATE_LIMIT'&&extra.retryAfterMs!==undefined?{'Retry-After':String(Math.ceil(extra.retryAfterMs/1000))}:{});
   res.once('close',()=>{if(!settled){settled=true;cleanup();}});
   req.once('aborted',()=>{settled=true;cleanup();});req.on('error',()=>{settled=true;cleanup();});
   const host=req.headers.host;
-  if(![`127.0.0.1:${req.socket.localPort}`,`localhost:${req.socket.localPort}`].includes(host))return error(421,'INVALID_HOST');
+  if(![`127.0.0.1:${req.socket.localPort}`,`localhost:${req.socket.localPort}`,...(req.socket.localPort===80?['127.0.0.1','localhost']:[])].includes(host))return error(421,'INVALID_HOST');
   if(req.headers.origin!==undefined&&req.headers.origin!==`http://${host}`||
      req.headers['sec-fetch-site']&& !['same-origin','none'].includes(req.headers['sec-fetch-site']))return error(403,'ORIGIN_REJECTED');
-  if(req.url!=='/api/commander/decide')return error(404,'NOT_FOUND');
+  if(req.url!=='/api/commander/decide'){
+   const asset=getPublicAsset(req.url);if(!asset)return error(404,'NOT_FOUND');
+   if(!['GET','HEAD'].includes(req.method))return reply(405,{error:{code:'METHOD_NOT_ALLOWED'}},{Allow:'GET, HEAD'});
+   return bytes(200,asset.body,asset.type);
+  }
   if(req.method!=='POST')return reply(405,{error:{code:'METHOD_NOT_ALLOWED'}},{Allow:'POST'});
   if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type']||'')||
      req.headers['content-encoding']&&req.headers['content-encoding']!=='identity')return error(415,'UNSUPPORTED_MEDIA_TYPE');

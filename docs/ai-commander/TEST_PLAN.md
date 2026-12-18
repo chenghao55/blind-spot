@@ -505,3 +505,31 @@ Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server
 Server README documents setup/start commands for both shells. Full gate remains
 the existing offline wildcard suite; browser transport and live-model claims are
 outside this increment.
+
+
+## M9.3 automated/browser evidence
+Five HTTP-adapter tests cover context/ID-only credentialless requests, envelope/
+correlation/partial output, forbidden origins and request budget, coded errors,
+body/header/date retry delays, response byte/UTF-8/type limits, independent abort/
+timeout and late failure isolation. Two static HTTP fixtures fetch all public
+assets and HEAD/MIME, reject private/traversal routes and verify no provider call.
+Three actual-game VM fixtures use real loopback sockets: partial dispatch via UI
+mode handlers, no hidden source data, off/local task continuity, file-mode HTTP
+disabling, server stop/restart recovery at the same port and real pause/disconnect
+cancellation with late-output isolation. One frame fixture covers a stale RAF
+stamp clamping to zero after resume. Existing manual pipeline fixtures also rerun.
+
+PowerShell: `node.exe --test tests/http-provider.test.cjs tests/static-assets.test.cjs tests/commander-server.test.cjs tests/server-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/http-provider.test.cjs tests/static-assets.test.cjs tests/commander-server.test.cjs tests/server-provider.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='browser HTTP|frame timing' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='browser HTTP|frame timing' tests/baseline.test.cjs`
+
+Actual in-app browser smoke over a temporary local server verified menu mode
+selection, start with complete HUD/rendering, connected server Mock on pause,
+off/local selection and return to menu. Initial negative-dt RangeError was fixed
+and the page reloaded before successful repetition. Temporary tab/server closed.
+This is a smoke test; full human input/combat/floor/audio/session balance remains
+M12 and real-provider/cost/hosted-security claims remain unverified.

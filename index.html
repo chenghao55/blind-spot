@@ -541,6 +541,10 @@
         font-size: calc(14px*var(--hud-scale, 1))
       }
     }
+    #commander-controls { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); z-index:2; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; width:max-content; max-width:calc(100% - 20px); padding:8px; background:#10191f; border:1px solid #43545b; font-size:12px; }
+    #commander-controls button { padding:6px 10px; font-size:12px; }
+    #commander-controls button[aria-pressed="true"] { border-color:#a8c7ce; background:#2b404a; }
+    #commander-controls button:disabled { opacity:.45; cursor:default; }
   </style>
 </head>
 
@@ -569,11 +573,17 @@
     <div class="hud-bottom">
       <div class="hint">W A S D &nbsp; 移動　 SHIFT &nbsp; 衝刺　 SPACE &nbsp; 突進<br>E &nbsp; 互動　 R &nbsp; 換彈　 F &nbsp; 治療　 V
         &nbsp; 切換武器</div>
-      <div class="hint" style="text-align:right">BLIND SPOT / <span id="hud-version"></span><br>ESC &nbsp; 暫停</div>
+      <div class="hint" style="text-align:right">BLIND SPOT / <span id="hud-version"></span><br>ESC &nbsp; 暫停<br><span id="commander-live-status"></span></div>
     </div>
   </div>
   <div id="screen" class="screen">
     <div id="panel" class="panel"></div>
+  </div>
+  <div id="commander-controls" aria-label="Commander 模式">
+    <span id="commander-status" role="status"></span>
+    <button id="commander-off" type="button">關閉</button>
+    <button id="commander-local" type="button">離線 Mock</button>
+    <button id="commander-http" type="button">伺服器 Mock</button>
   </div>
   <script src="commander/room-graph.js"></script>
   <script src="commander/local-navigation.js"></script>
@@ -590,6 +600,7 @@
   <script src="commander/event-priority.js"></script>
   <script src="commander/failure-policy.js"></script>
   <script src="commander/decision-scheduler.js"></script>
+  <script src="commander/http-provider.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -993,7 +1004,7 @@
       return client;
     }
     // Offline pipeline with manual or opt-in frame scheduling; no provider timers or network.
-    let commanderConfigured = false, commanderMode = 'off', commanderProvider = null, commanderAutomatic = false;
+    let commanderConfigured = false, commanderMode = 'off', commanderProvider = null, commanderAutomatic = false, commanderTransport = 'local', commanderErrorCode = null, commanderConnected = false;
     let commanderSession = null, commanderFloor = null, commanderSessionSerial = 0, commanderFloorSerial = 0;
     function closeCommanderFloor() {
       if (!commanderFloor) return;
@@ -1030,7 +1041,7 @@
       };
       const live = () => commanderFloor === current && epoch === navigationEpoch && floorNow() === f;
       const current = {
-        scope, memory, requests, priority,
+        scope, memory, requests, priority, isPending: () => !!pending,
         pump() {
           const at = game.runTime * 1000;
           for (const report of bus.takeReports()) {
@@ -1054,7 +1065,7 @@
           const status = requests.check(pending.token);
           if (!status.ok) current.cancel(status.code);
         },
-        inspect: () => structuredClone({ mode: commanderMode, ...scope, inFlight: !!pending,
+        inspect: () => structuredClone({ mode: commanderMode, transport: commanderTransport, ...scope, inFlight: !!pending,
           scheduler: current.scheduler.snapshot(), memory: memory.snapshot(), eventPriority: priority.snapshot(), tacticalIntent: requests.getTacticalIntent(), feedback, traces, dropped,
           sessionLog: log.snapshot() }),
         decide() {
@@ -1076,13 +1087,13 @@
             const value = { token, abort, resolve }; pending = value;
             Promise.resolve().then(() => {
               if (pending !== value) return null;
-              return provider.decide(built.context, abort.signal);
+              return provider.decide(built.context, abort.signal, token);
             }).then(decision => {
               if (!live() || pending !== value) return;
               if (game.mode !== 'PLAYING') { current.cancel('PAUSED'); return; }
               current.pump();
               const result = requests.receive(token, { requestId: token.requestId, decision });
-              pending = null;
+              pending = null; commanderErrorCode = result.ok ? null : result.code; commanderConnected = !!result.ok;
               if (result.ok) priority.acknowledge(prioritySnapshot.revision);
               if (result.ok) feedback = result.outcomes.filter(o => o.status === 'REJECTED').slice(0, 10)
                 .map(o => ({ ...(built.context.enemies.some(e => e.enemyId === o.enemyId) ? { enemyId: o.enemyId } : {}), code: o.code }));
@@ -1092,6 +1103,7 @@
               if (!live() || pending !== value) return;
               requests.cancel(token); pending = null;
               const classified = BlindSpotFailurePolicy.classifyFailure(error);
+              commanderErrorCode = classified.kind; commanderConnected = false;
               const result = { ok: false, code: classified.kind, ...(classified.retryAfterMs === undefined ? {} : { retryAfterMs: classified.retryAfterMs }) };
               trace({ kind: 'RESULT', requestId: token.requestId, ...result }); resolve(result);
             });
@@ -1106,17 +1118,17 @@
       commanderFloor = current;
     }
     window.BlindSpotCommander = Object.freeze({
-      configure({ mode = 'off', decisions = [], wait, automatic = false } = {}) {
-        if (typeof automatic !== 'boolean' || !['off', 'mock'].includes(mode)) throw new TypeError('invalid Commander mode');
-        const provider = mode === 'mock' ? BlindSpotMockProvider.createMockProvider({ decisions, ...(wait ? { wait } : {}) }) : null;
+      configure({ mode = 'off', decisions = [], wait, automatic = false, transport = 'local', baseUrl } = {}) {
+        if (typeof automatic !== 'boolean' || !['local','http'].includes(transport) || !['off', 'mock'].includes(mode)) throw new TypeError('invalid Commander mode');
+        const provider = mode === 'mock' ? (transport === 'http' ? BlindSpotHttpProvider.createHttpProvider({ origin: window.location?.origin, baseUrl }) : BlindSpotMockProvider.createMockProvider({ decisions, ...(wait ? { wait } : {}) })) : null;
         commanderFloor?.cancel('CANCELLED');
-        commanderConfigured = true; commanderMode = mode; commanderProvider = provider; commanderAutomatic = automatic;
+        commanderConfigured = true; commanderMode = mode; commanderProvider = provider; commanderAutomatic = automatic; commanderTransport = transport; commanderErrorCode = null; commanderConnected = false;
         commanderFloor?.scheduler.reset();
         if (['PLAYING', 'PAUSED'].includes(game.mode) && !commanderFloor) {
           if (!commanderSession || commanderSession.log.snapshot().closed) newCommanderSession();
           else openCommanderFloor();
         }
-        return { mode };
+        refreshCommanderStatus(); return { mode, transport };
       },
       decide: () => {
         if (!commanderFloor) return Promise.resolve({ ok: false, code: 'INACTIVE' });
@@ -1125,8 +1137,25 @@
         return admission.ok ? admission.promise : Promise.resolve(admission);
       },
       cancel: () => { commanderFloor?.scheduler.cancel(); },
-      inspect: () => commanderFloor ? commanderFloor.inspect() : structuredClone({ mode: commanderMode,
+      inspect: () => commanderFloor ? commanderFloor.inspect() : structuredClone({ mode: commanderMode, transport: commanderTransport,
         sessionLog: commanderSession?.log.snapshot() || null })
+    });
+    function refreshCommanderStatus() {
+      const status = commanderFloor?.scheduler.snapshot(), error = status?.failure.kind || commanderErrorCode;
+      let label = commanderMode === 'off' ? 'Commander：關閉' : `Commander：${commanderTransport === 'http' ? '伺服器 Mock' : '離線 Mock'}`;
+      if (commanderMode !== 'off') label += status?.suspended ? ` · 已暫停（${error}）` : (status?.inFlight || commanderFloor?.isPending()) ? ' · 等待決策' :
+        error ? ` · 等待重試（${error}）` : !commanderFloor ? ' · 待開始' : commanderTransport === 'http' ? (commanderConnected ? ' · 已連線' : ' · 待連線') : ' · 就緒';
+      $('commander-status').textContent = label; $('commander-live-status').textContent = label;
+      $('commander-controls').classList.toggle('hidden', game.mode === 'PLAYING');
+      const available = window.location?.protocol === 'http:' && ['127.0.0.1','localhost'].includes(window.location.hostname);
+      $('commander-http').disabled = !available;
+      $('commander-http').title = available ? '使用本機伺服器的 Mock' : '請從本機伺服器開啟遊戲';
+      for (const choice of ['off','local','http']) $('commander-'+choice).setAttribute('aria-pressed',
+        commanderMode === 'off' ? choice === 'off' : choice === commanderTransport);
+    }
+    for (const choice of ['off','local','http']) $('commander-'+choice).addEventListener('click', () => {
+      try { window.BlindSpotCommander.configure({mode: choice === 'off' ? 'off' : 'mock', transport: choice === 'http' ? 'http' : 'local', automatic: choice !== 'off'}); }
+      catch { notice('請從本機伺服器開啟遊戲'); }
     });
     function enableFloorReports(f, scope) {
       if (floorNow() !== f) throw new Error('inactive floor');
@@ -1501,12 +1530,12 @@
       return executor;
     }
     // 1. Shell, menus, loop and HUD.
-    function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; }
+    function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; refreshCommanderStatus(); }
     const controlsHTML = `<div class="manual"><div class="eyebrow">FIELD MANUAL / 操作說明</div><h2>看清，再前進。</h2><div class="controls"><b>W A S D</b><span>移動；Shift 衝刺，中斷換彈與治療</span><b>Space</b><span>朝移動方向突進；中斷換彈與治療，突進中不能攻擊</span><b>滑鼠 / 左鍵</b><span>瞄準 / 單擊攻擊（按住不連射）</span><b>E</b><span>操作最近的門、搜尋家具、使用樓梯或逃出</span><b>R / F</b><span>換彈 1.5 秒 / 治療 2 秒，可正常走路</span><b>V</b><span>切換刀／手槍（需搜尋取得）；切武器中斷動作</span><b>Esc</b><span>暫停 / 恢復</span></div><p class="note">從 ${CONFIG.floors}F 尋找下樓梯，到 1F 綠色出口旁按 E。擊殺不是通關條件。開局房間與每次下樓抵達的房間不生成敵人。<br>主畫面視野之外完全黑暗；家具、牆壁與關門會擋住視線及子彈。守衛不會離開原房。<br>小地圖記錄目前樓層已走過的房間，以及親眼看見的門、樓梯與出口。<br>初始持刀；搜尋書桌與衣櫥可找到手槍、彈藥或補血藥。每件只能搜一次，也可能沒有物資。<br>近戰從敵人視野外命中可一擊必殺。<br>角色周圍的短弧提示視野外腳步的大致方位；守衛移動才出現，家具會減弱提示，牆壁與關門會隔絕。<br>補血藥完成治療才消耗；衝刺會中斷治療。</p><div class="buttons"><button data-do="back">返回 Back</button></div></div>`;
     function menu() { invalidateEnemyRoutes(); commanderSession?.log.close(); game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">操作說明 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">操作說明 Controls</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
-    function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); }
+    function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
     function showControls() { controlsReturn = game.mode; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } showPanel(controlsHTML); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
     function finish(won) { invalidateEnemyRoutes(); commanderSession?.log.close(); sound.stopAll(); game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div><div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
@@ -2170,7 +2199,7 @@
     });
     window.addEventListener('keyup', e => keys.delete(e.code)); window.addEventListener('blur', () => { keys.clear(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }); canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; attack(); } }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-    function frame(now) { commanderFloor?.poll(); const dt = Math.min((now - lastTime) / 1000, CONFIG.maxFrame); lastTime = now; if (game.mode === 'PLAYING') update(dt); commanderFloor?.scheduler.tick(); render(); requestAnimationFrame(frame); }
+    function frame(now) { commanderFloor?.poll(); const dt = Math.max(0, Math.min((now - lastTime) / 1000, CONFIG.maxFrame)); lastTime = now; if (game.mode === 'PLAYING') update(dt); commanderFloor?.scheduler.tick(); refreshCommanderStatus(); render(); requestAnimationFrame(frame); }
     // Read-only developer entry point, run from the browser console. No assets or test files needed.
     window.BLIND_SPOT = { CONFIG, validate: () => validateBuilding(game.floors), testGeneration(count = 100) { let rooms = 0; for (let i = 0; i < count; i++) { const b = buildBuilding(); const errors = validateBuilding(b.floors, b.spawn); if (errors.length) throw new Error(errors.join(';')); rooms += b.floors.reduce((sum, f) => sum + f.rooms.length, 0); } return { runs: count, rooms, passed: true }; } };
     $('hud-version').textContent = GAME_VERSION; resize(); mouse.x = width / 2; mouse.y = height / 2 - 150; menu(); requestAnimationFrame(frame);

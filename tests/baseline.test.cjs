@@ -7,10 +7,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-function boot(seed = 20261218) {
+function boot(seed = 20261218, options = {}) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 16, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 17, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -24,14 +24,15 @@ function boot(seed = 20261218) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) {
-      const classes = new Set();
+      const classes = new Set(), listeners = new Map();
       elements.set(id, {
         innerHTML: '', textContent: '', style: { setProperty() {} },
         classList: {
           add: c => classes.add(c), remove: c => classes.delete(c),
           toggle(c, force) { if (force ?? !classes.has(c)) classes.add(c); else classes.delete(c); }
         },
-        addEventListener() {}, getContext: () => context2d
+        setAttribute(key,value) { this[key]=String(value); },
+        addEventListener(type,fn) { listeners.set(type,fn); }, click() { if(!this.disabled) listeners.get('click')?.({target:this}); }, getContext: () => context2d
       });
     }
     return elements.get(id);
@@ -42,11 +43,11 @@ function boot(seed = 20261218) {
     return seed / 4294967296;
   };
   const context = vm.createContext({
-    Math: math, console, structuredClone, TextEncoder, AbortController, performance: { now: () => 1000 },
+    Math: math, console, structuredClone, TextEncoder, TextDecoder, URL, AbortController, setTimeout, clearTimeout, performance: { now: () => 1000 },
     document: { getElementById: element, documentElement: element('root'), addEventListener() {} },
-    window: { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener() {} },
+    window: { location: options.origin ? new URL(options.origin) : undefined, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener() {} },
     requestAnimationFrame() {},
-    fetch() { throw new Error('Baseline must not access network'); }
+    fetch: options.fetchImpl || (() => { throw new Error('Baseline must not access network'); })
   });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/room-graph.js'), 'utf8'),
     context, { filename: 'commander/room-graph.js', timeout: 10000 });
@@ -68,9 +69,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/decision-requests.js'), 'utf8'),
     context, { filename: 'commander/decision-requests.js', timeout: 10000 });
-  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js', 'failure-policy.js', 'decision-scheduler.js'])
+  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js', 'failure-policy.js', 'decision-scheduler.js', 'http-provider.js'])
     vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
-  vm.runInContext(scripts[15][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(scripts[16][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -354,6 +355,51 @@ test('failure recovery pauses auth/config with visible coded status and reconfig
   assert.equal(run('api.inspect().scheduler.suspended'),false);
   assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
  }
+});
+
+async function realHttpServer(t,provider,port=0){
+ const {createCommanderServer}=require('../server/commander-server.cjs');
+ const server=createCommanderServer({provider});await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
+ t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));});return server;
+}
+async function eventually(check){const end=Date.now()+5000;while(!check()){if(Date.now()>=end)throw Error('HTTP completion deadline');await new Promise(resolve=>setTimeout(resolve,10));}}
+test('browser HTTP pipeline dispatches actual valid partial output through UI modes without leaking private state',async t=>{
+ let received,calls=0;const server=await realHttpServer(t,{decide:async c=>{received=c;calls++;return {tacticalIntent:'HTTP fixture',orders:[{enemyId:'manual',type:'IDLE',target:null},{enemyId:'missing',type:'IDLE',target:null}]};}});
+ const origin='http://127.0.0.1:'+server.address().port,run=boot(20261218,{origin,fetchImpl:fetch});pipelineFixture(run);
+ run("pause();$('commander-http').click();resume()");
+ const result=await run('api.decide()');assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.outcomes[0].status,'APPLIED');assert.equal(result.outcomes[1].status,'REJECTED');
+ assert.equal(received.player.status,'UNKNOWN');assert.equal(Object.hasOwn(received,'inventory'),false);assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
+ run('refreshCommanderStatus()');assert.equal(run("$('commander-status').textContent.includes('已連線')"),true);
+ run("const taskId=e.taskExecution.getTask().taskId;pause();$('commander-off').click();resume();update(.04)");assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);assert.equal((await run('api.decide()')).code,'OFF');
+ run("pause();$('commander-local').click();resume();performance.now=()=>3000");assert.equal((await run('api.decide()')).ok,true);assert.equal(calls,1);
+ const fileRun=boot();assert.equal(fileRun("$('commander-http').disabled"),true);fileRun("$('commander-http').click()");assert.equal(fileRun('window.BlindSpotCommander.inspect().mode'),'off');
+});
+test('browser HTTP pipeline keeps local tasks through server stop and automatically recovers after same-port restart',async t=>{
+ const decision={tacticalIntent:'',orders:[{enemyId:'manual',type:'IDLE',target:null}]};
+ const server=await realHttpServer(t,{decide:async()=>decision});const port=server.address().port,origin='http://127.0.0.1:'+port;
+ const run=boot(20261218,{origin,fetchImpl:fetch});pipelineFixture(run);
+ run("let wall=1000;performance.now=()=>wall;api.configure({mode:'mock',transport:'http',automatic:true})");assert.equal((await run('api.decide()')).ok,true);
+ run('const taskId=e.taskExecution.getTask().taskId');server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+ run('wall=3000');assert.equal((await run('api.decide()')).code,'NETWORK');run('update(.04);refreshCommanderStatus()');
+ assert.equal(run('e.taskExecution.getTask().taskId===taskId && game.mode===\'PLAYING\''),true);assert.equal(run("$('commander-status').textContent.includes('NETWORK')"),true);
+ await realHttpServer(t,{decide:async()=>({tacticalIntent:'restored',orders:[]})},port);
+ run('frame(wall=5000)');await eventually(()=>run('api.inspect().scheduler.failure.failures===0 && !api.inspect().scheduler.inFlight'));
+ run('refreshCommanderStatus()');assert.equal(run("$('commander-status').textContent.includes('已連線')"),true);assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
+});
+test('browser HTTP pause aborts the real server request and ignores its late decision while simulation stays responsive',async t=>{
+ let begin,release,aborted;const started=new Promise(resolve=>begin=resolve),cancelled=new Promise(resolve=>aborted=resolve);
+ const server=await realHttpServer(t,{decide:(_context,signal)=>{signal.addEventListener('abort',aborted,{once:true});begin();return new Promise(resolve=>release=resolve);}});
+ const run=boot(20261218,{origin:'http://127.0.0.1:'+server.address().port,fetchImpl:fetch});pipelineFixture(run);
+ run("api.configure({mode:'mock',transport:'http'});e.taskExecution.assign(order('IDLE',null));const taskId=e.taskExecution.getTask().taskId");
+ const pending=run('api.decide()');await started;run('for(let i=0;i<5;i++)update(.04);pause()');assert.equal((await pending).code,'PAUSED');await cancelled;
+ release({tacticalIntent:'late',orders:[{enemyId:'manual',type:'GUARD',target:{roomId:'6',x:150,y:150}}]});await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(run('e.taskExecution.getTask().taskId===taskId && game.runTime>0'),true);assert.equal(run('api.inspect().tacticalIntent'),null);
+});
+
+test('frame timing clamps stale RAF timestamps after resume before ticking strict local controllers',()=>{
+ const run=boot();pipelineFixture(run);run("api.configure({mode:'mock'});lastTime=2000;frame(1999)");
+ assert.equal(run('game.runTime'),0);assert.equal(run('game.mode'),'PLAYING');
+ run('frame(2100)');assert.equal(run('game.runTime'),.04);
 });
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {

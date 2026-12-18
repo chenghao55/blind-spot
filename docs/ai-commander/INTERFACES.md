@@ -631,3 +631,63 @@ parser, installation or implicit file discovery. Exact dual-shell setup/start/
 test instructions and variable ranges are in server/README.md. Tests verify the
 example with the installed Node executable and application error redaction before
 any listener is started. No secret, real API, deployment or background service.
+
+
+## M9.3 same-origin browser transport and static game
+The local server now serves GET/HEAD / and /index.html, explicit browser module
+paths and three existing audio files. No directory listing or arbitrary filesystem
+routing. Query strings do not alter mapped files; unknown/traversal/private env,
+.git/server/tests/docs/fixture routes return fixed 404. MIME, no-store/nosniff,
+connection closure and local Host/Origin guards apply. Default HTTP port 80 may
+use a normal portless Host; otherwise the actual port must match. CLI remains
+127.0.0.1 with no deployment or real provider. Server README documents exact
+PowerShell/Git Bash startup/config/test commands; / now opens the game.
+
+commander/http-provider.js exports createHttpProvider with origin/baseUrl,
+fetchImpl, timeoutMs (default 10000, 1..60000) and injectable timer/date adapters.
+Factory accepts only same-origin http loopback localhost/127.0.0.1 root URLs,
+without userinfo/query/fragment. Remote/file/cross-origin endpoints reject CONFIG.
+Browser configuration uses fixed 10s timeout matching its request gate; pure
+adapter timing injection supports deterministic tests. Fetch uses same-origin,
+credentials:omit, redirect:error, no-store and JSON content type. No authorization
+header/env value is accepted. Outgoing body <=128KiB; streamed response <=129KiB,
+including the bounded correlation envelope, with fatal UTF-8/JSON validation.
+The adapter validates response content type, exact requestId, envelope and optional
+nonnegative usage shape before returning a parsed decision. Individual bad orders
+remain for live browser rejection. Usage is not persisted/displayed yet (M11).
+
+decide(context,signal,metadata?) extends the shared provider seam with an optional
+trusted requestId. The game passes its current local request token as metadata;
+mock ignores it. HTTP copies requestId into JSON, checks its echo independently,
+then existing client token/session/floor checks and live dispatcher revalidation
+still apply. Direct adapter calls can use a generated unique transport ID.
+Abort/timeout settle independently of a noncooperative fetch, remove external
+abort listeners and abort the internal controller. No adapter retries. Read/parse
+failures are fixed MALFORMED_RESPONSE, fetch failures NETWORK, timeouts TIMEOUT;
+HTTP error code is allowlisted with status fallback (CONFIG/AUTH/rate/server).
+RATE_LIMIT respects the maximum valid body delay and Retry-After seconds/date;
+no raw error/header/body text enters errors or traces.
+
+Browser configure adds transport:'local'|'http' (local default) and optional
+same-origin baseUrl. Mode remains off/mock; automatic scheduling is opt-in.
+Menu/pause controls choose off, offline local Mock or server HTTP Mock; the two
+mock buttons enable automatic scheduling. HTTP is disabled on a file/non-loopback
+page. Controls are hidden while playing; public mode/connection/retry/suspension
+status contains no tactical facts. Connected appears only after accepted HTTP
+output; transport errors retain active tasks and feed bounded M8 backoff. Off
+cancels inference while keeping local assignments. Reselecting a mode resets
+failure policy while preserving minimum start spacing. No preference is persisted.
+
+Examples from a game loaded at the local server:
+```js
+window.BlindSpotCommander.configure({mode:'mock',transport:'http',automatic:true});
+window.BlindSpotCommander.configure({mode:'off'});
+```
+
+A live browser smoke test exposed stale RAF timestamps after start/resume producing
+negative dt and stopping strict controllers. Frame delta now clamps to [0,maxFrame]
+with a regression fixture; simulation/timeout clocks remain separate. Actual
+loopback game-VM fixtures verify dispatch, async ticks, mode/off task continuity,
+same-port outage/restart automatic recovery and real disconnect cancellation.
+Browser smoke verifies successful start, connected status, pause/off/local controls
+and return to menu. Full playthrough/input/combat/audio/balance remains M12.

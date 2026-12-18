@@ -105,3 +105,20 @@
 開槍、換彈與揮刀音效來自 [Pixabay Sound Effects](https://pixabay.com/sound-effects/)，依照 [Pixabay Content License](https://pixabay.com/service/license-summary/) 使用。音效素材相關權利歸其原始權利人所有。
 
 > 此處的 Pixabay 授權說明僅適用於相應音效素材，不代表整個專案採用相同授權。原始 MP3 如另行分發，仍須遵守其授權條款。
+
+
+## AI Commander 本機離線測試
+
+啟動本機伺服器後，從 `http://127.0.0.1:8787/` 開啟遊戲。主選單或 Esc 暫停畫面可選擇「關閉」、「離線 Mock」或「伺服器 Mock」；預設關閉。Mock 使用明確測試資料，不需要模型或 API 金鑰。詳細設定與測試見 `server/README.md`。
+
+PowerShell:
+```powershell
+node.exe server/commander-server.cjs
+```
+
+Git Bash:
+```bash
+node.exe server/commander-server.cjs
+```
+
+伺服器僅綁定本機，按 Ctrl+C 停止。後端中斷時遊戲和既有 NPC 任務仍可繼續；同埠重啟後依退避時機恢復，重試耗盡時可重新選擇伺服器 Mock。直接開啟 index.html 仍支援關閉／離線 Mock。真實模型與雲端部署尚未接入。

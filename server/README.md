@@ -1,8 +1,7 @@
 # Local Commander server
 
 Run commands from the repository root with the installed Node runtime. No package
-installation, API key or external model is needed. The endpoint currently uses
-IPv4 loopback only; static game serving/browser HTTP transport remain M9.3.
+installation, API key or external model is needed. The server uses IPv4 loopback only and serves the game plus its decision endpoint.
 
 ## Default offline startup
 
@@ -16,9 +15,19 @@ Git Bash:
 node.exe server/commander-server.cjs
 ```
 
-The endpoint is POST `http://127.0.0.1:8787/api/commander/decide`. Stop the foreground
-process with Ctrl+C. GET `/` currently returns 404. Existing browser off/manual/mock
-modes continue to work without this server.
+Open `http://127.0.0.1:8787/` in a desktop browser. The decision endpoint is POST
+`/api/commander/decide`. Stop the foreground process with Ctrl+C.
+
+At the menu or pause screen select **關閉**, **離線 Mock**, or **伺服器 Mock**.
+The default is off. Offline Mock uses in-browser fixtures without a backend;
+server Mock uses the same-origin HTTP endpoint and automatic scheduling. The
+status shows waiting, connected, coded retry or suspension; no tactical knowledge
+is displayed during play. Press Esc to change mode. Active local tasks survive
+offline/outage/mode changes. Server failure invokes bounded backoff while the game
+continues; restart the server on the same port to allow the next eligible retry.
+After retry exhaustion or CONFIG/AUTH suspension, reselect server Mock to retry.
+Opening index.html as a local file still supports off/offline Mock; server Mock
+is disabled there. Different origins/ports and remote backends are not enabled.
 
 ## Optional local configuration
 
@@ -88,6 +97,30 @@ node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs
 ```
 
 Tests use temporary local fixture files and ephemeral loopback sockets, cleaned
-up afterward. The server retains the M9.1 request/schema/response limits, local
-Host/Origin guards, fixed errors and disconnect/timeout cancellation. This is a
-local mock workflow; browser HTTP integration and hosted safeguards are separate.
+up afterward. The server retains the M9.1 request/schema/response limits, local Host/Origin
+guards, fixed errors and disconnect/timeout cancellation. Static GET/HEAD routes
+are explicitly allowlisted: index.html, browser commander modules and three audio
+files. Env files, .git, server/prompt/config, fixtures, tests and docs are not
+public routes. Same-origin JSON requests omit credentials, reject redirects and
+revalidate request IDs/output before live browser order dispatch. Hosted
+safeguards and real providers remain separate approval-gated work.
+
+
+## Additional integration verification
+
+PowerShell:
+```powershell
+node.exe --test tests/http-provider.test.cjs tests/static-assets.test.cjs
+node.exe --test --test-name-pattern='browser HTTP|frame timing' tests/baseline.test.cjs
+```
+
+Git Bash:
+```bash
+node.exe --test tests/http-provider.test.cjs tests/static-assets.test.cjs
+node.exe --test --test-name-pattern='browser HTTP|frame timing' tests/baseline.test.cjs
+```
+
+These fixtures run the shipped game adapters with real ephemeral loopback HTTP,
+including same-port server stop/restart and cancellation. A browser smoke check
+covers menu/start/pause, connected status and mode controls. Full input/combat/
+floor playthrough and balance remain M12; no live model execution is implied.
