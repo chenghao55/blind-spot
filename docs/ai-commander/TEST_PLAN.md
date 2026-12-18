@@ -354,3 +354,25 @@ Browser visuals/audio/input and full playable sessions remain unverified (M12).
 
 - PowerShell: `node.exe --test --test-name-pattern='real perception' tests/baseline.test.cjs`
 - Git Bash: `node.exe --test --test-name-pattern='real perception' tests/baseline.test.cjs`
+
+
+## M7.3 manual pipeline evidence
+Five actual-game VM tests use shipped classic scripts and real floor adapters:
+- Six command fixtures, real sound-clue authorization, five-point SEARCH completion
+  and historical result, partial/empty updates, absent-agent retention, off-mode
+  task continuity and report fan-out.
+- Simulation ticks during delayed inference, immutable snapshots, sight loss and
+  current-memory updates, sanitized provider failure with active-task continuity.
+- Pause/timeout/disable cancellation and no late task application.
+- Actual stairs down/up, fresh floor epochs and empty tactical state/intent,
+  retained cross-floor session reports, saved-client invalidation, finish/menu.
+- Bounded debug retention, atomic invalid configuration and pending restart/new
+  session isolation. Browser pixels/audio/playthrough remain M12 checks.
+
+PowerShell: `node.exe --test --test-name-pattern='manual pipeline' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='manual pipeline' tests/baseline.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`

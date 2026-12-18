@@ -279,3 +279,34 @@ player coordinates or delay that transition. NPCs without matching opt-in
 components retain their existing combat path. Sensors and executors retain
 their independent epoch/death/disposal checks; no observations are shared
 between NPCs. Full automatic floor initialization remains M7.
+
+M7.2: use the documented decide(context, signal) promise contract for the scripted
+mock. Consume copied explicit fixture envelopes without tactical generation or
+context retention. Neutral exhausted output avoids repeated scripted assignments.
+Reuse M6 envelope parsing while preserving invalid individual orders for partial
+acceptance. An injected promise barrier permits delay/failure/cancellation testing
+without timers/services. Pre-abort consumes none; active abort consumes its step.
+Raw errors become fixed codes. Request correlation, timeout, retry and session
+lifetime remain caller responsibilities in M7.3/M8.
+
+
+### M7.3 implementation note (2026-12-18)
+Use the developer-console manual API in INTERFACES for opt-in off/mock control,
+leaving default legacy gameplay unchanged until configuration. Once opted in,
+both modes install real local autonomous controllers/sensors and pump reports
+into memory independently of decisions; off preserves tasks and local reactions.
+Reuse the existing report bus, CurrentState, SessionLog, ContextBuilder,
+MockProvider, request gate and dispatcher rather than adding a scheduler or a
+second source of tactical truth. Provider fixtures are explicit data, never a
+rule-based strategy. Session/floor serials are document-lifetime unique and reset
+all tactical adapters on each entry/revisit; logs retain authorized reports only.
+Synchronous draining before teardown retains lethal/final reports and closes old
+memory before late promises can dispatch. Changes of provider/mode cancel only
+pending inference, preserving current assignments. Invalid configurations are
+atomic. Cancellation resolves the caller even before the barrier settles, while
+abort and token/object identity independently prevent late side effects.
+Paused resolution cancels rather than mutating tasks; M8 can add safe deferred
+response storage. Timeouts rely on monotonic wall-time checks in animation frames,
+manual admission and response reception, without timers/retries. Debug traces cap
+at 32 entries; full decision history and settlement/export remain M11. No provider
+transport, real model, deployment or supervisor configuration changed.

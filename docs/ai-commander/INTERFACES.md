@@ -265,3 +265,75 @@ Separate six sections: Role, Objective, World Rules, Information Constraints, Av
 - Available Orders: exactly six commands and parameters in SPEC/contract; omitted agents keep active tasks; repeated identical active task is no-op; empty orders allowed; no direct movement/combat actions per frame.
 - Output Schema: structured JSON object with a brief tacticalIntent and orders array, no additional prose; do not require chain-of-thought. No strategy prescriptions beyond game mechanics.
 Validate static prompt and dynamic context against latest audited game rules. Do not include provider credentials in any prompt. Future alternate prompts and provider experiments are not required for v1.
+
+## M7.2 provider implementation
+commander/mock-provider.js exports createMockProvider (browser global
+BlindSpotMockProvider), implementing decide(context, signal) -> Promise<decision>.
+Context comes from ContextBuilder; the mock ignores it and never reads or retains
+world state. Options are { decisions, wait? }. Up to 128 copied parser-bounded
+decision envelopes are consumed in invocation order. Empty/default/exhausted
+scripts yield empty intent/orders, never replaying an assignment. Invalid
+individual orders remain intact for live partial acceptance. This fixture script
+is not a task queue or strategy.
+
+wait(index) is an optional trusted test barrier returning a promise or undefined;
+the default uses microtasks without timers or network. Pre-abort consumes no step;
+aborting a started call consumes its step, rejects promptly, removes its listener
+and ignores late barrier settlement. Errors have fixed CommanderProviderError
+name, kind and message: CONFIG for invalid options/signal, CANCELLED for abort,
+SERVER_ERROR for barrier failure. Raw error/abort reasons are omitted.
+Configuration errors throw at construction; decide errors reject promises.
+Request identity, timeout, single-flight and stale-result rejection belong to
+the caller. The mock is not loaded by index.html until M7.3.
+
+
+## M7.3 manual browser pipeline
+`window.BlindSpotCommander` is a developer-console API, available after opening
+index.html locally. No backend, credentials, installation or network is required.
+Default mode is off with the unchanged legacy game until explicitly configured.
+Calling configure opts into the scoped local task/sensor/report/memory adapters,
+including when configured off; local autonomy then remains enabled across mode
+changes. There are no automatic provider calls or tactical rules.
+
+```js
+// Start a game first. Inspect returns copied developer-only diagnostics.
+const commander = window.BlindSpotCommander;
+commander.configure({ mode: 'mock' });
+const ownAgent = commander.inspect().memory.enemies.find(e => e.alive);
+commander.configure({ mode: 'mock', decisions: [{
+  tacticalIntent: 'Manual offline fixture.',
+  orders: [{ enemyId: ownAgent.enemyId, type: 'IDLE', target: null }]
+}] });
+await commander.decide();
+commander.inspect();
+commander.configure({ mode: 'off' });
+```
+
+configure accepts only off/mock, copied scripted decisions and an optional trusted
+`wait(index)` promise-barrier fixture. Invalid configuration throws before changing
+current mode/provider/tasks. Reconfiguration cancels pending output but preserves
+local tasks and observations. Script steps are per configured provider, consumed
+across floors; exhausted scripts return empty orders. IDs must come from the
+current floor's authorized memory; stale fixture orders are independently rejected.
+`decide()` returns a promise with dispatcher outcomes or a fixed failure code
+(OFF, INACTIVE, PAUSED, IN_FLIGHT, TIMEOUT, STALE_SCOPE, CANCELLED, SERVER_ERROR or
+context/envelope validation code). No automatic retries. Each call builds a fresh
+immutable authorized context and revalidates live state on response.
+
+Initialization creates a fresh session ID per run and floor epoch per entry/revisit.
+Reports fan out to floor memory and the bounded existing session report sink;
+own-agent snapshots refresh after ticks and before/after dispatch. Sensor pending
+compatibility buffers drain regularly. Report updates never initiate decisions.
+Wall-time timeout uses the M6 10s gate, polled on animation frames and manual calls;
+provider resolution rechecks timeout independently. A response arriving while
+paused is cancelled with PAUSED; timely deferred-response scheduling is M8 work.
+Floor/menu/end/restart invalidate and abort pending output before clearing old
+components. New floor memory, intent and feedback start empty; session reports
+survive floor changes and are closed on menu/end. Restart creates a fresh log.
+
+inspect exposes current copied memory, intent, coded feedback, inFlight and up to
+32 request/result trace entries (oldest evicted with dropped count), plus the
+bounded session report log. Request contexts are whitelisted at <=64KiB; results
+contain only sanitized dispatch outcomes, not raw provider errors or hidden engine
+state. inspect is developer-only and is not rendered during play. Persistent
+cross-floor decision records, settlement UI/export and usage statistics remain M11.

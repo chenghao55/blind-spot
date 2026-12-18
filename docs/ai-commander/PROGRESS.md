@@ -2,14 +2,96 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7 IN_PROGRESS (M7.1 COMPLETE); M8-M9/M11-M12 NOT_STARTED;
+M7 COMPLETE; M8-M9/M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M7.2 (deterministic offline provider interface and scripted mock), as documented
+continue M8.1 (dynamic event priority and meaningful-state coalescing), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M7.3 (2026-12-18, prior HEAD 135cd23)
+- User explicitly requested implementation in the original repository and an
+  automatic local commit. This is manual development outside the host Supervisor;
+  no scheduler/supervisor configuration was changed. Branch feature/ai-commander.
+- Preserved and reviewed the existing unstaged M7.2 provider, tests and four
+  documentation changes. They are a required dependency of M7.3 and will be
+  checkpointed together with M7.3 after successful verification, not discarded/replaced.
+- Loaded ContextBuilder/MockProvider in index.html and added the developer-only
+  window.BlindSpotCommander configure/decide/inspect API. Default off preserves
+  legacy play until explicit opt-in; configured off/mock installs scoped local
+  autonomy and report/memory fan-out independent of manual inference.
+- Fresh run session and entry/revisit epochs own report bus, real sensors, task
+  executors, memory, request gate and dispatcher. Current own-agent snapshots and
+  reports refresh after ticks and at decision boundaries. Known unexpired clue
+  estimates are the only INVESTIGATE registry. Contexts remain copied/immutable.
+- Scripted partial/empty decisions asynchronously pass through live validation
+  and dispatch. Switching off preserves tasks; timeout/pause/configuration/floor/
+  menu/end/restart cancel pending effects. Token and local pending identity guard
+  late promises independently of abort. No automatic calls, retries or network.
+- Developer traces retain 32 request/result entries with dropped count. Session
+  report diagnostics retain existing bounded cross-floor records; fresh floor
+  memory/intent/feedback never read prior diagnostics. M11 owns persistent
+  decision records, settlement UI/export and usage statistics.
+- Added five actual-game VM integration fixtures (coverage in TEST_PLAN). First
+  four-test run: exit 1, 3 passed/1 failed, 7819ms. Fake-clock fixture incorrectly
+  restored wall time backwards after timeout; removed that reset, preserving the
+  monotonic-clock contract. No runtime failure in that run.
+- Focused PowerShell: `node.exe --test --test-name-pattern='manual pipeline' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='manual pipeline' tests/baseline.test.cjs`.
+  Final exit 0, 5 passed/0 failed, 13169ms.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 121 passed/0 failed/0 skipped, 201396ms. No runtime or test changes
+  after this full run. M7 simulation gate closed; TASKS and resume summary updated.
+- Local commit authorized by the user includes prior M7.2 dependency and M7.3
+  implementation/tests/documentation; no push or main-branch change.
+- Reviewed runtime/source/test/documentation diffs. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0, line-ending warnings only.
+- Limits: real-game VM simulation evidence, not browser pixels/audio/input or a
+  complete human playthrough. No live/paid provider, credentials, deployment,
+  background services or global settings. M8 scheduler and M9 transport absent.
+- Next action after successful regression/checkpoint: M8.1 dynamic event priority
+  and meaningful-state coalescing, while current memory continues updating.
+
+## Latest supervisor increment - M7.2 (2026-12-18, prior HEAD 135cd23)
+- Started clean on feature/ai-commander; read root instructions/all seven feature
+  docs and inspected status/diff/history. No interrupted work or ownership
+  ambiguity. Completed one focused task, M7.2; M7 integration gate remains open.
+- Added commander/mock-provider.js implementing decide(context, signal) promises.
+  Copied scripted envelopes are allocated in invocation order; no world reads,
+  context retention or strategy generation. Empty/default/exhausted scripts yield
+  neutral empty output. M6 envelope parser bounds fixtures while preserving
+  invalid individual orders for partial acceptance.
+- Injected promise barriers support deterministic delay/failure without timers,
+  services or network. Cancellation rejects promptly, removes listeners and
+  ignores late settlement; pre-abort consumes no step, active abort consumes its
+  reserved step. Raw errors/reasons become fixed codes. Interface and rationale
+  documented in INTERFACES/DECISIONS.
+- Six tests cover copied config/output, empty/partial/six-command fixtures, live
+  partial validation, invocation vs resolution order, cancellation/listener
+  cleanup, late rejection, sanitized failures/config errors, real ContextBuilder
+  input/request-gate correlation and browser loading without Node/network/timers.
+- Initial focused run: exit 1, 5 passed/1 failed, 174ms. Cancellation fixture reused
+  a rejected barrier for the next call; scoped it to the first call. No runtime
+  change was needed.
+- Final PowerShell: `node.exe --test tests/mock-provider.test.cjs tests/context-builder.test.cjs tests/decision-requests.test.cjs tests/order-validator.test.cjs`.
+  Git Bash: `node.exe --test tests/mock-provider.test.cjs tests/context-builder.test.cjs tests/decision-requests.test.cjs tests/order-validator.test.cjs`.
+  Exit 0, 22 passed/0 failed, 213ms. Existing game runtime unchanged; checks target
+  the new module and its context/validation/request seams.
+- Reviewed source/tests and documentation diff. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0. TASKS/PROGRESS updated; changes unstaged
+  for host checkpoint. No Git metadata writes or blocker.
+- Limits: standalone provider, not loaded by index.html until M7.3. Full game
+  pipeline, scheduler, transport, browser playthrough/pixels/audio and live
+  integration unverified. No external/paid requests, secrets, background services,
+  global changes or deployment.
+- Next exact action: M7.3 wire manual off/mock pipeline over report bus, memory,
+  ContextBuilder, provider, request gate and dispatcher. Own fresh session/floor
+  identity, scoped intent/feedback and lifecycle teardown. Test six commands,
+  partial/empty output, off-mode continuation and stale/reset isolation using
+  actual-game VM fixtures. Automatic scheduling remains M8.
 
 ## Latest supervisor increment - M7.1 (2026-12-18, prior HEAD a1730be)
 - Started clean on feature/ai-commander; read root instructions and feature

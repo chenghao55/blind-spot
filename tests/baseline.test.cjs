@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 11, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 13, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -42,7 +42,7 @@ function boot(seed = 20261218) {
     return seed / 4294967296;
   };
   const context = vm.createContext({
-    Math: math, console, structuredClone, performance: { now: () => 1000 },
+    Math: math, console, structuredClone, TextEncoder, AbortController, performance: { now: () => 1000 },
     document: { getElementById: element, documentElement: element('root'), addEventListener() {} },
     window: { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener() {} },
     requestAnimationFrame() {},
@@ -68,9 +68,154 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/decision-requests.js'), 'utf8'),
     context, { filename: 'commander/decision-requests.js', timeout: 10000 });
-  vm.runInContext(scripts[10][1], context, { filename: 'index.html', timeout: 10000 });
+  for (const file of ['context-builder.js', 'mock-provider.js'])
+    vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
+  vm.runInContext(scripts[12][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
+
+// Manual M7.3 uses the shipped browser scripts and real engine adapters.
+function pipelineFixture(run) {
+  run(`startGame();
+    for(const floor of game.floors) { floor.furniture=[]; floor.enemies=[]; }
+    const f=floorNow();
+    const e={id:'manual',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+    const other={id:'other',...center(18),roomId:18,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+    f.enemies=[e,other]; Object.assign(game.player,center(24));
+    const api=window.BlindSpotCommander;
+    const configure=decisions=>api.configure({mode:'mock',decisions});
+    const order=(type,target)=>({enemyId:e.id,type,target});
+    const decision=orders=>({tacticalIntent:'fixture',orders});`);
+}
+
+test('manual pipeline runs all six commands with real reports, partial/empty updates and off continuity', async () => {
+  const run=boot(); pipelineFixture(run);
+  run(`api.configure({mode:'off'}); other.taskExecution.assign({enemyId:other.id,type:'IDLE',target:null});
+    // A genuine heard emission supplies the only authorized investigation target.
+    Object.assign(game.player,{x:e.x-60,y:e.y}); emitPlayerSound('DASH'); commanderFloor.pump();
+    Object.assign(game.player,center(24));
+    const clue=api.inspect().memory.clues[0];
+    configure([decision([order('MOVE',{roomId:'6',position:{x:180,y:150}})]),
+      decision([order('SEARCH',{roomId:'6'})]), decision([order('GUARD',{roomId:'6',x:150,y:150})]),
+      decision([order('INVESTIGATE',{clueId:clue.clueId})]),
+      decision([order('PATROL',{roomId:'6',radius:0})]), decision([order('IDLE',null)]),
+      decision([{enemyId:'missing',type:'IDLE',target:null},order('IDLE',null)]),decision([])]);`);
+  for (const type of ['MOVE','SEARCH','GUARD','INVESTIGATE','PATROL','IDLE']) {
+    const result=await run('api.decide()');
+    assert.equal(result.ok,true,JSON.stringify(result));
+    assert.equal(result.outcomes[0].status,'APPLIED');
+    assert.equal(run('e.taskExecution.getTask().order.type'),type);
+    if(type==='SEARCH') {
+      // Visit all five legal points through normal simulation and retain reports.
+      assert.equal(run(`(()=>{for(let i=0;i<1400 && e.taskExecution.getTask().status!=='COMPLETED';i++) update(.04);
+        return e.taskExecution.getTask().status})()`),'COMPLETED');
+      assert.equal(run("api.inspect().memory.searchRecords[0].result"),'NOT_DETECTED');
+      // Keep the genuine clue within its 15s authorization window for this fixture.
+      run(`Object.assign(game.player,{x:e.x-60,y:e.y}); emitPlayerSound('DASH'); commanderFloor.pump();
+        Object.assign(game.player,center(24));
+        const fresh=api.inspect().memory.clues.find(c=>!c.expired);
+        configure([decision([order('GUARD',{roomId:'6',x:150,y:150})]),
+          decision([order('INVESTIGATE',{clueId:fresh.clueId})]),
+          decision([order('PATROL',{roomId:'6',radius:0})]),decision([order('IDLE',null)]),
+          decision([{enemyId:'missing',type:'IDLE',target:null},order('IDLE',null)]),decision([])]);`);
+    }
+  }
+  const partial=await run('api.decide()');
+  assert.deepEqual(Array.from(partial.outcomes,o=>o.status),['REJECTED','UNCHANGED']);
+  const before=run('JSON.stringify(e.taskExecution.getTask())');
+  assert.equal((await run('api.decide()')).outcomes.length,0);
+  assert.equal(run('JSON.stringify(e.taskExecution.getTask())'),before);
+  assert.equal(run("api.inspect().memory.enemies.find(a=>a.enemyId==='other').task.order.type"),'IDLE');
+  run("api.configure({mode:'off'}); update(.04)");
+  assert.equal((await run('api.decide()')).code,'OFF');
+  assert.equal(run('e.taskExecution.getTask().taskId'),JSON.parse(before).taskId);
+  assert.equal(run("api.inspect().traces.some(t=>t.kind==='REQUEST') && api.inspect().traces.some(t=>t.kind==='RESULT')"),true);
+  assert.equal(run('api.inspect().sessionLog.records.some(r=>r.payload.type===\'TASK_COMPLETED\')'),true);
+});
+
+test('manual pipeline keeps ticking during inference, refreshes observations and isolates snapshots and failures', async () => {
+  const run=boot(); pipelineFixture(run);
+  run(`let release; const barrier=new Promise(r=>release=r);
+    api.configure({mode:'mock',decisions:[decision([order('IDLE',null)])],wait:()=>barrier});
+    Object.assign(game.player,{x:e.x+70,y:e.y}); updateEnemies(.01,blockers(f)); commanderFloor.pump();`);
+  const pending=run('api.decide()');
+  assert.equal((await run('api.decide()')).code,'IN_FLIGHT');
+  run(`const frozen=JSON.stringify(api.inspect().traces[0].context);
+    Object.assign(game.player,center(24)); for(let i=0;i<10;i++) update(.04);`);
+  assert.equal(run('game.runTime>.3 && e.taskExecution.getBehavior()!==\'COMBAT\''),true);
+  assert.equal(run('JSON.stringify(api.inspect().traces[0].context)===frozen'),true);
+  run('release()');
+  assert.equal((await pending).ok,true);
+  assert.equal(run('api.inspect().memory.player.status'),'LOST');
+  run(`api.configure({mode:'mock',decisions:[decision([])],wait:()=>Promise.reject(new Error('secret'))});`);
+  assert.equal((await run('api.decide()')).code,'SERVER_ERROR');
+  assert.equal(run("JSON.stringify(api.inspect()).includes('secret')"),false);
+  assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
+});
+
+test('manual pipeline cancels paused, timed-out and disabled requests without applying late tasks', async () => {
+  const run=boot(); pipelineFixture(run);
+  for (const action of ['pause','timeout','off']) {
+    run(`let release${action}; const barrier${action}=new Promise(r=>release${action}=r);
+      api.configure({mode:'mock',decisions:[decision([order('IDLE',null)])],wait:()=>barrier${action}});`);
+    const pending=run('api.decide()');
+    await Promise.resolve();
+    if(action==='pause') run('pause(); releasepause()');
+    if(action==='timeout') run('performance.now=()=>12000; commanderFloor.poll(); releasetimeout()');
+    if(action==='off') run("api.configure({mode:'off'}); releaseoff()");
+    assert.equal((await pending).code,{pause:'PAUSED',timeout:'TIMEOUT',off:'CANCELLED'}[action]);
+    assert.equal(run('e.taskExecution.getTask()'),null);
+    run('if(game.mode===\'PAUSED\') resume();');
+  }
+});
+
+test('manual pipeline resets floor knowledge and intent, retains session reports and rejects late lifecycle output', async () => {
+  const run=boot(); pipelineFixture(run);
+  run(`configure([decision([order('IDLE',null)])]);`);
+  assert.equal((await run('api.decide()')).ok,true);
+  run(`Object.assign(game.player,{x:e.x+60,y:e.y}); updateEnemies(.01,blockers(f)); commanderFloor.pump();
+    const old=api.inspect(), saved=commanderFloor;
+    let release; const barrier=new Promise(r=>release=r);
+    api.configure({mode:'mock',decisions:[decision([order('GUARD',{roomId:'6',x:150,y:150})])],wait:()=>barrier});`);
+  const pending=run('api.decide()');
+  run(`const down=f.stairs.find(s=>s.toFloor<game.currentFloor);
+    Object.assign(game.player,{x:down.x,y:down.y}); interact(); release();`);
+  assert.equal((await pending).code,'STALE_SCOPE');
+  assert.equal(run('game.currentFloor'),2);
+  assert.equal(run('api.inspect().sessionId===old.sessionId && api.inspect().floorEpoch!==old.floorEpoch'),true);
+  assert.equal(run('api.inspect().memory.player.status'),'UNKNOWN');
+  assert.equal(run('api.inspect().tacticalIntent'),null);
+  assert.equal(run('api.inspect().sessionLog.floors.length'),2);
+  assert.equal(run('api.inspect().sessionLog.records.length>0'),true);
+  assert.equal((await run('saved.decide()')).code,'STALE_SCOPE');
+  run(`const up=floorNow().stairs.find(s=>s.toFloor===3); Object.assign(game.player,{x:up.x,y:up.y}); interact();`);
+  assert.equal(run('api.inspect().floorEpoch!==old.floorEpoch && e.taskExecution.getTask()===null'),true);
+  run('finish(false)');
+  assert.equal(run('api.inspect().sessionLog.closed'),true);
+  assert.equal((await run('api.decide()')).code,'INACTIVE');
+  run('startGame()');
+  assert.equal(run('api.inspect().sessionId!==old.sessionId && api.inspect().sessionLog.records.length===0'),true);
+  run('menu()');
+  assert.equal((await run('api.decide()')).code,'INACTIVE');
+});
+
+test('manual pipeline bounds debug traces, rejects invalid configuration atomically and invalidates restart promises', async () => {
+  const run=boot(); pipelineFixture(run);
+  run(`api.configure({mode:'mock'});`);
+  for(let i=0;i<18;i++) assert.equal((await run('api.decide()')).ok,true);
+  assert.equal(run('api.inspect().traces.length'),32);
+  assert.equal(run('api.inspect().dropped'),4);
+  assert.equal(run(`(()=>{try{api.configure({mode:'remote'})}catch{} return api.inspect().mode})()`),'mock');
+  assert.equal(run(`(()=>{try{api.configure({mode:'mock',decisions:[{}]})}catch{} return api.inspect().traces.length})()`),32);
+  run(`let release; const barrier=new Promise(r=>release=r);
+    api.configure({mode:'mock',decisions:[decision([order('IDLE',null)])],wait:()=>barrier});
+    const oldSession=api.inspect().sessionId;`);
+  const pending=run('api.decide()');
+  run('startGame(); release()');
+  assert.equal((await pending).code,'STALE_SCOPE');
+  assert.equal(run('api.inspect().sessionId!==oldSession && api.inspect().traces.length===0'),true);
+  assert.equal(run('api.inspect().memory.enemies.every(e=>e.task===null)'),true);
+});
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {
   const run = boot();

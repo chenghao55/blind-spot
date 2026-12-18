@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M6 and M7.1 complete on feature/ai-commander; M7.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M7 complete on feature/ai-commander; M8.1 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -57,9 +57,9 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate:** valid independent orders applied, invalid rejected with reason, same task keeps progress, absent orders preserve tasks, wrong-floor/dead NPC not affected.
 
 ## M7 — Mock Commander (M5, M6)
-- [x] M7.1 Build ContextBuilder whitelist using immutable snapshot, authorized time/status and bounded relevant events; attach tactical intent/feedback. Six offline tests cover copied/frozen whitelists, observer aggregation/death, ages/expiry, intent/feedback limits, selection validation, UTF-8 64KiB truncation/core failure and classic browser compatibility (PROGRESS). Pipeline loading/wiring remains M7.3.
-- [ ] M7.2 Build Provider interface and deterministic local MockProvider/fixture scripted responses; no network credentials.
-- [ ] M7.3 Wire full pipeline in manually controlled/mock mode: event → memory → context → decision → validator → autonomous NPC; support backend-off/fallback mode.
+- [x] M7.1 Build ContextBuilder whitelist using immutable snapshot, authorized time/status and bounded relevant events; attach tactical intent/feedback. Six offline tests cover copied/frozen whitelists, observer aggregation/death, ages/expiry, intent/feedback limits, selection validation, UTF-8 64KiB truncation/core failure and classic browser compatibility (PROGRESS). Pipeline loading/wiring verified in M7.3.
+- [x] M7.2 Build Provider interface and deterministic local MockProvider/fixture scripted responses; no network credentials. Six offline tests cover copies, empty/partial/six-command fixtures, per-order invalidity, cancellation/late barriers, safe errors and browser loading; related suite 22/22 (PROGRESS). Game wiring verified in M7.3.
+- [x] M7.3 Wire full pipeline in manually controlled/mock mode: event → memory → context → decision → validator → autonomous NPC; support backend-off/fallback mode. Developer off/mock API wires real sensors, report/memory fan-out, immutable context, scripted provider, request gate and live dispatch. Five actual-game VM tests verify six commands, SEARCH completion, partial/empty output, off continuity, in-flight responsiveness, timeout/pause/cancellation, floor/revisit/restart isolation and bounded traces. Full offline suite 121/121 (PROGRESS). M7 simulation gate closed; automatic scheduling M8 and browser playthrough M12 remain.
 **Gate (offline command system):** actual game scenario with mock orders exercises six commands and partial/empty output; no hidden player data or network need. Debug traces show requests/outcomes.
 
 ## M8 — Decision Scheduler (M7)
