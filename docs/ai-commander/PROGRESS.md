@@ -8,12 +8,42 @@ M10/M13 APPROVAL_GATED.
 ## Resume
 Read AGENTS.md and all seven feature documents plus BALANCE/SECURITY_REVIEW,
 inspect status/diff/history and preserve unfinished changes. Current offline
-implementation has no remaining unblocked task. M10/M12.4 need explicit provider/
-model/configuration and bounded live-test authorization; M13 deployment is a
+implementation has no remaining unblocked task. M12.4 was requested and LIVE_COMPARISON.md is prepared; provider/model,
+request/spend caps and M10 adapter work still need resolution; M13 deployment is a
 separate gate. No real provider, paid API, credentials or deployment is authorized.
 If M10 is requested/authorized next, start M10.1 with the user's provider/model
 choice and verified official API requirements. Supervisor/scheduling stays out
 of scope. Do not infer live/production readiness from the offline evidence.
+
+## Manual checkpoint - M12.4 blocked/prepared (2026-12-18, prior HEAD d95acc4)
+- User requested M12.4 with testing/progress/local commit. Started clean on
+  feature/ai-commander, outside Supervisor. Inspected actual config/provider and
+  existing instructions/conditional task/API-05, not just the prior status label.
+- Request authorizes work on the comparison, but missing provider/model and
+  request/spend caps prevent choosing a paid execution plan. M10 real adapter
+  is not implemented: configuration and factory accept only mock/off and fail
+  other modes closed. M10.1/.2/.3 remain unchecked. No credentials were inspected
+  or used, no external API/model call or paid action was made.
+- Prepared LIVE_COMPARISON.md: concrete six-context proposed protocol, fixed
+  authorized snapshots, Mock control interpretation, independent scope validation,
+  strict no-autorun/no-retry batch, preflight cost/request accounting and stop
+  conditions, required result fields and explicit NOT_RUN/unmeasured results.
+  Six calls is proposed only, not permission to send them. No fake live evidence.
+- Asked user for provider/model, max requests/total spend and whether completing
+  M10 is in scope. AGENTS explicit paid/API-credential/cost approval rule and
+  unresolved product choices are the reason; user need not paste a secret value.
+- Readiness PowerShell: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`.
+  Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server.test.cjs`.
+  Exit 0, 16 passed/0 failed, 605ms. Offline service/config boundary verification
+  only, not real-provider comparison. Last full suite stays 206/206 at M12.3;
+  no runtime/test changes in this documentation-only checkpoint warrant rerun.
+- PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0.
+  Preserve M12.4 unchecked, live latency/usage/cost/quality unverified. Local
+  documentation commit requested by user; no main/push/deployment/automation.
+- Next exact action when details arrive: complete M10.1 official-doc/API/model/
+  cost review for chosen provider, then M10.2 adapter/config/offline tests;
+  execute only the specifically authorized bounded M10.3/M12.4 batch. Until then
+  M12.4 remains BLOCKED/NOT_RUN; no unblocked offline implementation remains.
 
 ## Manual implementation increment - M12.3 (2026-12-18, prior HEAD ea791ad)
 - User requested original-project M12.3, AGENTS testing/progress and automatic
