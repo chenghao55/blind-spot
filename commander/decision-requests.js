@@ -4,7 +4,7 @@
 (function (root) {
   let serial = 0;
   function createDecisionRequests({ sessionId, floorEpoch, dispatch, isCurrent,
-    isPlaying, wallNow, timeoutMs = 10000 }) {
+    isPlaying, wallNow, timeoutMs = 30000 }) {
     if (![sessionId, floorEpoch].every(id => typeof id === 'string' && id.length > 0) ||
         ![dispatch, isCurrent, isPlaying, wallNow].every(fn => typeof fn === 'function') ||
         !Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new TypeError('invalid request adapters');

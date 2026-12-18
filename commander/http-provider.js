@@ -3,7 +3,7 @@
  const {parseDecision}=typeof module==='object'&&module.exports?require('./order-validator.js'):root.BlindSpotOrderValidator;
  let serial=0;const LIMIT=132096;
  const failure=(kind,retryAfterMs)=>Object.assign(new Error(kind),{name:'CommanderTransportError',kind,...(retryAfterMs===undefined?{}:{retryAfterMs})});
- function createHttpProvider({origin=root.location?.origin,baseUrl=origin,fetchImpl=root.fetch,timeoutMs=10000,
+ function createHttpProvider({origin=root.location?.origin,baseUrl=origin,fetchImpl=root.fetch,timeoutMs=30000,
    setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),dateNow=()=>Date.now()}={}){
   let endpoint;
   try{const here=new URL(origin),base=new URL(baseUrl);

@@ -990,7 +990,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 1,
       "minSpacingMs": null,
@@ -1007,7 +1007,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 25,
       "minSpacingMs": 2500,
@@ -1024,7 +1024,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 29,
       "minSpacingMs": 2000,
@@ -1041,7 +1041,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 20,
       "minSpacingMs": 2000,
@@ -1058,7 +1058,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 1,
       "minSpacingMs": null,
@@ -1075,7 +1075,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 9,
       "minSpacingMs": 7500,
@@ -1092,7 +1092,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 5,
       "minSpacingMs": 15000,
@@ -1109,7 +1109,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 3,
       "minSpacingMs": 30000,
@@ -1126,7 +1126,7 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 25,
       "minSpacingMs": 2000,
@@ -1143,12 +1143,12 @@
         "minRequestIntervalMs": 2000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
-      "starts": 4,
+      "starts": 6,
       "minSpacingMs": 12000,
       "periodicChecks": 4,
-      "timeouts": 4,
+      "timeouts": 0,
       "suspended": false
     },
     {
@@ -1160,7 +1160,7 @@
         "minRequestIntervalMs": 1000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 38,
       "minSpacingMs": 1000,
@@ -1177,7 +1177,7 @@
         "minRequestIntervalMs": 4000,
         "mediumPriorityBatchWindowMs": 2000,
         "periodicDecisionIntervalMs": 15000,
-        "apiTimeoutMs": 10000
+        "apiTimeoutMs": 30000
       },
       "starts": 16,
       "minSpacingMs": 4000,
@@ -1200,6 +1200,23 @@
       "minSpacingMs": 7000,
       "periodicChecks": 4,
       "timeouts": 5,
+      "suspended": false
+    },
+    {
+      "workload": "mixed",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 12000,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 4,
+      "minSpacingMs": 12000,
+      "periodicChecks": 4,
+      "timeouts": 4,
       "suspended": false
     },
     {
@@ -1234,6 +1251,6 @@
     "minRequestIntervalMs": 2000,
     "mediumPriorityBatchWindowMs": 2000,
     "periodicDecisionIntervalMs": 15000,
-    "apiTimeoutMs": 10000
+    "apiTimeoutMs": 30000
   }
 }

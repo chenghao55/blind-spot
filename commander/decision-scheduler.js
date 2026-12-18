@@ -2,7 +2,7 @@
 // Poll-driven timing only; never reads engine/player state or creates timers.
 (function(root) {
  const {createFailurePolicy,classifyFailure}=typeof module==='object'&&module.exports?require('./failure-policy.js'):root.BlindSpotFailurePolicy;
- const DEFAULTS=Object.freeze({minRequestIntervalMs:2000,mediumPriorityBatchWindowMs:2000,periodicDecisionIntervalMs:15000,apiTimeoutMs:10000});
+ const DEFAULTS=Object.freeze({minRequestIntervalMs:2000,mediumPriorityBatchWindowMs:2000,periodicDecisionIntervalMs:15000,apiTimeoutMs:30000});
  function createDecisionScheduler({wallNow,isActive,canStart,getPending,start,cancel,onFailure=()=>{},retryConfig={},config={}}) {
   if(![wallNow,isActive,canStart,getPending,start,cancel,onFailure].every(f=>typeof f==='function') ||
      Object.keys(config).some(k=>!Object.hasOwn(DEFAULTS,k))) throw TypeError('scheduler adapters/config');

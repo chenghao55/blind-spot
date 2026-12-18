@@ -28,10 +28,10 @@ test('periodic checks skip empty and minor information but consider outstanding 
  f.set(29999);f.s.tick();await flush();assert.equal(f.calls(),0);f.set(30000);f.s.tick();await flush();assert.equal(f.calls(),1);
 });
 test('wall timeout runs during pause, cancels once and waits for retry deadline',async()=>{
- const f=fixture();f.s.tick();await flush();f.enable(false);f.set(9999);f.s.tick();assert.equal(f.cancels.length,0);
- f.set(10000);f.s.tick();f.s.tick();assert.deepEqual(f.cancels,['TIMEOUT']);
- f.enable(true);f.set(11999);f.s.tick();await flush();assert.equal(f.calls(),1);
- f.set(12000);f.s.tick();await flush();assert.equal(f.calls(),2);assert.equal(f.s.snapshot().suspended,false);
+ const f=fixture();f.s.tick();await flush();f.enable(false);f.set(29999);f.s.tick();assert.equal(f.cancels.length,0);
+ f.set(30000);f.s.tick();f.s.tick();assert.deepEqual(f.cancels,['TIMEOUT']);
+ f.enable(true);f.set(31999);f.s.tick();await flush();assert.equal(f.calls(),1);
+ f.set(32000);f.s.tick();await flush();assert.equal(f.calls(),2);assert.equal(f.s.snapshot().suspended,false);
 });
 
 test('configuration and injected clocks are validated; pause, disposal and errors are bounded',async()=>{
@@ -59,7 +59,7 @@ test('lifecycle cancellation settles even if provider never resolves or ignores 
   const s=createDecisionScheduler({wallNow:()=>wall,isActive:()=>true,canStart:()=>true,getPending:()=>({priority:'HIGH',meaningful:true,entries:[]}),
    start:()=>{starts++;return new Promise(()=>{});},cancel:code=>callbacks.push(code)});
   const request=s.request();await flush();assert.equal(starts,1);
-  if(action==='timeout'){wall=10000;s.tick();}else s[action]();
+  if(action==='timeout'){wall=30000;s.tick();}else s[action]();
   assert.equal((await request.promise).code,{cancel:'CANCELLED',pause:'PAUSED',reset:'CANCELLED',dispose:'STALE_SCOPE',timeout:'TIMEOUT'}[action]);
   assert.equal(s.snapshot().inFlight,false);assert.equal(callbacks.length,1);
  }

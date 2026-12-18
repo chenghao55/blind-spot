@@ -128,3 +128,6 @@ real loopback server and shipped browser HTTP adapter. Both request/body handlin
 are bounded; one active request, a six-attempt process cap, 60s start spacing and
 upstream 429/auth/config latches sit behind the existing browser scheduler.
 No persistent account tier/budget verification or production live claim follows.
+
+## TIMEOUT-01 asynchronous deadline update (2026-12-19)
+The full game request chain now defaults to30s (Gemini provider, server outer/config, browser HTTP, request identity gate and scheduler). Frames/input/local reactions/active tasks continue while the single request waits; pending events accumulate and outputs are revalidated against current game state. Pause/reset/end still cancel immediately; late/cancelled/expired responses cannot apply. No provider selection or live gate is enabled by this setting. Explicit shorter server budgets remain valid.

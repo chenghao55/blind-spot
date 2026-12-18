@@ -42,13 +42,13 @@ test('wall timeout includes pause, while timely paused responses can be retried 
   state.playing = true;
   assert.equal(gate.receive(a, response(a)).ok, true);
   const b = begin().token;
-  state.playing = false; state.wall += 10000;
+  state.playing = false; state.wall += 30000;
   assert.equal(gate.receive(b, response(b)).code, 'TIMEOUT');
   state.playing = true;
   const c = begin().token;
   assert.equal(gate.receive(b, response(b)).code, 'STALE_REQUEST');
   assert.equal(gate.check(c).ok, true);
-  state.wall += 10000;
+  state.wall += 30000;
   const d = begin().token; // Supersede only an expired logical request.
   assert.equal(gate.cancel(c).code, 'STALE_REQUEST');
   assert.equal(gate.receive(c, response(c)).code, 'STALE_REQUEST');
@@ -72,7 +72,7 @@ test('delayed mock promises cannot mutate after timeout, scope change, cancellat
     const token = begin().token;
     let resolve;
     const pending = new Promise(done => { resolve = done; }).then(value => gate.receive(token, value));
-    if (reason === 'timeout') state.wall = 10000;
+    if (reason === 'timeout') state.wall = 30000;
     if (reason === 'scope') state.current = false;
     if (reason === 'cancel') gate.cancel(token);
     if (reason === 'dispose') gate.dispose();

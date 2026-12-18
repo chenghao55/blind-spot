@@ -857,3 +857,12 @@ PowerShell: `node.exe --test tests/gemini-latency.test.cjs tests/gemini-provider
 Git Bash: `node.exe --test tests/gemini-latency.test.cjs tests/gemini-provider.test.cjs tests/gemini-live-smoke.test.cjs tests/commander-default.test.cjs`
 
 34 passed/0 failed,18436.8021ms. Three separately authorized live calls are now exhausted:503/200/200; exact timing/partial usage in LATENCY_DIAGNOSTIC.md. Hash checks protect runtime deadlines and old six-call ledger. No full-suite rerun, geometry/application or comparative benchmark claim.
+
+## TIMEOUT-01 game wait verification (2026-12-19)
+User-selected30s replaces former8s Gemini/10s game chain. Four new offline tests in tests/commander-timeout.test.cjs cover configured Gemini15s success,30s timeout/short override, HTTP default30s abort, and actual shipped VM with20s accepted response while player movement/local pursuit/frames continue; timeout at30s rejects late output. Existing lifecycle/cancel/timeout fixtures updated, offline calibration regenerated with explicit historical10s comparison.
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+Exit0,244 passed/0 failed/0 skipped,213006.289ms. All upstream responses synthetic; loopback HTTP only. No real key use/API calls, live ledger changes, paid activation or native browser performance claim. Focused commands/results and corrected synthetic-roster setup recorded in PROGRESS.

@@ -96,7 +96,7 @@ test('manual pipeline cancels paused, timed-out and disabled requests without ap
     const pending=run('api.decide()');
     await Promise.resolve();
     if(action==='pause') run('pause(); releasepause()');
-    if(action==='timeout') run('performance.now=()=>12000; commanderFloor.poll(); releasetimeout()');
+    if(action==='timeout') run('performance.now=()=>32000; commanderFloor.poll(); releasetimeout()');
     if(action==='off') run("api.configure({mode:'off'}); releaseoff()");
     assert.equal((await pending).code,{pause:'PAUSED',timeout:'TIMEOUT',off:'CANCELLED'}[action]);
     assert.equal(run('e.taskExecution.getTask()'),null);
@@ -208,7 +208,7 @@ test('async lifecycle settles stubborn providers promptly and ignores late outpu
   const pending=run('api.decide()');for(let i=0;i<6;i++)await Promise.resolve();
   if(action==='pause')run('pause()');
   if(action==='cancel')run('api.cancel()');
-  if(action==='timeout')run('wall=11000;frame(wall)');
+  if(action==='timeout')run('wall=31000;frame(wall)');
   if(action==='off')run("api.configure({mode:'off'})");
   if(action==='stairs')run('const down=f.stairs.find(s=>s.toFloor<game.currentFloor);Object.assign(game.player,down);interact()');
   if(action==='restart')run('startGame()');
@@ -405,7 +405,7 @@ test('decision requests revalidate live agents, accept newer observations and de
     const dead=begin(); e.hp=0;
     const rejected=client.receive(dead,response(dead,'IDLE'));
     if(!rejected.ok || rejected.outcomes[0].code!=='DEAD_ENEMY' || JSON.stringify(ex.getTask())!==task) return 'death '+JSON.stringify(rejected);
-    e.hp=50; const timed=begin(); wall=10000;
+    e.hp=50; const timed=begin(); wall=30000;
     if(client.receive(timed,response(timed)).code!=='TIMEOUT' || JSON.stringify(ex.getTask())!==task) return 'timeout';
     const malformed=begin();
     if(client.receive(malformed,{requestId:malformed.requestId,decision:{orders:[]}}).code!=='INVALID_ENVELOPE' || client.getTacticalIntent()!=='new') return 'malformed';

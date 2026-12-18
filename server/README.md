@@ -60,7 +60,7 @@ independently of the process working directory.
 | COMMANDER_PROVIDER | mock | mock, off, or gemini (live disabled by default) |
 | COMMANDER_PORT | 8787 | integer 1..65535 |
 | COMMANDER_READ_TIMEOUT_MS | 5000 | integer 1..60000 |
-| COMMANDER_PROVIDER_TIMEOUT_MS | 10000 | integer 1..60000 |
+| COMMANDER_PROVIDER_TIMEOUT_MS | 30000 | integer 1..60000 |
 | COMMANDER_MOCK_FIXTURE | empty | optional local JSON file, <=128KiB |
 
 Host remains `127.0.0.1`; unsupported COMMANDER_* variables, providers and invalid
@@ -161,7 +161,7 @@ live test. Re-selecting UI transport does not clear server latches/cap.
 
 Complete serialized request <=64KiB; this is bytes, not a verified token estimate.
 Output maxOutputTokens=4096, candidateCount=1, outbound deadline min(configured
-provider timeout,8000ms); browser and server outer default stay 10000ms. Deadline
+provider timeout,30000ms); browser and server outer default are 30000ms (TIMEOUT-01). Deadline
 includes response-body read; caller abort/timeout settles even when injected
 transport ignores AbortSignal. Response <=256KiB, strict UTF-8/JSON, one STOP text
 candidate only; refusals, truncation, tool/thought parts and malformed envelope
@@ -233,3 +233,6 @@ but are no longer player menu choices. No Gemini settings/allowance changed.
 
 ## LATENCY-01 separate diagnostic (2026-12-19)
 Completed three separately authorized Free Tier calls with an independent30s tool ceiling; allowance now zero. No automatic retry or further live invocation authorized. Game provider8s and server/browser/scheduler10s remain unchanged; persisted Mock/live-disabled configuration retained. The standalone tool reuses exact production request/parser with one actual fetch and cached replay, never applies decisions to game. See ../docs/ai-commander/LATENCY_DIAGNOSTIC.md for historical dual-shell commands/results and limits. Do not reset either exhausted ledger to continue; M12.4 remains unperformed.
+
+## TIMEOUT-01 current game wait (2026-12-19)
+Gemini and the full game request chain now wait up to30s by default while rendering/input/local NPC behavior continue. Browser HTTP, request gate and scheduler deadlines match the server/provider30s budget. Shorter explicit COMMANDER_PROVIDER_TIMEOUT_MS values still apply; Gemini clamps longer server budgets at30s. Refresh the game and restart the local server to load changed defaults; an explicit old10000ms environment override must be changed to30000 or removed. Offline Mock remains the default, live flags remain disabled; this change performs no actual API requests and grants no new live allowance. Prior diagnostic sections describe historical settings.

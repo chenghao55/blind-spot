@@ -26,8 +26,8 @@ function usageFrom(meta){
  if(meta.totalTokenCount!==undefined)usage.totalTokens=meta.totalTokenCount;
  return Object.keys(usage).length?Object.freeze(usage):undefined;
 }
-function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetchImpl=globalThis.fetch,timeoutMs=8000,maxRequests=6,now=()=>Date.now()}={}){
- if(typeof enabled!=='boolean'||typeof freeTierConfirmed!=='boolean'||typeof fetchImpl!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>8000||
+function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetchImpl=globalThis.fetch,timeoutMs=30000,maxRequests=6,now=()=>Date.now()}={}){
+ if(typeof enabled!=='boolean'||typeof freeTierConfirmed!=='boolean'||typeof fetchImpl!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>30000||
   !Number.isSafeInteger(maxRequests)||maxRequests<1||maxRequests>6||typeof now!=='function'||enabled&&(!freeTierConfirmed||typeof apiKey!=='string'||!apiKey||apiKey.length>512||/[\s\x00-\x1f\x7f]/.test(apiKey)))throw failure('CONFIG');
  let count=0,busy=false,paused=false,lastStart=-Infinity;
  return Object.freeze({decide(context,signal,metadata={}){

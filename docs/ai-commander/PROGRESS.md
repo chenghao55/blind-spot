@@ -5,6 +5,26 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - TIMEOUT-01 (2026-12-19, prior HEAD fa6f110)
+- User explicitly requested original-project30s game Gemini wait, continuing simulation, no actual API, tests/progress/local commit. Clean feature/ai-commander, outside Supervisor; reused M0 audit/current contracts. No worktree, unrelated changes or new live allowance.
+- Gemini default/maximum30000ms; configured min(server budget,30000). Server default/config/.env.example, browser HTTP, request identity gate and scheduler now30000ms so former8s/10s layers cannot cancel earlier. Explicit shorter server budgets remain respected. Input/read/header protections, request frequency, backoff, caps, default Offline Mock/live-disabled unchanged.
+- Four new offline tests: configured fake Gemini success at15s; default30s boundary plus shorter12s override; browser HTTP30s abort; shipped HTTP game response at20s while frames/player movement/local pursuit continue,30s timeout/late GUARD isolation. Synthetic roster initially replaced before closing the existing floor, causing fixture-only changed-roster failure (3/4); close prior floor before substitution corrected it,4/4 pass. No production workaround.
+- Updated existing timeout fixtures and allowed-provider-budget assertion. Regenerated offline calibration for current30s default with explicit former10s comparison; synthetic12s response no longer times out. Historical real ledgers unchanged; no real credential use/request/billing activation.
+- Focused PowerShell: `node.exe --test tests/decision-requests.test.cjs tests/decision-scheduler.test.cjs tests/server-provider.test.cjs tests/http-provider.test.cjs tests/gemini-provider.test.cjs tests/gemini-latency.test.cjs`.
+  Git Bash: `node.exe --test tests/decision-requests.test.cjs tests/decision-scheduler.test.cjs tests/server-provider.test.cjs tests/http-provider.test.cjs tests/gemini-provider.test.cjs tests/gemini-latency.test.cjs`.
+  Exit0,54 passed/0 failed,872.1289ms.
+- New-test PowerShell: `node.exe --test tests/commander-timeout.test.cjs`.
+  Git Bash: `node.exe --test tests/commander-timeout.test.cjs`.
+  Exit0,4 passed/0 failed,1575.2372ms after fixture correction.
+- Calibration PowerShell: `node.exe tools/measure-commander.cjs --write`.
+  Git Bash: `node.exe tools/measure-commander.cjs --write`.
+  Exit0; data reproduced by full-suite calibration test.
+- Full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit0,244 passed/0 failed/0 skipped,213006.289ms. Includes default pursuit/doors, full sessions, HTTP outage/recovery, cancellation, stale response and resilience. Only a historical-budget test title was clarified during run; no runtime/assertion changes after the full run started.
+- SPEC/INTERFACES/ARCHITECTURE/DECISIONS/BALANCE/server README updated; diff reviewed and progress checkpointed for local commit. Refresh browser/new game and restart local server to load defaults; explicit old timeout environment overrides must be changed/removed. No native browser or new real-model performance claim.
+- Next: use current Offline Mock build. Further live validation/M12.4 needs new explicit allowance (M10.3 and LATENCY-01 remain exhausted); M13 remains approval-gated. No push/deployment/automation.
+
 ## Manual checkpoint - LATENCY-01 (2026-12-19, prior HEAD 9c41e4d)
 - User explicitly authorized original-project latency diagnosis: independent 30s tool deadline, at most three Free Tier requests, unchanged game timeouts, tests/progress/local commit. Outside Supervisor on feature/ai-commander; no new worktree.
 - Verified key association / Free tier in authenticated AI Studio and local ignored env; no billing activation. Reused fixed authorized context and exact production request/parser without applying orders to game.

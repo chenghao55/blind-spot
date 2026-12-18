@@ -116,3 +116,6 @@ not all procedural buildings or real human strategies. Human difficulty/subjecti
 balance, visual/audio experience, real-model response distributions/quality/cost
 and browser frame-rate profiling remain unverified. M12.3 stress/security/export
 checks and approval-gated M10/M12.4 live comparisons remain separate.
+
+## TIMEOUT-01 override (2026-12-19)
+User selected30s after LATENCY-01 showed a valid10.125s response exceeding the former8s/10s chain. This replaces the old retained timeout choice, not other tuning. Regenerated measurements/m12-2.json offline with current30s default and an explicit10s comparison alongside5s/15s; synthetic12s responses remain accepted under30s. This is not new live or human balance evidence. Existing recorded LATENCY-01/M10.3 files remain unchanged; both allowances exhausted.

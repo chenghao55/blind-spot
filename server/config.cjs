@@ -12,7 +12,7 @@ function loadCommanderConfig(env=process.env){
   if(!['true','false'].includes(live)||!['true','false'].includes(free)||provider!=='gemini'&&(live!=='false'||free!=='false')||provider==='gemini'&&mockFixture||live==='true'&&free!=='true')throw configError();
   const gemini=provider==='gemini'?{liveEnabled:live==='true',freeTierConfirmed:free==='true',maxRequests:integer('COMMANDER_GEMINI_MAX_REQUESTS',6,6)}:{};
   return Object.freeze({...gemini,provider,host:'127.0.0.1',port:integer('COMMANDER_PORT',8787,65535),
-   readTimeoutMs:integer('COMMANDER_READ_TIMEOUT_MS',5000,60000),providerTimeoutMs:integer('COMMANDER_PROVIDER_TIMEOUT_MS',10000,60000),mockFixture});
+   readTimeoutMs:integer('COMMANDER_READ_TIMEOUT_MS',5000,60000),providerTimeoutMs:integer('COMMANDER_PROVIDER_TIMEOUT_MS',30000,60000),mockFixture});
  }catch{throw configError();}
 }
 module.exports={loadCommanderConfig,configError,KEYS};

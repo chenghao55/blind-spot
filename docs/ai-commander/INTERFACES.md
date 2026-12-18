@@ -214,7 +214,7 @@ type CommanderConfig = {
   minRequestIntervalMs: number;       // default 2000
   mediumPriorityBatchWindowMs: number;// default 2000
   periodicDecisionIntervalMs: number; // default 15000
-  apiTimeoutMs: number;               // default 10000
+  apiTimeoutMs: number;               // default 30000
   // Proposed tunables after audit:
   maxContextEvents: number;
   maxContextClues: number;
@@ -324,7 +324,7 @@ Initialization creates a fresh session ID per run and floor epoch per entry/revi
 Reports fan out to floor memory and the bounded existing session report sink;
 own-agent snapshots refresh after ticks and before/after dispatch. Sensor pending
 compatibility buffers drain regularly. Report updates never initiate decisions.
-Wall-time timeout uses the M6 10s gate, polled on animation frames and manual calls;
+Wall-time timeout uses the M6 30s gate (TIMEOUT-01), polled on animation frames and manual calls;
 provider resolution rechecks timeout independently. A response arriving while
 paused is cancelled with PAUSED; timely deferred-response scheduling is M8 work.
 Floor/menu/end/restart invalidate and abort pending output before clearing old
@@ -386,7 +386,7 @@ commander/decision-scheduler.js exports createDecisionScheduler with injected
 wallNow, isActive, canStart, getPending, start, cancel adapters and optional config.
 Default milliseconds: minRequestIntervalMs=2000,
 mediumPriorityBatchWindowMs=2000, periodicDecisionIntervalMs=15000,
-apiTimeoutMs=10000. Unknown config keys/nonfinite/nonpositive/>1h values reject
+apiTimeoutMs=30000. Unknown config keys/nonfinite/nonpositive/>1h values reject
 construction. wallNow must be nonnegative and monotonic. The module creates no
 setTimeout/interval/service and never reads game or player objects.
 
@@ -400,7 +400,7 @@ medium batch window begins for retained new work. Periodic checks occur every
 outstanding TASK_COMPLETED/TASK_FAILED can create a periodic planning opportunity.
 Intervals count request starts using wall time. isActive prevents starts during
 pause/end/off. Inference never stops simulation or memory updates. Timeout cancels
-once at >=10s, including pause, and ignores late settlement by ticket identity.
+once at >=30s, including pause, and ignores late settlement by ticket identity.
 The pipeline independently retains its request token/timeout/live-target checks.
 
 snapshot returns copied config/counts/in-flight/suspension/lastStart diagnostics.
@@ -538,7 +538,7 @@ identity encoding and strict UTF-8 JSON. Request shape is exactly {requestId,
 context}; context.schemaVersion=1. requestId is opaque, nonblank and <=512 chars,
 echoed only after validation. Total raw body <=131072 bytes, including declared
 length and actual chunked bytes; context JSON <=65536 UTF-8 bytes. Read deadline
-5s, provider deadline 10s. Partial/slow input cannot retain a request indefinitely.
+5s, provider deadline 30s. Partial/slow input cannot retain a request indefinitely.
 The factory createCommanderServer accepts a trusted provider and bounded positive
 integer readTimeoutMs/providerTimeoutMs overrides <=60s for local tests/adapters.
 It returns a Node HTTP server; tests bind an ephemeral IPv4 loopback port and close
@@ -588,7 +588,7 @@ Loopback tests make no real/paid provider calls and leave no running service.
 server/config.cjs exports loadCommanderConfig(env=process.env). Only the five
 COMMANDER_* variables in server/README.md are read; unknown prefixed names reject
 CONFIG, unrelated environment values are ignored. Defaults: mock, fixed host
-127.0.0.1, port 8787, body/provider deadlines 5000/10000ms and no fixture. Ports are
+127.0.0.1, port 8787, body/provider deadlines 5000/30000ms and no fixture. Ports are
 canonical positive integers <=65535; deadlines <=60000ms. Mock/off are the only
 allowed providers; off plus fixture is invalid. Returned config is frozen and
 contains no environment credential values. Config/fixture errors use a fixed
@@ -644,10 +644,10 @@ use a normal portless Host; otherwise the actual port must match. CLI remains
 PowerShell/Git Bash startup/config/test commands; / now opens the game.
 
 commander/http-provider.js exports createHttpProvider with origin/baseUrl,
-fetchImpl, timeoutMs (default 10000, 1..60000) and injectable timer/date adapters.
+fetchImpl, timeoutMs (default 30000, 1..60000) and injectable timer/date adapters.
 Factory accepts only same-origin http loopback localhost/127.0.0.1 root URLs,
 without userinfo/query/fragment. Remote/file/cross-origin endpoints reject CONFIG.
-Browser configuration uses fixed 10s timeout matching its request gate; pure
+Browser configuration uses fixed 30s timeout matching its request gate; pure
 adapter timing injection supports deterministic tests. Fetch uses same-origin,
 credentials:omit, redirect:error, no-store and JSON content type. No authorization
 header/env value is accepted. Outgoing body <=128KiB; streamed response <=129KiB,
@@ -821,7 +821,7 @@ contains visionUpdateIntervalMs:250 and frozen reactionLimits {pursuitSeconds:20
 searchSeconds:4,soundSeconds:20,soundObservationSeconds:3}. Sensor/task adapters
 consume those settings. These consolidate existing values, not new mutable UI
 configuration or a tactical policy change. HEARING and scheduler DEFAULTS remain
-their existing authorities; SPEC startup timing remains 2000/2000/15000/10000ms.
+their existing authorities; SPEC startup timing remains 2000/2000/15000/30000ms.
 
 The offline tools/measure-commander.cjs uses the shared tests/helpers/game-harness
 and pure memory/priority/scheduler modules; it never runs in the shipped browser,
@@ -882,3 +882,6 @@ includeThoughts:false explicitly; do not claim fully disabled reasoning.
 Manual smoke ledger reservations are counted before outbound and survive process
 restart; reviewed-fix cannot override max6/unresolved reservations. Existing
 provider instance caps alone are not cumulative-batch enforcement.
+
+## TIMEOUT-01 current deadline override (2026-12-19)
+This user-authorized update supersedes earlier timing descriptions in this document: scheduler apiTimeoutMs, decision-request timeoutMs, browser HTTP timeoutMs, server providerTimeoutMs and COMMANDER_PROVIDER_TIMEOUT_MS default to30000ms. Gemini timeoutMs default/maximum30000ms; configured adapter uses min(30000,providerTimeoutMs). All layers retain their current abort, single-flight, stale/lifecycle validation and nonblocking semantics. Body/read timeout5000ms is unchanged; request start spacing2000ms, batching2000ms and periodic checks15000ms unchanged. Diagnostic/live ledger evidence records historical settings, not new runtime defaults.

@@ -79,7 +79,7 @@ Confirmed startup defaults:
 - Minimum request interval 2 s (between request starts).
 - Medium-priority batch window 2 s.
 - Periodic decision check 15 s; skip if no meaningful new information or task changes require planning.
-- API timeout 10 s.
+- API timeout 30 s (TIMEOUT-01, user-confirmed 2026-12-19); game simulation/input/local reactions continue while waiting.
 - At most one logical in-flight request; new events accumulate as pending, never discarded solely due to inference. Evaluate pending changes after completion and call again only if warranted and allowed. Timings are configurable. Define clock units/time origin and cancellation in M0; test paused vs active simulation and wall-clock timeout separately.
 - First floor initialization needs a decision opportunity (proposed initial trigger, subject to audit); local fallback works without it.
 - Use current state on every response; invalidate all responses from wrong session/floor, timed-out or superseded request. Do not reject solely because observations changed during inference. Revalidate target validity and living enemy identity; handle per-order errors.

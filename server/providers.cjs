@@ -14,7 +14,7 @@ function createConfiguredProvider(config,{baseDir=path.resolve(__dirname,'..'),f
    const {createGeminiProvider}=require('./gemini-provider.cjs');
    return createGeminiProvider({enabled:config.liveEnabled,freeTierConfirmed:config.freeTierConfirmed,
     apiKey:config.liveEnabled?credentialEnv.GEMINI_API_KEY:undefined,fetchImpl,now,
-    timeoutMs:Math.min(8000,config.providerTimeoutMs),maxRequests:config.maxRequests});
+    timeoutMs:Math.min(30000,config.providerTimeoutMs),maxRequests:config.maxRequests});
   }
   if(config.provider!=='mock')throw configError();
   let decisions=[];

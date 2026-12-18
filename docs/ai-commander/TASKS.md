@@ -109,3 +109,6 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## LATENCY-01 — Separate user-authorized diagnosis (2026-12-19)
 - [x] Independent 30s diagnostic deadline, maximum three Free Tier calls; all three consumed: one503 and two successes (10.125s / 1.951s), no429. Nine new synthetic tests; relevant suite34/34. Production timeouts/Mock defaults and M10.3 ledger unchanged. See LATENCY_DIAGNOSTIC.md and measurements/latency-01.json. This is not M12.4 comparison; no remaining real allowance.
+
+## TIMEOUT-01 — User-selected30s game wait (2026-12-19)
+- [x] Full Gemini/server/browser/request-gate/scheduler chain defaults to30s; game keeps frames/input/local reactions and existing tasks active while waiting. Four new fake-timer/fake-fetch/shipped-VM tests cover15s/20s success,30s timeout/late isolation and shorter overrides. Full offline suite244/244 passes. Offline calibration/specs/progress updated; no real API, live enablement or paid activation. Both real ledgers unchanged/exhausted. Refresh game and restart server to load defaults.

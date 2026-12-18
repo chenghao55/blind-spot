@@ -13,7 +13,7 @@ test('diagnostic requires explicit free-tier/key/deadline gates before transport
  const ledgerPath=file(t);let calls=0;
  for(const extra of [{freeTierVerified:false},{apiKey:''},{timeoutMs:30001}])await assert.rejects(diagnose({apiKey:'fake',freeTierVerified:true,ledgerPath,context:context(),fetchImpl:()=>calls++,...extra}),blocked);
  assert.equal(calls,0);assert.equal(DEADLINE_MS,30000);assert.equal(MAX_REQUESTS,3);
- assert.throws(()=>createGeminiProvider({timeoutMs:30000}),e=>e.kind==='CONFIG');
+ assert.throws(()=>createGeminiProvider({timeoutMs:30001}),e=>e.kind==='CONFIG');
 });
 test('captured diagnostic payload equals production payload and parser ignores signatures',async t=>{
  const c=context(),body=await prepareRequest(c);let productionBody;
@@ -24,7 +24,7 @@ test('captured diagnostic payload equals production payload and parser ignores s
  const text=fs.readFileSync(ledgerPath,'utf8');assert.equal(text.includes('fixture-secret'),false);assert.equal(text.includes('private-signature'),false);
  assert.equal(JSON.parse(text).attempts[0].appliedToGame,false);
 });
-test('stages measure delayed headers/body separately and allow results beyond the game 8s budget',async t=>{
+test('stages measure delayed headers/body separately and allow results beyond the historical game 8s budget',async t=>{
  let wall=0,reads=0;const data=Buffer.from(JSON.stringify(payload()));const ledgerPath=file(t);
  const result=await diagnose({apiKey:'fake',freeTierVerified:true,ledgerPath,context:context(),clock:()=>wall,fetchImpl:async()=>{
   wall=9000;assert.equal(JSON.parse(fs.readFileSync(ledgerPath)).attempts[0].status,'RESERVED');

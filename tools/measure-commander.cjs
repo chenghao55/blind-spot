@@ -101,7 +101,7 @@ async function measure(){
  for(const hpThreshold of [5,10,20])scheduler.push(await schedulerCase({workload:'damage',hpThreshold}));
  for(const latencyMs of [1500,12000])scheduler.push(await schedulerCase({workload:'mixed',latencyMs}));
  for(const minRequestIntervalMs of [1000,4000])scheduler.push(await schedulerCase({movementThreshold:30,config:{minRequestIntervalMs}}));
- for(const apiTimeoutMs of [5000,15000])scheduler.push(await schedulerCase({workload:'mixed',latencyMs:12000,config:{apiTimeoutMs}}));
+ for(const apiTimeoutMs of [5000,10000,15000])scheduler.push(await schedulerCase({workload:'mixed',latencyMs:12000,config:{apiTimeoutMs}}));
  const report={measurementVersion:1,scope:'Offline seeded simulation; synthetic provider latency; no human/real-model/cost/CPU benchmark',seeds:[20261218,20261219,20261220],...perception,navigation,obstructions:[1,2,3].flatMap(s=>[.5,3.5,6.5].map(b=>obstructionCase(s,b))),scheduler,priorityDefaults,navigationDefaults,confirmedSchedulerDefaults:DEFAULTS};
  return JSON.parse(JSON.stringify(report,(_,v)=>typeof v==='number'?round(v):v));
 }

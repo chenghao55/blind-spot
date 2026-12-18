@@ -6,7 +6,7 @@ const {createMockProvider}=require('../commander/mock-provider.js');
 const {parseDecision}=require('../commander/order-validator.js');
 const {classifyFailure}=require('../commander/failure-policy.js');
 const MAX_BODY_BYTES=128*1024;
-function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000,providerTimeoutMs=10000}={}){
+function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000,providerTimeoutMs=30000}={}){
  if(typeof provider?.decide!=='function'||![readTimeoutMs,providerTimeoutMs].every(n=>Number.isSafeInteger(n)&&n>0&&n<=60000))throw TypeError('server config');
  const repliedSockets=new WeakSet();
  const server=http.createServer({maxHeaderSize:8192,headersTimeout:10000,requestTimeout:Math.max(15000,readTimeoutMs+1000),keepAliveTimeout:1000},(req,res)=>{

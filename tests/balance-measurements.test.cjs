@@ -29,4 +29,5 @@ test('offline calibration repeats seeded measurements and keeps selected bounds 
  const slow=r.scheduler.filter(x=>x.workload==='mixed'&&x.latencyMs===12000);
  assert.ok(slow.find(x=>x.config.apiTimeoutMs===10000).timeouts>0);
  assert.equal(slow.find(x=>x.config.apiTimeoutMs===15000).timeouts,0);
+ assert.equal(slow.find(x=>x.config.apiTimeoutMs===30000).timeouts,0);
 });
