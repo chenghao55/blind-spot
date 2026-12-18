@@ -615,3 +615,6 @@ and the manual smoke tool. No shipped test flags or runtime hooks introduced.
 New tests cover startup without fetch/backend, restart/sensors, immediate local
 pursuit and approach-only closed-door crossing. Actual browser menu/HUD confirmed
 Offline Mock and absent Off; no combat/movement/sound numerical tuning was made.
+
+### LATENCY-01 standalone diagnosis (2026-12-19)
+Explicit new user authorization permits three requests with an independent30s diagnostic deadline only. Keep all production provider8s and server/browser/scheduler10s deadlines unchanged. Capture exact request with synthetic production adapter, perform one bounded native fetch, replay cached bytes into unchanged parser; no second upstream request or game application. Persistent reservation/lock/cooldown/request hash prevents accidental extra calls. Three calls exhausted; no new allowance implied. Results and limits: LATENCY_DIAGNOSTIC.md. No paid activation or normative gameplay change.

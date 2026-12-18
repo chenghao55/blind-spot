@@ -848,3 +848,12 @@ Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/commander-defaul
 
 Final changed-file verification:21 passed/0 failed,4249ms. Full run was not repeated
 after this test-only fixture correction; do not report a clean231-case rerun.
+
+## LATENCY-01 bounded diagnostic verification (2026-12-19)
+Nine new synthetic tests cover preflight/key/free flag/deadline, unchanged request/parser, late fetch/body cancellation, cap/reservation/lock/old-ledger protection, cooldown/payload equality, fixed429 errors, encoding/size and secret exclusion.
+
+PowerShell: `node.exe --test tests/gemini-latency.test.cjs tests/gemini-provider.test.cjs tests/gemini-live-smoke.test.cjs tests/commander-default.test.cjs`
+
+Git Bash: `node.exe --test tests/gemini-latency.test.cjs tests/gemini-provider.test.cjs tests/gemini-live-smoke.test.cjs tests/commander-default.test.cjs`
+
+34 passed/0 failed,18436.8021ms. Three separately authorized live calls are now exhausted:503/200/200; exact timing/partial usage in LATENCY_DIAGNOSTIC.md. Hash checks protect runtime deadlines and old six-call ledger. No full-suite rerun, geometry/application or comparative benchmark claim.

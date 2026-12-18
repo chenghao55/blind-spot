@@ -230,3 +230,6 @@ observed position and sound investigation reuse that navigation. Seeing a player
 still prioritizes local aiming/shooting; loss of sight triggers LKP pursuit/search.
 Developer/off backend paths remain available for regression and failure handling,
 but are no longer player menu choices. No Gemini settings/allowance changed.
+
+## LATENCY-01 separate diagnostic (2026-12-19)
+Completed three separately authorized Free Tier calls with an independent30s tool ceiling; allowance now zero. No automatic retry or further live invocation authorized. Game provider8s and server/browser/scheduler10s remain unchanged; persisted Mock/live-disabled configuration retained. The standalone tool reuses exact production request/parser with one actual fetch and cached replay, never applies decisions to game. See ../docs/ai-commander/LATENCY_DIAGNOSTIC.md for historical dual-shell commands/results and limits. Do not reset either exhausted ledger to continue; M12.4 remains unperformed.

@@ -106,3 +106,6 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## UX-01 — User-requested default mode (2026-12-19)
 - [x] UX-01 Default to automatic Offline Mock and remove the player-facing Off option. Three production-startup/pursuit/closed-door tests pass, as do resilience and selected HTTP/navigation/full-session checks. Native browser menu/start HUD confirms default and removed control. Full run initially 230/231 (one pre-existing short-deadline cancellation fixture race); test-only timing/early rejection handling fixed, related files rerun 21/21. PROGRESS records exact evidence; no claim of a clean full rerun after that test-only fix. No model requests, key/config or six-attempt ledger changes.
+
+## LATENCY-01 — Separate user-authorized diagnosis (2026-12-19)
+- [x] Independent 30s diagnostic deadline, maximum three Free Tier calls; all three consumed: one503 and two successes (10.125s / 1.951s), no429. Nine new synthetic tests; relevant suite34/34. Production timeouts/Mock defaults and M10.3 ledger unchanged. See LATENCY_DIAGNOSTIC.md and measurements/latency-01.json. This is not M12.4 comparison; no remaining real allowance.

@@ -5,6 +5,18 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - LATENCY-01 (2026-12-19, prior HEAD 9c41e4d)
+- User explicitly authorized original-project latency diagnosis: independent 30s tool deadline, at most three Free Tier requests, unchanged game timeouts, tests/progress/local commit. Outside Supervisor on feature/ai-commander; no new worktree.
+- Verified key association / Free tier in authenticated AI Studio and local ignored env; no billing activation. Reused fixed authorized context and exact production request/parser without applying orders to game.
+- Three manual calls consumed the entire new allowance: HTTP503 3859.050ms; HTTP200 10125.453ms; HTTP200 1951.088ms. No429/30s timeout. Two successes each returned seven shape-valid known-enemy orders; no live geometry/application claim.
+- Successful body-EOF to parser completion 3.936/1.455ms; variation primarily before headers, inseparable connection/queue/generation. Three cold processes are not a comparative/reliability benchmark. Failed usage/billing and outputTokens unknown.
+- Added separate bounded diagnostic tool and nine synthetic tests: lock/reservation/cap/cooldown/payload equality, deadlines/noncooperative late isolation, response bounds/encoding, parser and secret exclusion. No auto-retry.
+- PowerShell: `node.exe --test tests/gemini-latency.test.cjs tests/gemini-provider.test.cjs tests/gemini-live-smoke.test.cjs tests/commander-default.test.cjs`.
+  Git Bash: `node.exe --test tests/gemini-latency.test.cjs tests/gemini-provider.test.cjs tests/gemini-live-smoke.test.cjs tests/commander-default.test.cjs`.
+  Exit0, 34 passed/0 failed,18436.8021ms; synthetic network only. No full-suite rerun claimed.
+- SHA256 confirms seven protected runtime/old-ledger files unchanged. Provider8s and outer/browser/scheduler10s remain; Mock/live-disabled env retained. Secret scan and diff review before local commit; no push/deployment.
+- LATENCY_DIAGNOSTIC.md and measurements/latency-01.json record exact timing, partial usage and limits. LATENCY-01 3/3 and M10.3 6/6 both exhausted; M12.4 still NOT_RUN, M13 approval-gated. Next action needs a new explicit request allowance or an independent offline request; no further live calls authorized.
+
 ## Resume
 UX-01 complete: shipped startup defaults to local automatic Mock and visible Off
 choice is removed. Refresh/restart a game to load new startup. Native menu/HUD and
@@ -13,7 +25,7 @@ for failure/regression only. No real model activation or ledger reset.
 
 M10.3 was explicitly authorized for six Free Tier attempts and is now complete as
 a bounded assessment: 2 successes/4 failures, 14 orders applied, allowance exhausted.
-See LIVE_TEST_M10_3.md and measurements/m10-3.json. Do not send another request,
+LATENCY-01 separately authorized three diagnostic calls, now also exhausted; see LATENCY_DIAGNOSTIC.md. See LIVE_TEST_M10_3.md and measurements/m10-3.json. Do not send another request,
 reset/delete the ledger or assume M12.4 has a new allowance. Paid activation remains
 prohibited. .env.local contains the user-provided key but stays ignored and all
 persisted live flags remain false/Mock. M12.4 comparative work and M13 need their
