@@ -1039,7 +1039,7 @@
         enableEnemyVision(f, e, scope); enableEnemyHearing(f, e, scope);
       }
       const memory = createFloorCurrentState(f, scope);
-      const priority = BlindSpotEventPriority.createEventPriority(memory.snapshot());
+      const priority = BlindSpotEventPriority.createEventPriority(memory.snapshotForPriority());
       const requests = createFloorDecisionRequests(f, scope, getClue);
       commanderSession.log.beginFloor({ ...scope, floorId: String(f.number),
         enemyIds: f.enemies.map(e => e.id), startedAt: game.runTime * 1000 });
@@ -1067,8 +1067,8 @@
         pump() {
           const at = game.runTime * 1000;
           for (const report of bus.takeReports()) {
-            const before = memory.snapshot();
-            if (memory.applyReport(report, at) === 'ACCEPTED') priority.observe(report, before, memory.snapshot());
+            const before = memory.snapshotForPriority();
+            if (memory.applyReport(report, at) === 'ACCEPTED') priority.observe(report, before, memory.snapshotForPriority());
             log.appendReport(report);
           }
           // Sensor queues are compatibility buffers, not additional consumers.

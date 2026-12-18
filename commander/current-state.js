@@ -50,7 +50,8 @@
       { enemyId, visible: false, lastObservation: null, transition: null }]));
     const agentAt = new Map([...agents.keys()].map(key => [key, now]));
     const dead = new Set([...agents.values()].filter(e => !e.alive).map(e => e.enemyId));
-    const history = [], clues = new Map(), searches = [];
+    const history = [], relevantEvents = [], clues = new Map(), searches = [];
+    let latestClueAt = null;
     const live = () => !disposed && isCurrent();
     const bus = createReportBus({ sessionId, floorEpoch, enemyIds: [...agents.keys()] }, live);
     function clock(at) { if (!time(at) || at < now) throw TypeError('non-monotonic snapshot time'); }
@@ -63,15 +64,21 @@
     }
     const newest = (a, b) => b.timestamp - a.timestamp || compare(a.eventId, b.eventId);
     const storedClues = () => [...clues.values()].map(c => ({ ...c, expired: now - c.detectedAt >= clueMaxAgeMs }));
+    const relevance = (a,b) => Number(a.payload.type === 'PLAYER_POSITION_UPDATED') - Number(b.payload.type === 'PLAYER_POSITION_UPDATED') || newest(a,b);
+    function observationState() {
+      const seen=[...observers.values()].sort((a,b)=>compare(a.enemyId,b.enemyId));
+      const activeObservers=seen.filter(o=>o.visible&&!dead.has(o.enemyId)).map(o=>o.enemyId);
+      const observations=seen.filter(o=>o.lastObservation).sort((a,b)=>b.lastObservation.observedAt-a.lastObservation.observedAt||compare(a.enemyId,b.enemyId));
+      const lastKnown=observations[0]?.lastObservation||null;
+      return {seen,player:{status:activeObservers.length?'VISIBLE':lastKnown?'LOST':'UNKNOWN',activeObservers,lastKnown}};
+    }
     function selectRelevant({ maxEvents = 40, maxClues = 20, maxSearchRecords = 25 } = {}) {
       for (const [value, cap] of [[maxEvents, 40], [maxClues, 20], [maxSearchRecords, 25]]) {
         if (!Number.isSafeInteger(value) || value < 0 || value > cap) throw TypeError('selection limit');
       }
       // Preserve discrete transitions/results ahead of repetitive position updates;
       // relevance here is only freshness/type, never an inferred tactical strategy.
-      const recentEvents = [...history].sort((a, b) =>
-        Number(a.payload.type === 'PLAYER_POSITION_UPDATED') - Number(b.payload.type === 'PLAYER_POSITION_UPDATED') ||
-        newest(a, b)).slice(0, maxEvents).sort(newest);
+      const recentEvents = relevantEvents.slice(0,maxEvents).sort(newest);
       return structuredClone({ recentEvents,
         clues: storedClues().sort((a, b) => Number(a.expired) - Number(b.expired) ||
           b.detectedAt - a.detectedAt || compare(a.clueId, b.clueId)).slice(0, maxClues)
@@ -88,6 +95,14 @@
         return 'ACCEPTED';
       },
       getHistory: () => structuredClone(history),
+      // Fixed-size priority facts: no floor map, history, task payloads or clue list.
+      snapshotForPriority() {
+        const {seen,player}=observationState();
+        return structuredClone({sessionId,floorEpoch,snapshotAt:now,
+          enemies:[...agents.values()].map(({enemyId,hp,alive})=>({enemyId,hp,alive})),
+          observers:seen.map(({enemyId,visible})=>({enemyId,visible})),player,
+          hasActiveClue:latestClueAt!==null&&now-latestClueAt<clueMaxAgeMs});
+      },
       selectRelevant,
       syncAgents(input, at) {
         if (!live()) return 'STALE_SCOPE';
@@ -117,7 +132,9 @@
         if (result !== 'ACCEPTED') return result;
         const clean = bus.takeReports()[0], p = clean.payload, key = clean.enemyId;
         history.push(clean);
+        relevantEvents.push(clean);relevantEvents.sort(relevance);if(relevantEvents.length>40)relevantEvents.pop();
         if (p.clue) {
+          latestClueAt=Math.max(latestClueAt??0,p.clue.detectedAt);
           const candidate = { ...p.clue, reporterId: key }, previous = clues.get(p.clue.clueId);
           if (!previous || candidate.detectedAt > previous.detectedAt ||
               (candidate.detectedAt === previous.detectedAt && compare(JSON.stringify(candidate), JSON.stringify(previous)) > 0)) {
@@ -146,12 +163,7 @@
         now = at; revision++; return 'ACCEPTED';
       },
       snapshot() {
-        const seen = [...observers.values()].sort((a, b) => compare(a.enemyId, b.enemyId));
-        const activeObservers = seen.filter(o => o.visible && !dead.has(o.enemyId)).map(o => o.enemyId);
-        const observations = seen.filter(o => o.lastObservation).sort((a, b) =>
-          b.lastObservation.observedAt - a.lastObservation.observedAt ||
-          compare(a.enemyId, b.enemyId));
-        const lastKnown = observations[0]?.lastObservation || null;
+        const {seen,player}=observationState();
         return structuredClone({ sessionId, floorEpoch, snapshotAt: now, revision, floorMap: map,
           clues: storedClues().sort((a, b) => compare(a.clueId, b.clueId)),
           searchRecords: [...searches].sort((a, b) => b.record.searchedAt - a.record.searchedAt ||
@@ -159,7 +171,7 @@
           recentEvents: selectRelevant().recentEvents,
           enemies: [...agents.values()].sort((a, b) => compare(a.enemyId, b.enemyId)),
           observers: seen.map(({ enemyId, visible, lastObservation }) => ({ enemyId, visible, lastObservation })),
-          player: { status: activeObservers.length ? 'VISIBLE' : lastKnown ? 'LOST' : 'UNKNOWN', activeObservers, lastKnown } });
+          player });
       },
       dispose() { disposed = true; bus.dispose(); }
     });

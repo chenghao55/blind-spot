@@ -46,7 +46,7 @@
           if (health.get(id) - hp >= hpThreshold) { priority='HIGH'; reason='SIGNIFICANT_DAMAGE'; health.set(id,hp); }
         } else if (p.type === 'SOUND_DETECTED') priority = 'MEDIUM';
         else if (['SOUND_INVESTIGATION_COMPLETED','LOCAL_SEARCH_COMPLETED'].includes(p.type) &&
-            after.player.status !== 'VISIBLE' && (after.player.lastKnown || after.clues.some(c=>!c.expired))) priority='MEDIUM';
+            after.player.status !== 'VISIBLE' && (after.player.lastKnown || (after.hasActiveClue ?? after.clues.some(c=>!c.expired)))) priority='MEDIUM';
         add(id, reason, priority, at);
         return true;
       },

@@ -104,3 +104,13 @@ It records aggregate experiment data in tracked docs, never in tactical memory
 or production session logs. Frozen default constants consolidate retained numeric
 values. No tuning UI, provider strategy, server route or public asset is added.
 See BALANCE.md and measurements/m12-2.json for evidence and its limits.
+
+
+### M12.3 event flood hot path
+Priority evaluation consumes CurrentState compact copied facts instead of full
+map/history/clue snapshots per report. A bounded relevant-event index preserves
+selection semantics without rescanning/sorting floor history. Complete accepted
+history and historical clues remain floor-scoped; bounded diagnostics/request
+selection remain separate. No provider/engine information boundary changes.
+SECURITY_REVIEW.md records local guards, adversarial recovery, retention/drop
+limits and actual Chrome file-download verification, including performance limits.

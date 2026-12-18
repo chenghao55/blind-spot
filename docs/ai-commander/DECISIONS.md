@@ -512,3 +512,19 @@ The calibration test replays the tracked experiment and asserts collision/arriva
 report boundaries, finite recovery and rate limits, not just numerical snapshots.
 No claim of optimal subjective balance, human strategy, real latency/quality/cost,
 CPU performance or production readiness follows from these controlled fixtures.
+
+
+### M12.3 implementation note (2026-12-18)
+Fix demonstrated event-flood work amplification without truncating required floor
+history: keep a top-40 relevant index and copy only priority facts before/after
+report application. Latest clue timestamp plus common TTL provides exact active
+availability; reuse observer aggregation so local priority semantics do not drift.
+Maintain full snapshot compatibility and test equivalence/expiry/copy isolation.
+Do not claim a hard frame budget: an artificial 5000-event synchronous pump can
+still hitch, and retained floor history grows until reset. The new regression
+combines backlog drops, pending inference, network/malformed failures, live task
+continuity, recovery, bounded context/log, escaping and cross-floor final export.
+Review the existing local HTTP guards and extend private-route/fetch-site checks.
+Verify the actual JSON download in Chrome rather than infer saved-file success
+from a page status. Synthetic fixture disk parse closes the former artifact gap;
+all-browser/human/live-model/hosted-security claims remain outside this evidence.

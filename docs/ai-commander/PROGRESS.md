@@ -2,14 +2,71 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2 COMPLETE);
+M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10/M13 APPROVAL_GATED.
 
 ## Resume
-Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M12.3 (outage/malformed/flood security and responsiveness, log export), as documented
-in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
-deployment is authorized. Supervisor/scheduling configuration is out of scope.
+Read AGENTS.md and all seven feature documents plus BALANCE/SECURITY_REVIEW,
+inspect status/diff/history and preserve unfinished changes. Current offline
+implementation has no remaining unblocked task. M10/M12.4 need explicit provider/
+model/configuration and bounded live-test authorization; M13 deployment is a
+separate gate. No real provider, paid API, credentials or deployment is authorized.
+If M10 is requested/authorized next, start M10.1 with the user's provider/model
+choice and verified official API requirements. Supervisor/scheduling stays out
+of scope. Do not infer live/production readiness from the offline evidence.
+
+## Manual implementation increment - M12.3 (2026-12-18, prior HEAD ea791ad)
+- User requested original-project M12.3, AGENTS testing/progress and automatic
+  local commit. Started clean on feature/ai-commander, outside Supervisor. Reviewed
+  reporting/memory/context, async errors/dispatch, transport/server guards,
+  retention/UI/export and previous artifact-verification limit.
+- Found full snapshots before/after every report caused history/clue-sized work
+  per priority event. Added compact copied priority facts, shared observation
+  aggregation and exact active-clue TTL marker; EventPriority keeps full-view
+  compatibility. Game init/pump uses compact facts. No tactical/clock changes.
+- Added bounded top-40 relevant-event index with the same discrete-before-position,
+  timestamp/ID ordering and requested-limit semantics. All accepted floor history,
+  historical/expired clues and normal copied snapshots remain preserved. No schema
+  migration, truncated tactical history or engine/provider information expansion.
+- Three new resilience tests cover full-vs-compact decisions, observer/loss/death/
+  movement, exact expiry with no visual history, 6000 accepted position events and
+  reference selection. Actual-game fixture publishes 6000 sound reports before
+  drain (5000 delivered/1000 bus drops), with zero full snapshots in report pump.
+- Continuous pending NETWORK -> malformed output -> valid partial recovery leaves
+  current task identity intact and advances input/simulation. Context <=64KiB,
+  archive <=5000 records/8MiB; typed/raw private metadata removed, hostile intent
+  escaped, floor reset then GAME_OVER yields two segments and successful restart.
+  Exactly three request starts; JSON fixture 1,292,391 characters. Focused pump
+  observed 282ms initially/304ms finally; artificial synchronous burst can hitch,
+  not a frame-rate guarantee. Bus/log drop counters have independent meanings.
+- Extended static rejection to tools, measurement JSON/shared harness and cross-site
+  fetch metadata. Reviewed existing Host/Origin/body/header/schema/deadline/error/
+  abort protections; existing real loopback outage/restart/disconnect tests run.
+- Initial related unit run exit 0, 20/20, 471ms; initial flood/static run exit 0,
+  4/4, 4772ms. No test failures in this increment.
+- Final focused PowerShell: `node.exe --test tests/resilience.test.cjs tests/current-state.test.cjs tests/event-priority.test.cjs tests/context-builder.test.cjs tests/static-assets.test.cjs tests/session-export.test.cjs`.
+  Git Bash: `node.exe --test tests/resilience.test.cjs tests/current-state.test.cjs tests/event-priority.test.cjs tests/context-builder.test.cjs tests/static-assets.test.cjs tests/session-export.test.cjs`.
+  Exit 0, 30 passed/0 failed, 5234ms.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 206 passed/0 failed/0 skipped, 308649ms. Calibration still reproduces
+  tracked M12.2 data. Runtime/tests unchanged after final suite.
+- Closed earlier disk-artifact gap using Chrome and production renderer/CSS/
+  download helper on synthetic three-floor closed log. Actual downloaded
+  blind-spot-20261218T104500000Z-export-M12-3.json parsed from Downloads:
+  schema1/VICTORY/three segments/three reports/three diagnostics; no private-marker.
+  SHA-256 recorded in SECURITY_REVIEW.md. File left for review; tab/server closed.
+  Not a human game or all-browser verification; in-app capture remains tooling-only.
+- Reviewed implementation/tests/docs and limits. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0. User-authorized local feature commit;
+  no main change/push/worktree, dependencies, live/paid APIs, keys or automation.
+- M12.3 complete; offline M12.1-.3 evidence validated. Retained floor history grows
+  until reset; snapshots/export cost proportional work and hard real-time behavior
+  is unverified. Hosted auth/quota/abuse controls remain M13, human/audio/live-model
+  difficulty/quality/latency/cost unverified. M12.4 explicitly NOT_RUN behind M10.
+- Next exact action: no unblocked offline task remains. Await a user-authorized
+  M10.1 provider/model selection before real-provider implementation/comparison;
+  never enable real requests or deployment from this checkpoint alone.
 
 ## Manual implementation increment - M12.2 (2026-12-18, prior HEAD f24829e)
 - User requested original-project M12.2, AGENTS tests/progress and automatic local

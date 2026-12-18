@@ -829,3 +829,24 @@ reads credentials or calls a remote provider. --write regenerates the fixed trac
 measurements/m12-2.json report; without it prints JSON. BALANCE.md specifies units,
 seeds, controlled candidate workloads and selection rationale. Navigation timing
 is simulation time; scheduler latency is injected wall time, not actual LLM data.
+
+
+## M12.3 compact event-priority view
+CurrentState.snapshotForPriority() returns a copied {sessionId,floorEpoch,snapshotAt,
+enemies:[{enemyId,hp,alive}],observers:[{enemyId,visible}],player:{status,
+activeObservers,lastKnown},hasActiveClue}. It is an internal priority-evaluation
+view, not a replacement ContextBuilder snapshot or a provider payload. It omits
+map/tasks/history/search/clue arrays and uses the same observer aggregation as the
+ordinary snapshot. hasActiveClue is exact under the floor's common clueMaxAgeMs,
+using latest accepted clue detectedAt; expired clues remain in ordinary memory.
+EventPriority recovery urgency uses this boolean when supplied, otherwise the
+existing full snapshot's clues array. Initialization and pre/post-report game
+pumps use this view. Context/export contracts remain unchanged.
+
+CurrentState keeps a bounded top-40 relevant-event index with the same discrete
+transition-before-position, descending timestamp, event-ID tiebreak semantics.
+selectRelevant slices that index for requested maxEvents then returns newest first.
+Full getHistory remains copied and complete for accepted reports; no tactical
+history is truncated. Map/roster-scoped lifetime/duplicates are unchanged. See
+SECURITY_REVIEW.md for flood limits, independent bus/log drop accounting and the
+verified Chrome download artifact.

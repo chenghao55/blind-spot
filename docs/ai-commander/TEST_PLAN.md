@@ -696,3 +696,32 @@ No browser interaction is needed to verify the unchanged constants; M12.1 native
 smoke remains the UI evidence. This does not add a human full-playthrough/audio,
 real-provider latency/cost or frame-rate measurement. M12.3 stress/security/export
 checks and the prior browser disk-artifact retrieval limitation remain open.
+
+
+## M12.3 resilience/security/export evidence
+See [local review](SECURITY_REVIEW.md). Three new tests cover compact/full priority
+equivalence, history selection after 6000 accepted updates, fresh-vs-expired clue
+availability without sight, and actual-game flood + pending NETWORK + malformed
+reply + valid partial recovery + cross-floor final export/restart. The game test
+instruments zero full memory snapshots during a 5000-report pump, confirms bus
+1000-drop accounting, preserved task/input/simulation, <=64KiB request contexts,
+<=5000/8MiB diagnostic retention, dropped raw private metadata and escaped hostile
+intent. Static tests additionally reject new tools/measurement/helper routes and
+cross-site fetch metadata. Existing HTTP body/header/schema/redaction/abort/outage
+fixtures continue to cover the real loopback boundary.
+
+PowerShell: `node.exe --test tests/resilience.test.cjs tests/current-state.test.cjs tests/event-priority.test.cjs tests/context-builder.test.cjs tests/static-assets.test.cjs tests/session-export.test.cjs`
+
+Git Bash: `node.exe --test tests/resilience.test.cjs tests/current-state.test.cjs tests/event-priority.test.cjs tests/context-builder.test.cjs tests/static-assets.test.cjs tests/session-export.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+Actual Chrome native click on a temporary production-renderer/download-helper
+fixture saved blind-spot-20261218T104500000Z-export-M12-3.json to Downloads. Disk
+UTF-8/JSON parse confirmed schema1/VICTORY/three floor segments/three reports/three
+diagnostics and absent private-marker. Hash/file evidence is in the review.
+This closes prior disk-artifact verification for Chrome, not all-browser coverage.
+The tab/server closed; no actual game playthrough or real model was used. Focused
+5000-report pump timing 282–304ms is a host observation, not a frame-rate assertion.

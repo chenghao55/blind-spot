@@ -10,11 +10,11 @@ test('static allowlist serves game, every referenced script and local audio with
  for(const route of publicPaths){const r=await get(app.port,route);assert.equal(r.status,200,route);assert.equal(r.headers['cache-control'],'no-store');assert.equal(r.headers['x-content-type-options'],'nosniff');if(route.endsWith('.js')){assert.ok(r.headers['content-type'].startsWith('application/javascript'));assert.equal(r.body.includes(Buffer.from('COMMANDER_MOCK_FIXTURE')),false);}}
  for(const script of scripts)assert.ok(publicPaths.includes(script));
  const head=await get(app.port,'/index.html','HEAD');assert.equal(head.status,200);assert.equal(head.body.length,0);assert.equal(Number(head.headers['content-length']),page.body.length);
- assert.equal((await get(app.port,'/index.html?v=1')).status,200);assert.equal(app.calls(),0);
+ assert.equal((await get(app.port,'/index.html?v=1')).status,200);assert.equal((await get(app.port,'/','GET',{'Sec-Fetch-Site':'cross-site'})).status,403);assert.equal(app.calls(),0);
 });
 test('private server, env, git, tests/docs and traversal routes never become static files',async t=>{
  const app=await start(t);
- for(const route of ['/.env','/.env.local','/.env.example','/.git/config','/server/config.cjs','/server/commander-prompt.cjs','/server/fixtures/mock-decisions.example.json','/tests/baseline.test.cjs','/docs/ai-commander/SPEC.md','/assets/../.env.local','/%2e%2e/.env','/commander/../server/config.cjs'])assert.equal((await get(app.port,route)).status,404,route);
+ for(const route of ['/.env','/.env.local','/.env.example','/.git/config','/server/config.cjs','/server/commander-prompt.cjs','/server/fixtures/mock-decisions.example.json','/tests/baseline.test.cjs','/docs/ai-commander/SPEC.md','/docs/ai-commander/measurements/m12-2.json','/tools/measure-commander.cjs','/tests/helpers/game-harness.cjs','/assets/../.env.local','/%2e%2e/.env','/commander/../server/config.cjs'])assert.equal((await get(app.port,route)).status,404,route);
  assert.equal((await get(app.port,'/','POST')).status,405);
  assert.equal((await get(app.port,'/','GET',{Origin:'http://evil.invalid'})).status,403);assert.equal(app.calls(),0);
 });
