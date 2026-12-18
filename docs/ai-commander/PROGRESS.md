@@ -2,14 +2,54 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7 COMPLETE; M8 IN_PROGRESS (M8.1-M8.3 COMPLETE); M9/M11-M12 NOT_STARTED;
+M7/M8 COMPLETE; M9/M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M8.4 (failure classification and bounded retry/backoff), as documented
+continue M9.1 (local structured endpoint and request validation), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M8.4 (2026-12-18, prior HEAD e492840)
+- User requested original-project M8.4 and an automatic local commit. Started
+  clean on feature/ai-commander; reviewed instructions, failure contracts, audited
+  M0.5 retry defaults, scheduler, mock provider and pipeline boundaries.
+- Added pure failure-policy.js for fixed-code classification, retry state and
+  validated options. Reused audited 2/4/8/16/30s delays, five consecutive automatic
+  retries (six attempts), auth/config suspension and success reset. Provider rate
+  delay can exceed exponential cap. No immediate/unbounded retry or takeover.
+- Scheduler admission checks backoff/suspension before requests; due retry can
+  proceed from retained work without waiting on periodic/medium timing. Existing
+  cooldown, one logical request, pause/cancel and stale-ticket guards retained.
+  Actual failures/timeouts counted once; cancellation preserves existing policy.
+- Pipeline sanitizes typed provider exceptions before tracing, including only
+  code and valid RATE_LIMIT delay. Local tasks and current knowledge continue.
+  Inspect exposes failure status; exhausted/auth/config suspension shows a coded
+  notice. Explicit reconfiguration resets policy while preserving cooldown.
+- Initial scheduler regression PowerShell: `node.exe --test tests/decision-scheduler.test.cjs`.
+  Git Bash: `node.exe --test tests/decision-scheduler.test.cjs`.
+  Exit 1, 8 passed/1 failed, 360ms: legacy timeout assertion expected permanent
+  suspension, superseded by M8.4 bounded retry. Updated to 11999/12000ms boundary.
+- Final focused PowerShell: `node.exe --test tests/failure-policy.test.cjs tests/decision-scheduler.test.cjs`.
+  Git Bash: `node.exe --test tests/failure-policy.test.cjs tests/decision-scheduler.test.cjs`.
+  Exit 0, 17 passed/0 failed, 490ms. Earlier 17-test run also passed (525ms).
+- Integration PowerShell: `node.exe --test --test-name-pattern='failure recovery|async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='failure recovery|async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`.
+  Exit 0, 10 passed/0 failed, 97478ms. Typed offline adapters test auth/network/
+  rate limits; no live provider or HTTP service is involved.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 150 passed/0 failed/0 skipped, 319320ms. Runtime/tests unchanged after
+  the final run. TASKS marks M8.4 complete; M8 offline simulation gate closed.
+- Reviewed policy, scheduler, runtime, tests and documentation. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0. Local feature commit
+  explicitly authorized by user includes implementation/tests/checkpoint; no push.
+- Limits: unit/game-VM evidence, not browser pixels/audio/playthrough, hosted
+  outage, live model/cost or production claims. No secrets, paid calls, background
+  services, deployment, push or Supervisor configuration. No current blocker.
+- Next exact action after checkpoint: M9.1 local structured decision endpoint,
+  strict body/schema validation and sanitized errors using audited local stack.
 
 ## Manual implementation increment - M8.3 (2026-12-18, prior HEAD b555454)
 - User requested original-project implementation and automatic local commit.

@@ -27,13 +27,13 @@ test('periodic checks skip empty and minor information but consider outstanding 
  f.work({priority:'LOW',meaningful:false,entries:[{priority:'LOW',reason:'TASK_FAILED'}]});
  f.set(29999);f.s.tick();await flush();assert.equal(f.calls(),0);f.set(30000);f.s.tick();await flush();assert.equal(f.calls(),1);
 });
-test('wall timeout runs during pause, cancels once and failure suspension prevents retry loops',async()=>{
+test('wall timeout runs during pause, cancels once and waits for retry deadline',async()=>{
  const f=fixture();f.s.tick();await flush();f.enable(false);f.set(9999);f.s.tick();assert.equal(f.cancels.length,0);
  f.set(10000);f.s.tick();f.s.tick();assert.deepEqual(f.cancels,['TIMEOUT']);
- f.enable(true);f.set(20000);f.s.tick();await flush();assert.equal(f.calls(),1);
- await f.finish();assert.equal(f.s.snapshot().suspended,true);
- f.s.resume();f.s.tick();await flush();assert.equal(f.calls(),2);
+ f.enable(true);f.set(11999);f.s.tick();await flush();assert.equal(f.calls(),1);
+ f.set(12000);f.s.tick();await flush();assert.equal(f.calls(),2);assert.equal(f.s.snapshot().suspended,false);
 });
+
 test('configuration and injected clocks are validated; pause, disposal and errors are bounded',async()=>{
  for(const config of [{apiTimeoutMs:0},{other:2},{minRequestIntervalMs:Infinity}])assert.throws(()=>fixture(config));
  const f=fixture({minRequestIntervalMs:10,mediumPriorityBatchWindowMs:20,periodicDecisionIntervalMs:30,apiTimeoutMs:40});
@@ -81,4 +81,28 @@ test('late rejected and successful providers cannot affect cancelled callers or 
   assert.equal(s.snapshot().inFlight,true);assert.equal(s.snapshot().suspended,false);
   completions[1].resolve({ok:true});assert.equal((await second.promise).ok,true);
  }
+});
+
+test('rate limit respects provider delay, high events cannot bypass it and success resets streak',async()=>{
+ const f=fixture();f.s.tick();await flush();await f.finish({ok:false,code:'RATE_LIMIT',retryAfterMs:60000});
+ assert.equal(f.s.snapshot().failure.retryAt,60000);f.set(59999);assert.equal(f.s.request().code,'BACKOFF');f.s.tick();await flush();assert.equal(f.calls(),1);
+ f.set(60000);f.s.tick();await flush();assert.equal(f.calls(),2);await f.finish();assert.equal(f.s.snapshot().failure.failures,0);
+ f.set(62000);f.s.tick();await flush();await f.finish({ok:false,code:'NETWORK'});assert.equal(f.s.snapshot().failure.retryAt,64000);
+});
+test('five automatic retries are finite and auth/config suspend until explicit reset',async()=>{
+ const f=fixture();let wall=0;
+ for(let i=0;i<6;i++){
+  f.set(wall);f.s.tick();await flush();assert.equal(f.calls(),i+1);await f.finish({ok:false,code:'SERVER_ERROR'});
+  wall=f.s.snapshot().failure.retryAt??wall+30000;
+ }
+ assert.equal(f.s.snapshot().suspended,true);f.set(wall+100000);f.s.tick();await flush();assert.equal(f.calls(),6);
+ for(const code of ['AUTH','CONFIG']){
+  const g=fixture();g.s.tick();await flush();await g.finish({ok:false,code});g.set(999999);g.s.tick();await flush();assert.equal(g.calls(),1);assert.equal(g.s.snapshot().failure.kind,code);
+  g.s.reset();g.s.tick();await flush();assert.equal(g.calls(),2);
+ }
+});
+test('typed provider rejections classify safely without copying raw exception data',async()=>{
+ let wall=0;const s=createDecisionScheduler({wallNow:()=>wall,isActive:()=>true,canStart:()=>true,getPending:()=>({meaningful:true,priority:'HIGH',entries:[]}),
+ start:()=>Promise.reject(Object.assign(Error('private'),{kind:'AUTH',authorization:'secret'})),cancel:()=>{}});
+ const r=await s.request().promise;assert.deepEqual(r,{ok:false,code:'AUTH'});assert.equal(s.snapshot().suspended,true);assert.equal(JSON.stringify(s.snapshot()).includes('secret'),false);
 });

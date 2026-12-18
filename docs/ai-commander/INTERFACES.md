@@ -469,3 +469,52 @@ feedback, event acknowledgements or errors to that successor. Mode/provider
 reconfiguration uses the same cancellation plus reset and retains cooldown.
 Cancellation does not erase pending events; only a live successful decision
 acknowledges its captured watermark. No automatic retry/backoff policy is added.
+
+
+## M8.4 failure classification and finite retry policy
+commander/failure-policy.js exports classifyFailure and createFailurePolicy.
+Classification reads typed adapter kind/code only, never copies raw errors,
+messages, status bodies, headers or credentials. Accepted failure categories:
+TIMEOUT, NETWORK, RATE_LIMIT, AUTH, CONFIG, MALFORMED_RESPONSE, SERVER_ERROR.
+INVALID_ENVELOPE/INVALID_RESPONSE map to MALFORMED_RESPONSE; INVALID_CONTEXT/
+CONTEXT_TOO_LARGE map to CONFIG. Unknown errors, throwing accessors or plain
+exceptions map to SERVER_ERROR. Only RATE_LIMIT can carry retryAfterMs, a
+nonnegative safe integer in wall milliseconds; invalid values are ignored.
+Transport-specific HTTP/header parsing is a future M9 adapter responsibility.
+The existing MockProvider intentionally keeps its generic barrier error policy;
+classification integration tests use typed injected provider adapters offline.
+
+createFailurePolicy({retryInitialMs=2000,retryMaxMs=30000,maxRetries=5}) validates
+known keys, positive finite delays <=1h, max>=initial, integer retry count 0..10.
+record(error, wallAt) tracks failures/retryAt/suspended/kind. Defaults permit one
+initial attempt plus five consecutive automatic retries, delayed 2/4/8/16/30s
+from each failure completion. The sixth consecutive failure suspends with no
+retryAt. AUTH/CONFIG suspend immediately until explicit reconfiguration. A
+provider retryAfterMs may exceed the exponential cap and takes precedence when
+larger; the mandatory start cooldown still applies. Deadlines clamp at the safe
+integer clock ceiling. No immediate retry, background timer, strategy takeover
+or unbounded request loop is introduced.
+Cancellation/pause/off/stale/inactive/admission results do not consume retries or
+clear existing backoff. Success/reset clears failure count, kind, delay and
+suspension. snapshot returns copied scalar diagnostics. The retry config is
+injected into createDecisionScheduler as retryConfig, separate from timing config.
+
+Scheduler gates both explicit automatic-mode requests and frame admission on
+suspension/backoff, returning SUSPENDED or BACKOFF before dispatch. Due retries
+are reconsidered on eligible frames independently of medium/periodic timing,
+while preserving single-flight, minimum start spacing and inactive-play guards.
+Timeout is counted once even though pipeline and scheduler both invalidate their
+own tickets. The old provisional M8.2/M8.3 suspend-on-every-failure behavior is
+superseded: transient failures now back off; only auth/config or exhausted retries
+suspend. Late cancelled errors never affect successor policy. reset/reconfigure
+clears policy while preserving last-start cooldown; ordinary pause/resume does
+not reset a failure streak. Pure resume is an explicit policy reset for adapters.
+
+The browser pipeline converts provider exceptions to sanitized code/retry delay
+before tracing and forwarding them. Local tasks, knowledge and pending events
+survive failure; only a successful decision acknowledges captured work. inspect
+exposes scheduler.failure {kind,failures,retryAt,suspended}; suspension also shows
+a fixed-code Commander notice. Reconfigure to retry after correcting configuration
+or choose off/mock. Manual-only fixture mode remains explicitly stepped as before;
+the finite automatic retry policy applies to automatic:true. Still no HTTP server,
+real/paid provider or credentials are required for any of these offline tests.

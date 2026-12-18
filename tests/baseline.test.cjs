@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 15, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 16, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -68,9 +68,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/decision-requests.js'), 'utf8'),
     context, { filename: 'commander/decision-requests.js', timeout: 10000 });
-  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js', 'decision-scheduler.js'])
+  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js', 'failure-policy.js', 'decision-scheduler.js'])
     vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
-  vm.runInContext(scripts[14][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(scripts[15][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -312,6 +312,48 @@ test('async cancellation and replacement preserve latest task, pending events an
  assert.equal(run('other.taskExecution.getTask().order.type'),'IDLE');
  assert.equal(run('api.inspect().scheduler.suspended'),false);
  assert.equal(run("JSON.stringify(api.inspect()).includes('private old error')"),false);
+});
+
+test('failure recovery retries rate limits and network errors while retaining active tasks and current memory',async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let wall=1000;performance.now=()=>wall;api.configure({mode:'mock',automatic:true});
+   e.taskExecution.assign(order('IDLE',null));other.taskExecution.assign({enemyId:other.id,type:'IDLE',target:null});
+   const taskId=e.taskExecution.getTask().taskId;let attempts=0;
+   commanderProvider={decide:()=>{
+     attempts++;
+     if(attempts===1)return Promise.reject({kind:'RATE_LIMIT',retryAfterMs:7000,message:'secret',authorization:'secret'});
+     if(attempts===2)return Promise.reject({kind:'NETWORK',message:'secret'});
+     return Promise.resolve(decision([]));
+   }};frame(wall);`);
+ for(let i=0;i<16;i++)await Promise.resolve();
+ assert.equal(run('api.inspect().scheduler.failure.retryAt'),8000);
+ run('frame(wall=7999)');for(let i=0;i<8;i++)await Promise.resolve();assert.equal(run('attempts'),1);
+ run('frame(wall=8000)');for(let i=0;i<16;i++)await Promise.resolve();assert.equal(run('attempts'),2);
+ assert.equal(run('api.inspect().scheduler.failure.retryAt'),12000);
+ run('frame(wall=11999)');for(let i=0;i<8;i++)await Promise.resolve();assert.equal(run('attempts'),2);
+ run('frame(wall=12000)');for(let i=0;i<16;i++)await Promise.resolve();assert.equal(run('attempts'),3);
+ assert.equal(run('api.inspect().scheduler.failure.failures'),0);
+ assert.equal(run('e.taskExecution.getTask().taskId===taskId && game.runTime>0'),true);
+ assert.equal(run("JSON.stringify(api.inspect()).includes('secret')"),false);
+ run("api.configure({mode:'off'});frame(wall=50000)");assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
+});
+
+test('failure recovery pauses auth/config with visible coded status and reconfiguration clears only failure state',async()=>{
+ for(const kind of ['AUTH','CONFIG']){
+  const run=boot();pipelineFixture(run);
+  run(`let wall=1000;performance.now=()=>wall;api.configure({mode:'mock',automatic:true});
+    e.taskExecution.assign(order('IDLE',null));const taskId=e.taskExecution.getTask().taskId;let attempts=0;
+    commanderProvider={decide:()=>{attempts++;return Promise.reject({kind:'${kind}',message:'private key'})}};frame(wall);`);
+  for(let i=0;i<16;i++)await Promise.resolve();
+  assert.equal(run('api.inspect().scheduler.suspended'),true);
+  assert.equal(run('game.toast.text.includes(\''+kind+'\')'),true);
+  run('frame(wall=60000)');for(let i=0;i<8;i++)await Promise.resolve();assert.equal(run('attempts'),1);
+  assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
+  assert.equal(run("JSON.stringify(api.inspect()).includes('private key')"),false);
+  run("api.configure({mode:'mock',automatic:true});frame(wall=62000)");for(let i=0;i<16;i++)await Promise.resolve();
+  assert.equal(run('api.inspect().scheduler.suspended'),false);
+  assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
+ }
 });
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {

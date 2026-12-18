@@ -362,3 +362,21 @@ actual failures/timeouts retain M8.2 suspension pending M8.4. Reset preserves
 cooldown. Explicit developer cancel cancels inference only; off disables planning.
 Test with deliberately noncooperative provider adapters, not merely MockProvider's
 abort-aware barriers. No provider/network, new strategy or external automation.
+
+
+### M8.4 implementation note (2026-12-18)
+Implement the already audited M0.5 retry defaults: 2/4/8/16/30s, maximum five
+consecutive automatic retries (six total attempts), then suspend until explicit
+reset/reconfiguration. AUTH/CONFIG pause immediately; success resets the streak.
+Use a separate pure typed-error classifier/failure policy. Unknown errors become
+SERVER_ERROR, parser failures MALFORMED_RESPONSE, local invalid/oversized context
+CONFIG; no raw provider exception metadata crosses the boundary. Respect typed
+RATE_LIMIT retryAfterMs beyond the exponential cap and enforce start cooldown.
+No provider-specific HTTP parsing until M9. Deadlines use injected monotonic wall
+time; retain retry work even with no high event. Neutral cancellation preserves
+existing backoff and counts; late cancelled promises cannot alter current policy.
+Reuse frame admission and existing memory/task continuity. Expose copied status
+and a fixed-code suspension notice. M8.2/M8.3 temporary failure suspension is now
+superseded by this finite classified policy. Mock barrier errors remain generic;
+typed adapters are injected in deterministic tests, with no live API or network.
+No rule-based Commander takeover, services, secrets or external automation added.

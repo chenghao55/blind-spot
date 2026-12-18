@@ -440,3 +440,27 @@ Git Bash: `node.exe --test --test-name-pattern='async lifecycle|async cancellati
 PowerShell: `node.exe --test --test-name-pattern='async lifecycle|async cancellation' tests/baseline.test.cjs`
 
 Git Bash: `node.exe --test --test-name-pattern='async lifecycle|async cancellation' tests/baseline.test.cjs`
+
+
+## M8.4 automated evidence
+Five pure failure-policy tests cover typed/unknown/hostile errors, sanitized shape,
+2/4/8/16/30s finite retry budget, reset, provider delay beyond cap, invalid delays,
+neutral cancellation, auth/config pause, copied snapshots and config/time bounds.
+Three added scheduler tests (12 total) cover exact rate-limit admission, success
+reset, six-attempt ceiling, auth/config reconfiguration and typed rejections;
+legacy timeout expectations now assert 11999/12000ms backoff admission instead of
+permanent suspension. Two new actual-game fixtures verify rate/network recovery,
+current memory/task continuity, no raw error leakage, coded auth/config notice,
+suspended-call suppression and corrected mock configuration. Existing manual,
+pause/cancel, scheduled and nine-boundary noncooperative-provider tests rerun.
+
+PowerShell: `node.exe --test tests/failure-policy.test.cjs tests/decision-scheduler.test.cjs`
+
+Git Bash: `node.exe --test tests/failure-policy.test.cjs tests/decision-scheduler.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='failure recovery|async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='failure recovery|async lifecycle|async cancellation|scheduled mock|manual pipeline' tests/baseline.test.cjs`
+
+Full offline gate uses the previously documented node test wildcard. Browser
+pixels/audio/playthrough, hosted outage and live provider claims remain unverified.

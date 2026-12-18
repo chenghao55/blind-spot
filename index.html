@@ -588,6 +588,7 @@
   <script src="commander/context-builder.js"></script>
   <script src="commander/mock-provider.js"></script>
   <script src="commander/event-priority.js"></script>
+  <script src="commander/failure-policy.js"></script>
   <script src="commander/decision-scheduler.js"></script>
   <script>
     'use strict';
@@ -1087,10 +1088,11 @@
                 .map(o => ({ ...(built.context.enemies.some(e => e.enemyId === o.enemyId) ? { enemyId: o.enemyId } : {}), code: o.code }));
               trace({ kind: 'RESULT', requestId: token.requestId, ...result });
               current.pump(); resolve(result);
-            }).catch(() => {
+            }).catch(error => {
               if (!live() || pending !== value) return;
               requests.cancel(token); pending = null;
-              const result = { ok: false, code: 'SERVER_ERROR' };
+              const classified = BlindSpotFailurePolicy.classifyFailure(error);
+              const result = { ok: false, code: classified.kind, ...(classified.retryAfterMs === undefined ? {} : { retryAfterMs: classified.retryAfterMs }) };
               trace({ kind: 'RESULT', requestId: token.requestId, ...result }); resolve(result);
             });
           });
@@ -1098,7 +1100,8 @@
       };
       current.scheduler = BlindSpotDecisionScheduler.createDecisionScheduler({
         wallNow: () => performance.now(), isActive: () => live() && commanderAutomatic && commanderMode === 'mock' && game.mode === 'PLAYING',
-        canStart: () => !pending, getPending: priority.snapshot, start: () => current.decide(), cancel: current.cancel
+        canStart: () => !pending, getPending: priority.snapshot, start: () => current.decide(), cancel: current.cancel,
+        onFailure: status => { if (status.suspended) notice(`Commander 已暫停：${status.kind}`); }
       });
       commanderFloor = current;
     }
