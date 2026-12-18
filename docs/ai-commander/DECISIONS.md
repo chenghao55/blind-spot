@@ -551,3 +551,23 @@ Free quota/access and Google project billing cannot be inferred from model choic
 or enforced by a generateContent request. Require future account/tier verification
 and separate live authorization; never switch to paid fallback. See current
 PROVIDER_EVALUATION for official model/schema/REST/quota/data-policy sources.
+
+
+### M10.2 implementation note (2026-12-18)
+Implement Gemini via native fetch generateContent REST, fixed model/endpoint,
+server-owned six-part system prompt and current authorized context. Prefer a
+self-contained six-branch anyOf schema; MOVE.position stays optional and IDLE null.
+All outputs remain untrusted; retain browser partial/live validation. Separate
+numeric usage callback from exact model decision envelope and re-whitelist at
+server transport. Unknown counts/cost stay unknown; no private thought text.
+
+Default Mock/off behavior unchanged. Gemini config defaults disabled, no real key
+read until separate live enablement/free-tier confirmation. Confirmation is only
+operator attestation, not Google billing enforcement. No SDK retries, tools/cache,
+endpoint override or paid fallback. Six attempts/process, one in flight, 60s start
+spacing, 64KiB complete request, 4096 output and 8s outbound deadline are protective
+implementation caps, not live authorization. 429/auth/config latches until restart;
+process counters are not persistent/cross-process budget. This conservative gate
+leaves confirmed game scheduler defaults unchanged. UI now labels transport server
+Commander rather than claiming the selected backend is always Mock. No native
+browser smoke or provider latency/quality claim is added for this label-only edit.

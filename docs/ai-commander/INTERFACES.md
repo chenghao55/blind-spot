@@ -850,3 +850,23 @@ Full getHistory remains copied and complete for accepted reports; no tactical
 history is truncated. Map/roster-scoped lifetime/duplicates are unchanged. See
 SECURITY_REVIEW.md for flood limits, independent bus/log drop accounting and the
 verified Chrome download artifact.
+
+
+## M10.2 Gemini and usage boundary
+
+Provider.decide(context,signal,{onUsage}={}) still resolves only the canonical
+{tacticalIntent,orders}. onUsage is an optional trusted out-of-band numeric
+callback; no usage/request IDs are added to model decision keys. Server sanitizes
+and copies optional inputTokens/outputTokens/totalTokens into the existing HTTP
+{requestId,decision,usage?} envelope. Missing values remain absent. Gemini usage
+output is candidatesTokenCount + thoughtsTokenCount only if both exist; no hidden
+thought text is accepted or exported. Standard browser per-order validation stays.
+
+Gemini uses generateContent REST systemInstruction and user contents, JSON MIME,
+responseJsonSchema with six self-contained anyOf branches, optional MOVE.position,
+and null IDLE target. This request schema guides generation, not a guarantee of
+valid current targets; parseDecision retains partial-acceptance semantics. Strict
+whole-response parsing rejects non-STOP, blocked, multi-candidate or non-text
+parts and oversized/bad encoding/JSON. Non-authorized context fails before sending.
+See server/README for config, default-disabled gates, process limits and billing
+verification limitations. 64KiB complete input is bytes, not a token estimate.

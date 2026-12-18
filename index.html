@@ -590,7 +590,7 @@
     <span id="commander-status" role="status"></span>
     <button id="commander-off" type="button">關閉</button>
     <button id="commander-local" type="button">離線 Mock</button>
-    <button id="commander-http" type="button">伺服器 Mock</button>
+    <button id="commander-http" type="button">伺服器 Commander</button>
   </div>
   <script src="commander/room-graph.js"></script>
   <script src="commander/local-navigation.js"></script>
@@ -1174,7 +1174,7 @@
     });
     function refreshCommanderStatus() {
       const status = commanderFloor?.scheduler.snapshot(), error = status?.failure.kind || commanderErrorCode;
-      let label = commanderMode === 'off' ? 'Commander：關閉' : `Commander：${commanderTransport === 'http' ? '伺服器 Mock' : '離線 Mock'}`;
+      let label = commanderMode === 'off' ? 'Commander：關閉' : `Commander：${commanderTransport === 'http' ? '伺服器 Commander' : '離線 Mock'}`;
       if (commanderMode !== 'off') label += status?.suspended ? ` · 已暫停（${error}）` : (status?.inFlight || commanderFloor?.isPending()) ? ' · 等待決策' :
         error ? ` · 等待重試（${error}）` : !commanderFloor ? ' · 待開始' : commanderTransport === 'http' ? (commanderConnected ? ' · 已連線' : ' · 待連線') : ' · 就緒';
       $('commander-status').textContent = label; $('commander-live-status').textContent = label;

@@ -4,11 +4,17 @@ const {createMockProvider}=require('../commander/mock-provider.js');
 const {createPromptRequest}=require('./commander-prompt.cjs');
 const {configError}=require('./config.cjs');
 const MAX_FIXTURE_BYTES=128*1024;
-function createConfiguredProvider(config,{baseDir=path.resolve(__dirname,'..')}={}){
+function createConfiguredProvider(config,{baseDir=path.resolve(__dirname,'..'),fetchImpl=globalThis.fetch,credentialEnv=process.env,now}={}){
  try{
   if(config.provider==='off'){
    if(config.mockFixture)throw configError();
    return Object.freeze({decide:()=>Promise.reject(configError())});
+  }
+  if(config.provider==='gemini'){
+   const {createGeminiProvider}=require('./gemini-provider.cjs');
+   return createGeminiProvider({enabled:config.liveEnabled,freeTierConfirmed:config.freeTierConfirmed,
+    apiKey:config.liveEnabled?credentialEnv.GEMINI_API_KEY:undefined,fetchImpl,now,
+    timeoutMs:Math.min(8000,config.providerTimeoutMs),maxRequests:config.maxRequests});
   }
   if(config.provider!=='mock')throw configError();
   let decisions=[];

@@ -50,11 +50,16 @@ function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000
    const request=validateDecisionRequest(input);if(!request.ok)return error(400,'INVALID_REQUEST');
    requestId=request.requestId;
    timer=setTimeout(()=>error(504,'TIMEOUT'),providerTimeoutMs);
-   Promise.resolve().then(()=>settled?undefined:provider.decide(request.context,abort.signal)).then(value=>{
+   let usage;
+   Promise.resolve().then(()=>settled?undefined:provider.decide(request.context,abort.signal,{onUsage:value=>{
+    if(settled||!value||typeof value!=='object'||Array.isArray(value))return;
+    const entries=Object.entries(value);
+    if(entries.length&&entries.every(([k,v])=>['inputTokens','outputTokens','totalTokens'].includes(k)&&Number.isSafeInteger(v)&&v>=0))usage=Object.fromEntries(entries);
+   }})).then(value=>{
     if(settled)return;
     const parsed=parseDecision(value);if(!parsed.ok)return error(502,'MALFORMED_RESPONSE');
     // Per-order invalidity belongs to independent live browser validation.
-    reply(200,{requestId,decision:parsed.decision});
+    reply(200,{requestId,decision:parsed.decision,...(usage?{usage}:{})});
    },reason=>{
     if(settled)return;const clean=classifyFailure(reason);
     const status={RATE_LIMIT:429,TIMEOUT:504,MALFORMED_RESPONSE:502}[clean.kind]||503;

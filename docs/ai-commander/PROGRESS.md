@@ -1,15 +1,77 @@
 # BLIND SPOT AI Commander — Resume checkpoint
 
-Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
+Last updated: 2026-12-19. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
-M10.1 COMPLETE (Gemini Free Tier); M10.2 IN_PROGRESS; M10.3/M13 APPROVAL_GATED.
+M10.1 COMPLETE (Gemini Free Tier); M10.2 COMPLETE (offline/default-disabled); M10.3/M13 APPROVAL_GATED.
 
 ## Resume
 User selected Gemini Free Tier / gemini-3.5-flash-lite and authorized M10.2
 offline implementation, tests and local commits in the original project. No real
 API calls, credentials, paid billing, deployment or automation. M10.1 complete;
-M10.2 in progress. Default provider stays mock; live activation remains disabled.
+M10.2 complete offline. Default provider stays mock; live activation remains disabled.
+Next M10.3/M12.4 require separate explicit live authorization, authorized server-side
+credential source and Free Tier/project/billing/quota verification. Do not run now.
+
+## Manual checkpoint - M10.2 Gemini adapter (2026-12-19, prior HEAD 7a08ac9)
+- Continued user-authorized M10.1 Gemini Free Tier selection and M10.2 offline
+  implementation in original feature/ai-commander, outside Supervisor. Existing
+  pending changes were this task's interrupted work; no unrelated changes found.
+  M10.1 selection was committed separately as 7a08ac9; no worktree/main/push.
+- Added dependency-free fixed-endpoint Gemini generateContent provider with the
+  six-part server-owned prompt, whitelisted canonical context and six-command
+  responseJsonSchema. Model stays gemini-3.5-flash-lite. MOVE position optional,
+  IDLE null; browser retains independent per-order/live partial validation.
+- Adapter keeps one logical in-flight request, >=60s between starts, <=6 attempts
+  per instance/process, complete input <=64KiB, output maxOutputTokens 4096,
+  response <=256KiB and <=8s outbound deadline including body. Cancellation/timeout
+  settles even for noncooperative transports, aborts and cancels active readers;
+  late data cannot emit usage/apply orders. Upstream 429/auth/config latches until
+  restart; no SDK/adapter retries, tools, caching, alternate endpoint or fallback.
+- Strict STOP/single text candidate/UTF-8/JSON/envelope handling excludes blocked,
+  truncated, tool/thought and oversized responses. Sanitized errors discard raw
+  upstream bodies. Usage callback maps only safe numeric prompt/candidate/thought/
+  total counts, preserving unknowns; server re-whitelists/copies into the existing
+  optional HTTP usage envelope. No cost or private thought text is fabricated.
+- Default remains Mock; .env.example explicitly keeps live/free-tier flags false.
+  Disabled Gemini does not read GEMINI_API_KEY or call fetch. Future operator
+  Free Tier confirmation cannot verify Google billing or force a paid key to be
+  free. Six-attempt counters reset with process restart and are not persistent
+  batch/account budgets. No real credential/account/API/billing operation occurred.
+- Updated server docs, architecture/interfaces/decisions/test protocol and current
+  M12.4 blocker. UI says server Commander because backend need not always be Mock;
+  this changes labels only, no gameplay timing. No new native browser smoke claim.
+- Added 14 focused Gemini tests. Initial fixture lacked live.checkTarget and a
+  body-read cancellation fixture observed stream prefetch before reader ownership;
+  corrected fixtures and reran successfully. Existing HTTP-pause game fixture now
+  uses its existing five-second eventually helper instead of unbounded callbacks,
+  preserving PAUSED/local-task/late-output checks. Earlier full runs stalled near
+  the HTTP restart/pause region and were stopped only by verified owned PIDs;
+  no definitive root cause is claimed from a passing rerun.
+- Focused PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`.
+  Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`.
+  Resumed 2026-12-19: exit 0, 36 passed/0 failed, 494ms.
+- Completed regression PowerShell: `node.exe --test --test-name-pattern='^(?!browser HTTP)' tests/*.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='^(?!browser HTTP)' tests/*.test.cjs`.
+  Exit 0, 220 passed/0 failed/0 skipped/0 cancelled, 291299ms. Although intended
+  as a partition, the actual output includes all three browser HTTP cases and all
+  14 new tests: this Node run did NOT exclude them. Verified complete output and
+  collected exit code after resuming; no filtered-out cases claimed as tested.
+- Extra HTTP PowerShell: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`.
+  Resumed run: exit 0, 3 passed/0 failed, 2843ms. No runtime/test changes after
+  the completed regression, only tracking/documentation updates.
+- An additional tool request was not executed when automatic approval review hit
+  its usage limit, explicitly a review failure rather than an unsafe-action
+  determination. User requested continuation; resumed checks succeeded normally.
+- PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0 before
+  final checkpoint (CRLF warnings only); final staged diff reviewed before commit.
+- M10.2 complete offline; M10.3/M12.4 NOT_RUN because user expressly prohibited
+  real calls and paid activation. Real Google schema/model access, free quota,
+  latency, legal-action quality, actual usage/cost and billing stay unverified.
+  No unblocked implementation remains in this requested scope. Next: separately
+  authorized bounded live test after account/tier/quota/credential checks; until
+  then keep live flags false and Mock/off usable. No deployment/automation.
 
 ## Manual checkpoint - M10.1 Gemini selected (2026-12-18, prior HEAD 4dcc0f7)
 - Confirmed user choice replaces the earlier unaccepted Luna recommendation.

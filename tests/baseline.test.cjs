@@ -319,11 +319,11 @@ test('browser HTTP pipeline keeps local tasks through server stop and automatica
  run('refreshCommanderStatus()');assert.equal(run("$('commander-status').textContent.includes('已連線')"),true);assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
 });
 test('browser HTTP pause aborts the real server request and ignores its late decision while simulation stays responsive',async t=>{
- let begin,release,aborted;const started=new Promise(resolve=>begin=resolve),cancelled=new Promise(resolve=>aborted=resolve);
- const server=await realHttpServer(t,{decide:(_context,signal)=>{signal.addEventListener('abort',aborted,{once:true});begin();return new Promise(resolve=>release=resolve);}});
+ let release,sawAbort=false;
+ const server=await realHttpServer(t,{decide:(_context,signal)=>{signal.addEventListener('abort',()=>{sawAbort=true;},{once:true});return new Promise(resolve=>release=resolve);}});
  const run=boot(20261218,{origin:'http://127.0.0.1:'+server.address().port,fetchImpl:fetch});pipelineFixture(run);
  run("api.configure({mode:'mock',transport:'http'});e.taskExecution.assign(order('IDLE',null));const taskId=e.taskExecution.getTask().taskId");
- const pending=run('api.decide()');await started;run('for(let i=0;i<5;i++)update(.04);pause()');assert.equal((await pending).code,'PAUSED');await cancelled;
+ const pending=run('api.decide()');await eventually(()=>typeof release==='function');run('for(let i=0;i<5;i++)update(.04);pause()');assert.equal((await pending).code,'PAUSED');await eventually(()=>sawAbort);
  release({tacticalIntent:'late',orders:[{enemyId:'manual',type:'GUARD',target:{roomId:'6',x:150,y:150}}]});await new Promise(resolve=>setImmediate(resolve));
  assert.equal(run('e.taskExecution.getTask().taskId===taskId && game.runTime>0'),true);assert.equal(run('api.inspect().tacticalIntent'),null);
 });

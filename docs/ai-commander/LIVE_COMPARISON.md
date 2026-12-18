@@ -1,21 +1,18 @@
 # M12.4 real-provider comparison protocol
 
-Status 2026-12-18: NOT_RUN / BLOCKED by unfinished M10 and missing provider/model
-and accepted spending/request limits. M10.1 now has a recommendation in
-[PROVIDER_EVALUATION.md](PROVIDER_EVALUATION.md): Luna, proposed six attempts /
-US$0.10 shared across M10.3 and M12.4, with 16K total input / 4096 output caps.
-These are unaccepted proposals, not execution authority. The user requested M12.4 work; provider choice,
-credential use and a paid test budget have not been specified. This document is
-a reviewable plan, not authorization to send requests or evidence of live results.
+Status 2026-12-18: NOT_RUN / BLOCKED by explicit user instruction not to call real
+APIs. M10.1 selected Gemini Free Tier / gemini-3.5-flash-lite; M10.2 offline adapter
+implemented, default disabled. No paid budget: previous Luna / US$0.10 suggestion
+was not accepted and cannot authorize charges. No real credentials/account checks.
 
 ## Confirmed current capability
 
-server/config.cjs accepts only mock/off and rejects unsupported providers. The
-configured provider factory implements those two modes only. Prompt/context,
-local transport, live browser validation, bounded scheduling and sanitized usage/
-latency diagnostics exist; they are integration seams, not a real model adapter.
-M10.1 research/recommendation is ready but final user selection remains pending;
-M10.2 implementation and M10.3 approved bounded smoke test remain unchecked. Never relabel Mock output or synthetic latency as real-model evidence.
+Config accepts mock/off/gemini; default remains mock. Gemini requires separate
+live enablement, Free Tier confirmation and server-only key, none activated here.
+Native REST adapter, strict response/body bounds, timeout/cancel, attempt/cooldown/
+quota latches and numeric usage forwarding are exercised with fake transport only.
+M10.3 and actual M12.4 remain unrun; no real latency/quality/cost is known. Do not
+label any synthetic fixture or Mock result as real-model evidence.
 
 AGENTS.md requires explicit approval to use paid APIs, real API credentials or
 incur costs. TASKS M12.4 is conditional on M10 approval; API-05 in TEST_PLAN skips
@@ -25,16 +22,16 @@ configuration only after the adapter/config contract has been implemented.
 
 ## Information needed to proceed
 
-- Provider and exact model/deployment identifier; allowed endpoint/region if relevant.
-- Whether completing M10.1-M10.3 is included in this task's authorized scope.
-- Maximum real request count and total monetary budget/currency. Price verification
+- Provider/model selected: Google Gemini Free Tier / gemini-3.5-flash-lite. Verify access for the actual project before future authorized testing.
+- M10.1/M10.2 authorized offline; M10.3 live execution remains expressly unauthorized.
+- Explicit future request allowance and Free Tier/billing verification; current paid allowance is zero. Price verification
   and an estimated upper bound per call must precede any request.
 - Authorized server-side credential source/configuration (name/location, no value).
 
-M10.1 will verify current official API/structured-output/usage/pricing requirements
-for that chosen provider. Do not guess those settings or discover/use unrelated
-credentials. M10.2 must keep off/mock as default-compatible paths and implement
-strict bounded parsing, cancellation, usage redaction and the explicit stop limits.
+M10.1 verified current official API/schema/usage/free-tier requirements; M10.2
+implements offline-tested bounded parsing, cancellation and usage redaction.
+Do not discover/use credentials or assume the selected account has free access.
+Mock/off remain default-compatible; validate actual tier/access before any live work.
 If a configured timeout differs from confirmed v1 timing, resolve that explicitly
 rather than silently widening the client/server deadlines.
 
@@ -88,7 +85,7 @@ Current results:
 | Field | Value |
 |---|---|
 | Live requests sent | 0 |
-| Live provider/model | Not selected |
+| Selected provider/model (not called) | Gemini Free Tier / gemini-3.5-flash-lite |
 | Live latency/usage/cost | Unmeasured |
 | Live legal-action rate / model quality | Unverified |
 | Comparative conclusion | None; NOT_RUN |

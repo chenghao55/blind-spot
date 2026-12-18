@@ -743,3 +743,46 @@ Git Bash: `node.exe --test tests/server-provider.test.cjs tests/commander-server
 Exit 0, 16 passed/0 failed, 712ms. Documentation-only work; full M12.3 evidence
 stays 206/206. API-05/live quality, deadline success, usage/cost and account access
 remain unverified; M10.1 selection with the user remains open.
+
+
+## M10.2 Gemini offline acceptance
+
+Selected Gemini Free Tier model is not a live result. All upstream responses and
+keys in tests are fixtures; only loopback HTTP uses a real socket. Gemini tests
+cover disabled/no-key-read/no-fetch behavior; config gates and cap; fixed endpoint
+with key header (not URL), system/context separation and six-branch schema; six
+commands and optional MOVE position; canonical context and complete input byte
+rejection; malformed/blocked/truncated/multiple/tool/thought/UTF-8/body boundaries;
+safe usage including thoughts and unknowns; shared concurrency/cooldown/cap;
+no internal retries and quota/auth/config latches; caller cancellation, deadline
+including stalled body, noncooperative late response, and read cancellation.
+Real local server -> browser HTTP adapter verifies usage and exact decision
+roundtrip, plus server rejection of unsafe metadata. Mock/off regression remains.
+The existing game HTTP-pause fixture now uses the existing bounded eventually
+helper for provider-start/abort observation instead of unbounded callback waits;
+its PAUSED/local-task/late-output assertions remain unchanged.
+
+PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+API-05/M10.3/M12.4 are NOT_RUN, explicitly excluded by user. Actual Google schema
+acceptance, model access/free quota, measured latency/quality, usage/cost and billing
+state stay unverified. No account/billing operation or real credential access.
+The only UI edit is transport label; no new native browser smoke is claimed.
+
+Historical M10.1 research evidence above is superseded by the user-confirmed
+Gemini choice and current PROVIDER_EVALUATION; selection is no longer pending.
+
+M10.2 completed regression evidence: exact successful command (PowerShell):
+`node.exe --test --test-name-pattern='^(?!browser HTTP)' tests/*.test.cjs`.
+Git Bash: `node.exe --test --test-name-pattern='^(?!browser HTTP)' tests/*.test.cjs`.
+Exit 0, 220 passed, 0 failed, 0 skipped, 291299ms. The attempted filter actually
+included all three browser HTTP cases, confirmed in output, so this covers the
+entire 220-case inventory. Prior interrupted/stalled runs are not success evidence;
+the reason for their stall is not definitively established. Resumed focused
+36/36 and isolated HTTP 3/3 also pass; details are in PROGRESS.

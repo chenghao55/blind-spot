@@ -18,15 +18,16 @@ node.exe server/commander-server.cjs
 Open `http://127.0.0.1:8787/` in a desktop browser. The decision endpoint is POST
 `/api/commander/decide`. Stop the foreground process with Ctrl+C.
 
-At the menu or pause screen select **關閉**, **離線 Mock**, or **伺服器 Mock**.
+At the menu or pause screen select **關閉**, **離線 Mock**, or **伺服器 Commander**.
 The default is off. Offline Mock uses in-browser fixtures without a backend;
-server Mock uses the same-origin HTTP endpoint and automatic scheduling. The
+server Commander uses the same-origin HTTP endpoint and automatic scheduling;
+backend configuration selects Mock or the separately gated Gemini adapter. The
 status shows waiting, connected, coded retry or suspension; no tactical knowledge
 is displayed during play. Press Esc to change mode. Active local tasks survive
 offline/outage/mode changes. Server failure invokes bounded backoff while the game
 continues; restart the server on the same port to allow the next eligible retry.
-After retry exhaustion or CONFIG/AUTH suspension, reselect server Mock to retry.
-Opening index.html as a local file still supports off/offline Mock; server Mock
+After retry exhaustion or CONFIG/AUTH suspension, reselect server Commander to retry.
+Opening index.html as a local file still supports off/offline Mock; server Commander
 is disabled there. Different origins/ports and remote backends are not enabled.
 
 ## Optional local configuration
@@ -54,17 +55,17 @@ independently of the process working directory.
 
 | Variable | Default | Supported values |
 |---|---|---|
-| COMMANDER_PROVIDER | mock | mock or off only |
+| COMMANDER_PROVIDER | mock | mock, off, or gemini (live disabled by default) |
 | COMMANDER_PORT | 8787 | integer 1..65535 |
 | COMMANDER_READ_TIMEOUT_MS | 5000 | integer 1..60000 |
 | COMMANDER_PROVIDER_TIMEOUT_MS | 10000 | integer 1..60000 |
 | COMMANDER_MOCK_FIXTURE | empty | optional local JSON file, <=128KiB |
 
 Host remains `127.0.0.1`; unsupported COMMANDER_* variables, providers and invalid
-values fail startup with fixed CONFIG. Other environment values are ignored and
-never passed to the provider or prompt. Off returns HTTP 503 / CONFIG for valid
-decision requests. Off cannot be combined with a fixture. No live provider is
-shipped; provider/model/credential selection and paid testing remain M10.
+values fail startup with fixed CONFIG. Other environment values are ignored, except server-only GEMINI_API_KEY when
+Gemini is explicitly live-enabled; credentials never enter prompt or public config. Off returns HTTP 503 / CONFIG for valid
+decision requests. Off cannot be combined with a fixture. A Gemini adapter is shipped but real requests remain disabled and unauthorized;
+M10.3 live verification and any paid access are not part of M10.2.
 
 ## Explicit mock fixtures and prompt
 
@@ -124,3 +125,60 @@ These fixtures run the shipped game adapters with real ephemeral loopback HTTP,
 including same-port server stop/restart and cancellation. A browser smoke check
 covers menu/start/pause, connected status and mode controls. Full input/combat/
 floor playthrough and balance remain M12; no live model execution is implied.
+
+
+## Gemini offline implementation (M10.2; not live-tested)
+
+Selected model: gemini-3.5-flash-lite, fixed Google Developer API generateContent
+endpoint. No SDK/install, alternate endpoint, tools, grounding, cache or paid
+fallback. Default .env.example remains Mock, with live flags false. Merely choosing
+gemini returns CONFIG without reading a credential or sending a request.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| COMMANDER_LIVE_ENABLED | false | Explicit future live execution gate; keep false now |
+| COMMANDER_GEMINI_FREE_TIER_CONFIRMED | false | Future operator confirmation, not a billing verification API |
+| COMMANDER_GEMINI_MAX_REQUESTS | 6 | 1..6 outbound attempts per provider instance/process |
+| GEMINI_API_KEY | absent | Server-only, read only for explicitly enabled Gemini; not included in config |
+
+Both flags must be true before the adapter can send, with an authorized local key.
+Do not enable them during the current offline-only task. The request cannot force
+Google to bill as Free Tier: before separate live approval verify the key's project
+has Free Tier access and no paid billing activation. No project/account/key was
+inspected, modified or used here. A paid-project key could incur charges despite
+the local confirmation flag. Do not rely on it as a monetary enforcement mechanism.
+
+Adapter allows one logical in-flight call and at least 60s between attempts, with
+no internal retry. Global cap includes timeout/cancel/network failures; process
+restart resets it, so it cannot enforce a cross-process or cumulative batch budget.
+429, AUTH or upstream CONFIG latches this provider until process restart; local
+cooldown returns RATE_LIMIT/Retry-After without outbound work. Browser's existing
+finite retry policy is unchanged; do not use automatic mode in a future bounded
+live test. Re-selecting UI transport does not clear server latches/cap.
+
+Complete serialized request <=64KiB; this is bytes, not a verified token estimate.
+Output maxOutputTokens=4096, candidateCount=1, outbound deadline min(configured
+provider timeout,8000ms); browser and server outer default stay 10000ms. Deadline
+includes response-body read; caller abort/timeout settles even when injected
+transport ignores AbortSignal. Response <=256KiB, strict UTF-8/JSON, one STOP text
+candidate only; refusals, truncation, tool/thought parts and malformed envelope
+are rejected. Browser still validates each order against live state independently.
+
+Safe usageMetadata maps promptTokenCount to inputTokens; outputTokens is candidate
+plus thought counts only when both are reported. totalTokens is reported total,
+not fabricated. Missing usage stays unknown, no inferred monetary cost. Server
+forwards copied numeric counts via the existing HTTP usage callback, never raw
+provider metadata/error bodies. The UI transport is labelled server Commander
+because that endpoint may use either Mock or Gemini; it does not imply live success.
+
+Offline verification (fake upstream and fake key only; real loopback HTTP):
+
+PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/http-provider.test.cjs`
+
+Official sources checked 2026-12-18: [REST](https://aistudio.google.com/api-reference/generate-content),
+[structured output](https://aistudio.google.com/docs/structured-output),
+[model/free pricing](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite),
+[rate limits](https://aistudio.google.com/docs/rate-limits),
+[free-tier data terms](https://aistudio.google.com/docs/terms).

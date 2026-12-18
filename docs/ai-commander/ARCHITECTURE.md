@@ -114,3 +114,17 @@ history and historical clues remain floor-scoped; bounded diagnostics/request
 selection remain separate. No provider/engine information boundary changes.
 SECURITY_REVIEW.md records local guards, adversarial recovery, retention/drop
 limits and actual Chrome file-download verification, including performance limits.
+
+
+### M10.2 default-disabled Gemini adapter
+
+server/gemini-provider.cjs implements fixed-endpoint stateless REST generation
+without dependencies. Configuration stays mock by default; disabled Gemini fails
+closed without key access. Live execution requires separate explicit flags and
+server-only credentials, not a browser setting. No paid activation is implemented.
+No remote request is needed for tests: injected fetch responses drive canonical
+prompt/context/schema, usage, cancellation, timeout and failure paths through the
+real loopback server and shipped browser HTTP adapter. Both request/body handling
+are bounded; one active request, a six-attempt process cap, 60s start spacing and
+upstream 429/auth/config latches sit behind the existing browser scheduler.
+No persistent account tier/budget verification or production live claim follows.
