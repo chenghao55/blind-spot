@@ -757,3 +757,29 @@ Browser script order places session-log after its context/order validators. It
 uses the same pure whitelist logic in Node and the shipped classic scripts. Tests
 verify scope/copy/redaction, mixed budgets, optional usage and real game lifecycle;
 no API keys, auth headers, raw hidden source or player HP/inventory are stored.
+
+
+## M11.2 settlement view
+commander/settlement-view.js exports renderSettlement(snapshot), CommonJS and
+BlindSpotSettlement in classic browser scripts. It consumes only a copied,
+already-sanitized closed session snapshot, with no game-world/backend access.
+finish() closes/drains the floor/session before rendering. Native details/summary
+panels start collapsed: AI statistics, event history, decision records. Existing
+result, run statistics and delegated restart/menu actions are preserved. Off/no
+session has a no-diagnostics message. Active play/menu/pause never render this view.
+
+Statistics count retained starts/terminal results, accepted envelopes vs failures/
+cancellations, APPLIED/UNCHANGED/REJECTED outcomes and mean wall duration including
+failures/cancellation. They explicitly label retained-only scope, accepted/dropped
+log counts and floor segments. Optional input/output/total token fields are summed
+independently over available values; missing fields remain unknown, usage coverage
+is shown and no cost is inferred. A valid envelope may still reject all orders.
+
+History combines typed reports and non-request diagnostics, sorted by floor segment
+then sim timestamp. Show latest 60, newest first; nested details contain at most
+2000 JSON characters each. Decisions pair by (floorEpoch,requestId), not ID alone;
+show latest 20 retained groups, newest first, input/result in nested details capped
+at 8000 characters per endpoint. Missing endpoints and truncation are labelled.
+This bounds DOM without mutating the retained archive. Text, IDs and JSON are HTML
+escaped. JSON bodies are diagnostic text, never executable markup. Session download
+remains M11.3; no database, replay, live provider or cost claim is introduced.

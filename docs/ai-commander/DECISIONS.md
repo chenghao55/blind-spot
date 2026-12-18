@@ -454,3 +454,17 @@ Keep control/retry/lifecycle/errors as fixed shaped kinds. Cancel records once
 before scope teardown and late promises cannot append to a successor. Capacity
 failure never blocks gameplay. This prepares data only; settlement/export remain
 M11.2/M11.3, and no server persistence or live/paid provider is added.
+
+
+### M11.2 implementation note (2026-12-18)
+Use native details/summary for keyboard-accessible, initially collapsed settlement
+panels with no extra event-handler state. Keep existing game results and delegated
+restart/menu controls. Render only closed, sanitized log snapshots after lifecycle
+drain; no diagnostics on active play/menu/pause. Off/no log remains understandable.
+Show retained-only statistics, log drop accounting, per-field available token sums
+and unknown usage without fabricating cost. Pair request IDs within floor epochs;
+missing endpoints are expected after shared retention eviction. Limit visible
+history to 60 recent entries / 2000 characters each and decisions to 20 groups /
+8000 characters per endpoint, with labels. This bounds settlement DOM independently
+of archive retention; export is separately M11.3. Escape every dynamic text/JSON
+field and scope CSS to the diagnostic section. No dependency or live service added.

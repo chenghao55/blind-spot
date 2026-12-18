@@ -272,6 +272,13 @@
       background: var(--blue)
     }
 
+    .commander-settlement { margin-top: 24px; text-align: left; font-size: 13px; }
+    .commander-settlement details { border: 1px solid var(--line); padding: 12px; margin: 8px 0; min-width: 0; }
+    .commander-settlement summary { cursor: pointer; overflow-wrap: anywhere; }
+    .commander-settlement p, .commander-settlement dd { overflow-wrap: anywhere; }
+    .commander-settlement dd { margin: 4px 0 12px; }
+    .commander-settlement pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow: auto; font-size: 11px; }
+
     .stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -601,6 +608,7 @@
   <script src="commander/decision-scheduler.js"></script>
   <script src="commander/http-provider.js"></script>
   <script src="commander/session-log.js"></script>
+  <script src="commander/settlement-view.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -1560,7 +1568,7 @@
     function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
     function showControls() { controlsReturn = game.mode; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } showPanel(controlsHTML); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
-    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div><div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
+    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
     $('screen').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; switch (b.dataset.do) { case 'start': startGame(); break; case 'menu': menu(); break; case 'resume': resume(); break; case 'controls': showControls(); break; case 'back': controlsReturn === 'MENU' ? menu() : pausePanel(); break; case 'restart-confirm': confirmRestart = true; showPanel(`<div class="eyebrow">CONFIRM RESTART</div><h2>放棄這次逃生？</h2><p class="lead">目前進度將消失，整棟大樓會重新生成。</p><div class="buttons"><button data-do="resume">取消，繼續遊戲</button><button data-do="start">確認重新開始</button></div>`); break; } });
     // 2. Connected building, physical walls, reserved indoor routes and validation.
     function makeFloor(number) {

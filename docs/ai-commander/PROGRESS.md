@@ -2,14 +2,57 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8/M9 COMPLETE; M11 IN_PROGRESS (M11.1 COMPLETE); M12 NOT_STARTED;
+M7/M8/M9 COMPLETE; M11 IN_PROGRESS (M11.1/M11.2 COMPLETE); M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M11.2 (collapsible settlement AI statistics/events/decisions), as documented
+continue M11.3 (browser JSON export including result and floor segments), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M11.2 (2026-12-18, prior HEAD 01d4d23)
+- User requested original-project M11.2, AGENTS testing/progress and automatic
+  local commit. Started clean on feature/ai-commander, outside Supervisor.
+- Added pure classic/CommonJS settlement renderer and scoped styles. After final
+  floor drain/sealing, finish renders initially collapsed AI statistics, event
+  history and decision panels alongside original results and restart/menu actions.
+  No active-play/menu/pause tactical display; off/no log has an empty-state message.
+- Counts explicitly describe retained records and capacity drops, outcome status,
+  mean wall latency and independently available token fields. Unknown usage stays
+  unknown; no inferred costs. Pair requests by floor epoch plus ID and identify
+  missing endpoints. Limit recent events/decisions and JSON body lengths with
+  truncation labels; escape all dynamic text. Underlying archive stays unchanged.
+- Updated explicit server module allowlist and actual browser-script VM loader.
+  Added five focused unit tests and one game lifecycle fixture. Existing static
+  test now fetches the added shipped module. No runtime dependencies/services.
+- Initial focused unit/static run: 6 passed/1 failed (test fixture inherited two
+  outcomes for a cancelled request). Corrected fixture to an empty outcome list;
+  no runtime correction required. Initial editing script also stopped on Windows
+  default cp950 reading; resumed with explicit UTF-8, preserving partial edits.
+- Final focused PowerShell: `node.exe --test tests/settlement-view.test.cjs tests/static-assets.test.cjs`.
+  Git Bash: `node.exe --test tests/settlement-view.test.cjs tests/static-assets.test.cjs`.
+  Exit 0, 7 passed/0 failed, 321ms.
+- Final game PowerShell: `node.exe --test --test-name-pattern='settlement diagnostics' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='settlement diagnostics' tests/baseline.test.cjs`.
+  Exit 0, 1 passed/0 failed, 4364ms; off/death, mock/victory, original controls,
+  active-play absence and successful fresh restart use actual shipped adapters.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 193 passed/0 failed/0 skipped, 269993ms. Runtime/tests unchanged since.
+- Browser smoke used production renderer/CSS with synthetic closed-session data
+  on a temporary loopback page: collapsed defaults, statistics expand/collapse,
+  nested decision expansion, escaped literal hostile HTML, narrow wrapping and
+  scrolling verified. This was a renderer fixture, not a human full playthrough.
+  Temporary browser tab/server closed; lifecycle integration evidence is VM-based.
+- Reviewed implementation/tests/spec consistency and explicit changed paths.
+  PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0.
+  User-authorized local feature commit; no main change/push or new worktree.
+- M11.2 complete. M11 overall IN_PROGRESS pending M11.3 JSON browser export with
+  all retained floor segments/result. M10 remains approval-gated; no live model,
+  paid requests, keys, database, deployment or Supervisor changes introduced.
+- Next exact action: implement M11.3 browser JSON download from the sanitized
+  session snapshot, test schema/result/floors/isolation and update checkpoint.
 
 ## Manual implementation increment - M11.1 (2026-12-18, prior HEAD b00a52b)
 - User requested original-project M11.1 with testing/progress/local commit.

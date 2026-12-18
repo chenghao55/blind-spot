@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218, options = {}) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 17, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 18, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -71,7 +71,8 @@ function boot(seed = 20261218, options = {}) {
     vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/session-log.js'), 'utf8'),
     context, { filename: 'commander/session-log.js', timeout: 10000 });
-  vm.runInContext(scripts[16][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/settlement-view.js'), 'utf8'), context);
+  vm.runInContext(scripts[17][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -2293,4 +2294,24 @@ test('typed reports distinguish completed and incomplete real SEARCH and preserv
     if(r.length!==1 || r[0].payload.type!=='TASK_FAILED' || r[0].payload.searchRecord.result!=='INCOMPLETE') return 'incomplete search';
     return 'ok';
   })()`), 'ok');
+});
+
+
+test('settlement diagnostics appear only at game end and preserve restart in off/mock modes', async () => {
+  const run=boot();
+  run('startGame()');
+  assert.equal(run("$('panel').innerHTML.includes('AI 結算診斷')"),false);
+  run('finish(false)');
+  assert.match(run("$('panel').innerHTML"),/未啟用/);
+  assert.match(run("$('panel').innerHTML"),/data-do="start"/);
+  pipelineFixture(run);
+  run("configure([decision([order('IDLE',null)])])");
+  await run('api.decide()');
+  run('finish(true)');
+  const html=run("$('panel').innerHTML");
+  for(const text of ['ESCAPED','AI 統計','事件歷史','決策紀錄','ACCEPTED','IDLE','data-do="start"','data-do="menu"']) assert.ok(html.includes(text),text);
+  assert.equal((html.match(/<details open/g)||[]).length,0);
+  run('startGame()');
+  assert.equal(run('game.mode'),'PLAYING');
+  assert.equal(run('commanderSession.log.snapshot().result'),null);
 });

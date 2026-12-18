@@ -558,3 +558,28 @@ Git Bash: `node.exe --test --test-name-pattern='whole-session diagnostics' tests
 
 Existing manual and real-loopback HTTP game fixtures are rerun, plus the full
 wildcard suite. UI settlement/export gates remain open until M11.2/M11.3.
+
+
+## M11.2 automated and browser evidence
+Pure settlement tests cover retained-only counts, wall latency, cancellation and
+partial/unknown usage, escaped hostile tactical text/IDs/JSON, floor-scoped request
+pairing, orphan endpoints, typed report/state history, record/body display caps,
+empty/off and unclosed session handling. Updated static tests fetch the new module
+through the production allowlist. Actual-game VM test verifies no active-play
+panel, off/death settlement, mock decision/victory panels, preserved restart/menu
+controls and successful fresh restart. Existing game/HTTP regression suite runs.
+
+PowerShell: `node.exe --test tests/settlement-view.test.cjs tests/static-assets.test.cjs`
+
+Git Bash: `node.exe --test tests/settlement-view.test.cjs tests/static-assets.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='settlement diagnostics' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='settlement diagnostics' tests/baseline.test.cjs`
+
+Actual in-app browser smoke used production renderer/CSS with synthetic closed
+session data on a temporary loopback fixture page. Verified collapsed defaults,
+statistics expand/collapse, decision/group expansion, literal hostile HTML text
+and narrow viewport wrapping/scrolling. This is a renderer fixture, not a full
+human playthrough; game lifecycle is covered by VM tests. Temporary tab/server
+closed. JSON download remains M11.3; full playthrough/balance remains M12.

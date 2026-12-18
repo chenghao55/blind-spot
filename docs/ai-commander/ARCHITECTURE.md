@@ -75,3 +75,13 @@ Proposed endpoint: POST /api/commander/decide with versioned request/response; r
 
 ## Observability
 Log enough to correlate session/floor/decision/request/task/event IDs and reason codes. Use sanitized structured records only, not entire engine objects, model internals, secrets, or private prompts beyond the intended game rules/context. Session logs are never read by memory except explicitly constructing allowed state from actual reports. Export at game over using stable schema. Consider developer-only debug view later; not v1 requirement.
+
+
+### M11.2 settlement boundary
+The pure settlement renderer reads only the sealed session snapshot after the
+final floor drain. The game injects three initially collapsed native disclosures
+alongside original results/restart controls. Rendering never feeds tactical memory
+or appears during active play. Retained-only statistics, limited recent history
+and floor/request-correlated decisions label omissions and unavailable usage.
+Bounded, escaped JSON text provides request/output inspection without a replay UI.
+Browser/static allowlist and VM harness load the same standalone classic module.

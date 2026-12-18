@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const scripts=['behavior.js', 'context-builder.js', 'current-state.js', 'decision-requests.js', 'decision-scheduler.js', 'event-priority.js', 'failure-policy.js', 'local-navigation.js', 'mock-provider.js', 'order-dispatcher.js', 'order-validator.js', 'report-bus.js', 'room-graph.js', 'session-log.js', 'task-controller.js', 'http-provider.js'];
+const scripts=['behavior.js', 'context-builder.js', 'current-state.js', 'decision-requests.js', 'decision-scheduler.js', 'event-priority.js', 'failure-policy.js', 'local-navigation.js', 'mock-provider.js', 'order-dispatcher.js', 'order-validator.js', 'report-bus.js', 'room-graph.js', 'session-log.js', 'settlement-view.js', 'task-controller.js', 'http-provider.js'];
 const routes=new Map([['/',['index.html','text/html; charset=utf-8']],['/index.html',['index.html','text/html; charset=utf-8']],
  ...scripts.map(file=>['/commander/'+file,['commander/'+file,'application/javascript; charset=utf-8']]),
  ...['gun-shot.mp3','reload.mp3','knife.mp3'].map(file=>['/assets/audio/'+file,['assets/audio/'+file,'audio/mpeg']])]);
