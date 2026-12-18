@@ -21,17 +21,20 @@ function boot(seed = 20261218, options = {}) {
     'stroke', 'fill', 'arc', 'fillText', 'clearRect', 'rect', 'setLineDash'
   ].map(name => [name, () => {}]));
   context2d.createRadialGradient = () => ({ addColorStop() {} });
-  const elements = new Map();
+  const elements = new Map(), windowEvents = new Map(), documentEvents = new Map();
+  const register=(map,type,fn)=>{if(!map.has(type))map.set(type,[]);map.get(type).push(fn);};
+  const dispatch=(map,type,event)=>{for(const fn of map.get(type)||[])fn(event);};
   function element(id) {
     if (!elements.has(id)) {
       const classes = new Set(), listeners = new Map();
       elements.set(id, {
         innerHTML: '', textContent: '', style: { setProperty() {} },
         classList: {
-          add: c => classes.add(c), remove: c => classes.delete(c),
+          add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c),
           toggle(c, force) { if (force ?? !classes.has(c)) classes.add(c); else classes.delete(c); }
         },
         setAttribute(key,value) { this[key]=String(value); },
+        dispatch(type,event) { listeners.get(type)?.(event); },
         dispatchClick(action) { listeners.get('click')?.({target:{closest:()=>({dataset:{do:action}})}}); },
         addEventListener(type,fn) { listeners.set(type,fn); }, click() { if(!this.disabled) listeners.get('click')?.({target:this}); }, getContext: () => context2d
       });
@@ -45,8 +48,8 @@ function boot(seed = 20261218, options = {}) {
   };
   const context = vm.createContext({
     Math: math, console, structuredClone, TextEncoder, TextDecoder, URL, AbortController, setTimeout, clearTimeout, performance: { now: () => 1000 },
-    document: { getElementById: element, documentElement: element('root'), addEventListener() {} },
-    window: { location: options.origin ? new URL(options.origin) : undefined, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener() {} },
+    document: { getElementById: element, documentElement: element('root'), addEventListener:(type,fn)=>register(documentEvents,type,fn), dispatch:(type,event={})=>dispatch(documentEvents,type,event) },
+    window: { location: options.origin ? new URL(options.origin) : undefined, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener:(type,fn)=>register(windowEvents,type,fn), dispatch:(type,event={})=>dispatch(windowEvents,type,event) },
     requestAnimationFrame() {},
     fetch: options.fetchImpl || (() => { throw new Error('Baseline must not access network'); })
   });
@@ -2338,4 +2341,141 @@ test('session export settlement action retains cross-floor mock data and isolate
  run("BlindSpotSettlement.downloadSession=()=>({ok:false,code:'DOWNLOAD_FAILED'});$('screen').dispatchClick('export-session')");assert.match(run("$('commander-export-status').textContent"),/無法下載/);
  run("$('screen').dispatchClick('start')");assert.equal(run('game.mode'),'PLAYING');
  const off=boot();off('startGame();finish(false)');assert.equal(off("$('panel').innerHTML.includes('export-session')"),false);
+});
+
+
+// Whole-session scenarios intentionally relocate the player to interaction checkpoints.
+// Generated geometry/rosters remain intact; input, frames, sensors and lifecycle are real.
+// This is not an AI playing an unassisted walked route or a pixel/audio assertion.
+for (const [mode,seed] of [['off',20261218],['mock',20261219]]) {
+ test(`full session ${mode}: input, persistent floors, escape export, restart death and menu`,async()=>{
+  const run=boot(seed);
+  run(`let wall=1000;performance.now=()=>wall;
+    const key=(code,repeat=false)=>window.dispatch('keydown',{code,repeat,preventDefault(){}});
+    const up=code=>window.dispatch('keyup',{code});
+    const step=(n=1)=>{for(let i=0;i<n;i++)frame(wall+=20);};
+    const api=window.BlindSpotCommander;
+    const travel=to=>{const stair=floorNow().stairs.find(s=>s.toFloor===to);
+      if(!stair)throw Error('missing stair');Object.assign(game.player,{x:stair.x,y:stair.y});
+      if(interactionCandidates()[0]?.obj!==stair)throw Error('stair inaccessible');key('KeyE');up('KeyE');};
+  `);
+  run(`$('commander-${mode==='off'?'off':'local'}').click();$('screen').dispatchClick('start');step()`);
+  assert.equal(run('window.BLIND_SPOT.validate().length'),0);
+  assert.equal(run('game.mode'),'PLAYING');assert.equal(run("$('screen').classList.contains('hidden')"),true);
+  assert.equal(run("$('commander-controls').classList.contains('hidden')"),true);
+  if(mode==='mock')await eventually(()=>run("api.inspect().traces.some(t=>t.kind==='RESULT'&&t.ok)"));
+  else assert.equal((await run('api.decide()')).code,'OFF');
+  run(`const originalFloors=game.floors, originalSession=api.inspect().sessionId;
+    api.configure({mode:'${mode}',automatic:false});
+    const spawnPosition={x:game.player.x,y:game.player.y};
+    const direction=[['KeyD',6,0],['KeyA',-6,0],['KeyS',0,6],['KeyW',0,-6]].find(([,x,y])=>canStand({x:game.player.x+x,y:game.player.y+y},game.player.radius,blockers(floorNow()),floorNow().enemies));
+    if(!direction)throw Error('blocked spawn');key(direction[0]);step();up(direction[0]);`);
+  assert.equal(run('distance(spawnPosition,game.player)>0'),true);
+  run(`key('Escape');const frozen=game.runTime;step(3);`);assert.equal(run('game.runTime===frozen'),true);
+  assert.equal(run('keys.size'),0);assert.equal(run("$('commander-controls').classList.contains('hidden')"),false);
+  run(`key('Escape');window.dispatch('blur');step();`);assert.equal(run('game.mode'),'PAUSED');
+  run(`$('screen').dispatchClick('resume');document.hidden=true;document.dispatch('visibilitychange');step();`);assert.equal(run('game.mode'),'PAUSED');
+  run(`document.hidden=false;$('screen').dispatchClick('controls');$('screen').dispatchClick('back');$('screen').dispatchClick('resume');`);
+  assert.equal(run('game.mode'),'PLAYING');
+  // Door interaction and collision using actual key listeners, followed by movement.
+  run(`const top=floorNow(),door=top.doors[0],near=doorApproach(door,door.roomA),far=doorApproach(door,door.roomB);
+    Object.assign(game.player,near);door.open=false;
+    const dx=far.x-near.x,dy=far.y-near.y,walk=Math.abs(dx)>Math.abs(dy)?(dx>0?'KeyD':'KeyA'):(dy>0?'KeyS':'KeyW');
+    key(walk);step(15);up(walk);`);
+  assert.equal(run('roomAt(game.player.x,game.player.y)===door.roomA'),true);
+  run(`key('KeyE');up('KeyE');key(walk);step(20);up(walk);`);
+  assert.equal(run('door.open && roomAt(game.player.x,game.player.y)===door.roomB'),true);
+  // Find a real legal furniture interaction point; RNG loot is charged only once.
+  run(`const furniture=top.furniture.find(o=>o.searchable);
+    const b=furniture.bounds;let found=false;
+    for(let x=b.x-24;x<=b.x+b.w+24&&!found;x+=12)for(let y=b.y-24;y<=b.y+b.h+24&&!found;y+=12){
+      if(!canStand({x,y},game.player.radius,blockers(top),top.enemies))continue;
+      Object.assign(game.player,{x,y});if(interactionCandidates()[0]?.obj===furniture)found=true;
+    }
+    if(!found)throw Error('no furniture checkpoint');key('KeyE');up('KeyE');
+    const resources=JSON.stringify([game.player.hasPistol,game.player.mag,game.player.reserveAmmo,game.player.medkits]);
+    loot(furniture);`);
+  assert.equal(run('furniture.searched && JSON.stringify([game.player.hasPistol,game.player.mag,game.player.reserveAmmo,game.player.medkits])===resources'),true);
+  // Resource fixture isolates input wiring from random loot probabilities.
+  run(`Object.assign(game.player,spawnPosition);Object.assign(game.player,{hasPistol:true,mag:0,reserveAmmo:8,hp:50,medkits:1});
+    key('KeyV');up('KeyV');key('KeyR');up('KeyR');step(76);`);
+  assert.equal(run("game.player.weapon==='pistol' && game.player.mag===6 && game.player.reserveAmmo===2"),true);
+  run(`key('KeyF');up('KeyF');step(101);`);assert.equal(run('game.player.hp===80 && game.player.medkits===0'),true);
+  run(`$('world').dispatch('mousedown',{button:0,clientX:900,clientY:400});`);
+  // Actual canvas attacks must consume one cartridge.
+  assert.equal(run('game.player.mag'),5);
+  run(`key(direction[0]);key('ShiftLeft');step();key('Space');up('Space');step(8);up(direction[0]);up('ShiftLeft');`);
+  assert.equal(run('game.player.dash===null && game.player.dashCooldown>0'),true);
+  run(`const own=top.enemies.find(e=>e.hp>0);damageEnemy(own,1);commanderFloor.pump();const first=api.inspect();
+    const epochs=[first.floorEpoch];`);
+  assert.equal(run('first.memory.recentEvents.length>0'),true);
+  for(const floor of [2,3,2,1]) {
+   run(`travel(${floor});epochs.push(api.inspect().floorEpoch)`);
+   assert.equal(run('game.currentFloor'),floor);
+   assert.equal(run('api.inspect().memory.recentEvents.length'),0);
+   assert.equal(run('api.inspect().tacticalIntent'),null);
+   assert.equal(run('api.inspect().memory.player.status'),'UNKNOWN');
+   if(mode==='mock')assert.equal((await run('api.decide()')).ok,true);
+   else assert.equal((await run('api.decide()')).code,'OFF');
+  }
+  assert.equal(run('new Set(epochs).size'),5);
+  assert.equal(run('game.floors===originalFloors && top===game.floors[2] && door.open && furniture.searched'),true);
+  assert.equal(run('own.hp'),49);
+  run(`Object.assign(game.player,floorNow().exit);key('KeyE');up('KeyE');const won=api.inspect().sessionLog;
+    const archive=JSON.parse(BlindSpotSettlement.buildSessionExport(won).json);`);
+  assert.equal(run('game.mode'),'VICTORY');assert.equal(run('game.stats.lowestFloor'),1);
+  assert.equal(run('archive.floors.map(f=>f.floorId).join()'),'3,2,3,2,1');assert.equal(run('archive.result'),'VICTORY');
+  assert.equal(run('archive.closed'),true);assert.equal(run('commanderFloor'),null);
+  const requests=run("archive.diagnostics.filter(d=>d.kind==='REQUEST_STARTED').length");
+  if(mode==='off')assert.equal(requests,0);else assert.ok(requests>=5);
+  run(`$('commander-off').click();const retained=api.inspect().sessionLog;`);
+  assert.equal(run('retained.sessionId===won.sessionId && retained.result===won.result'),true);
+  run(`$('screen').dispatchClick('start');const fresh=api.inspect();`);
+  assert.equal(run('game.floors!==originalFloors && game.runTime===0 && game.player.hp===100'),true);
+  assert.equal(run('fresh.sessionId!==originalSession && fresh.sessionLog.result===null'),true);
+  assert.equal(run('fresh.memory.recentEvents.length'),0);
+  run(`hurtPlayer(100);const dead=api.inspect().sessionLog;const stopped=game.runTime;step(5);`);
+  assert.equal(run('game.mode'),'GAME_OVER');assert.equal(run("game.runTime===stopped && dead.result==='GAME_OVER'"),true);
+  run(`$('screen').dispatchClick('menu');step();`);assert.equal(run('game.mode'),'MENU');assert.equal(run('api.inspect().sessionLog.result'),'GAME_OVER');
+  assert.equal(run("$('panel').innerHTML.includes('BLIND')"),true);
+ });
+}
+
+
+test('full session mock: stubborn replies stay isolated through pause, floor revisit, restart and death',async()=>{
+ const run=boot(20261220);
+ run(`let wall=1000;performance.now=()=>wall;const api=window.BlindSpotCommander;
+  $('commander-local').click();$('screen').dispatchClick('start');api.configure({mode:'mock'});
+  let release;const hold=()=>{commanderProvider={decide:context=>new Promise(resolve=>{
+   release=()=>resolve({tacticalIntent:'stale-marker',orders:context.enemies.filter(e=>e.alive).map(e=>({enemyId:e.enemyId,type:'IDLE',target:null}))});
+  })};};
+  const settle=async()=>{release();for(let i=0;i<12;i++)await Promise.resolve();};
+  const travel=to=>{const st=floorNow().stairs.find(s=>s.toFloor===to);Object.assign(game.player,{x:st.x,y:st.y});interact();};
+  let oldLog,before,sealed;`);
+ // Each boundary settles a logical request before its deliberately late provider.
+ for(const boundary of ['pause','down','revisit','restart','death']) {
+  run('hold();oldLog=commanderSession.log');
+  const pending=run('api.decide()');await Promise.resolve();assert.equal(run('api.inspect().inFlight'),true);
+  if(boundary==='pause')run("window.dispatch('keydown',{code:'Escape',repeat:false,preventDefault(){}})");
+  if(boundary==='down')run('travel(2)');
+  if(boundary==='revisit')run('travel(3)');
+  if(boundary==='restart')run("$('screen').dispatchClick('start')");
+  if(boundary==='death')run('hurtPlayer(100)');
+  const result=await pending;assert.equal(result.ok,false);assert.equal(result.code,boundary==='pause'?'PAUSED':'STALE_SCOPE');
+  run('before=JSON.stringify(api.inspect());sealed=JSON.stringify(oldLog.snapshot())');
+  await run('settle()');assert.equal(run('JSON.stringify(api.inspect())===before'),true);
+  if(['restart','death'].includes(boundary))assert.equal(run('JSON.stringify(oldLog.snapshot())===sealed'),true);
+  assert.equal(run("oldLog.snapshot().diagnostics.filter(d=>d.kind==='REQUEST_FINISHED'&&d.data.requestId===oldLog.snapshot().diagnostics.filter(d=>d.kind==='REQUEST_STARTED').at(-1).data.requestId).length"),1);
+  if(boundary==='pause')run("$('screen').dispatchClick('resume')");
+  if(boundary==='down'||boundary==='revisit'){
+   assert.equal(run('api.inspect().memory.recentEvents.length'),0);
+   assert.equal(run('api.inspect().memory.player.status'),'UNKNOWN');
+   assert.equal(run('api.inspect().tacticalIntent'),null);
+  }
+ }
+ assert.equal(run('game.mode'),'GAME_OVER');
+ assert.equal(run("JSON.stringify(api.inspect()).includes('stale-marker')"),false);
+ run("const data=JSON.parse(BlindSpotSettlement.buildSessionExport(api.inspect().sessionLog).json);$('screen').dispatchClick('start')");
+ assert.equal(run('data.result'),'GAME_OVER');assert.equal(run('game.mode'),'PLAYING');
+ assert.equal(run('api.inspect().sessionLog.closed'),false);
 });

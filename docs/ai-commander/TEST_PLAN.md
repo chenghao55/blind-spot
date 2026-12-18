@@ -617,3 +617,45 @@ fixture file appeared in the default Downloads directory. Therefore actual disk
 save/parse through browser automation is unverified; automated Blob bytes and
 JSON content tests passed. No claim of a completed human game playthrough or
 cross-browser save coverage. Temporary tab/server closed. M12 covers full sessions.
+
+
+## M12.1 continuous session regression
+Three new baseline VM scenarios execute the shipped classic scripts and real
+window/document/canvas input listeners. The harness now retains listeners,
+dispatches key/mouse/blur/visibility events and exposes class visibility checks;
+these are test-only seams, not runtime debug controls.
+
+| Scenario | Evidence |
+|---|---|
+| Off, seed 20261218 | UI mode/start; frames with no backend; zero decision starts in final archive; real local agent reports |
+| Offline Mock, seed 20261219 | UI initial automatic request succeeds; manual neutral requests on subsequent floor entries; full retained archive |
+| Both complete lifecycles | Input movement, closed-door collision/open/cross, searchable generated furniture charged once, reload/heal completion, canvas pistol shot resource consumption, sprint/dash, Esc/blur/visibility pause and controls/back/resume |
+| Persistent floors | Actual stair E interactions traverse 3/2/3/2/1; preserve generated floor references, open door, searched furniture and enemy HP; five unique epochs, empty new-floor history/intent/observation |
+| End and restart | Actual exit E interaction reaches VICTORY; sealed JSON has five segments/result; mode change at settlement retains archive; restart creates new world/session/empty memory; lethal damage reaches GAME_OVER; stopped frames and menu preserve result |
+| Late Mock, seed 20261220 | Provider deliberately ignores cancellation; logical calls settle at pause, downstairs, revisit, restart and death; one terminal result each; late output changes neither successor inspection nor sealed archive; fresh restart remains playable |
+
+Generated furniture/walls/doors and enemy rosters stay intact. Fixtures relocate
+the player to legal interaction checkpoints (stairs/exit included), grant known
+inventory/HP for input resource checks and apply controlled enemy/player damage.
+They do not demonstrate an unassisted walk, random-loot acquisition strategy,
+combat balance, human completion time, or graphics/audio correctness. Existing
+navigation/perception/combat/HTTP/cancellation tests remain in the full regression.
+No gameplay changes or balance tuning were needed for these passing scenarios.
+
+PowerShell: `node.exe --test --test-name-pattern='full session' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='full session' tests/baseline.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+Actual in-app browser smoke opened the production loopback game, default off start
+with rendered world/HUD, keyboard movement and Space input, Esc pause, offline Mock
+selection/resume, restart confirmation/fresh start and return to menu. Captured
+browser error list was empty. Space without held direction showed the expected
+hint; successful dash mechanics are verified by the VM input scenario. This is
+smoke evidence, not a human three-floor playthrough. Temporary tab/server closed.
+M11.3 actual download artifact retrieval remains unverified; M12.3 retains that
+follow-up. M12.2 empirical tuning and M12.4 authorized real-provider comparison
+remain separate; no live model or cost claim follows from these fixtures.

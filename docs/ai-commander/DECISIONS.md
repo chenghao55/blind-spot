@@ -482,3 +482,17 @@ restart/menu on errors. Remove temporary anchor in finally, defer successful URL
 revocation 1000ms and revoke immediately on failure. Success only claims browser
 handoff, since save location/policy is outside app control. Dependency-injected
 browser API fixtures verify cleanup/retry without mutating global APIs.
+
+
+### M12.1 implementation note (2026-12-18)
+Validate continuous off/mock lifecycle scenarios through actual input listeners,
+frames, interactions, scoped memory/provider gate and sealed export. Keep generated
+geometry and rosters, using explicit fixture relocation at interaction checkpoints
+and controlled resources/damage for deterministic assertions. This combines
+previously independent subsystem coverage without adding runtime test controls,
+changing mechanics or pretending to measure balance. Native browser smoke covers
+real UI start/pause/mode/restart/menu; three-floor continuity remains a scripted
+VM integration check, not an unassisted human walkthrough. Stubborn providers must
+settle logically at every boundary, record one terminal result and never change
+successor state/sealed archives after late completion. No runtime defect was
+identified in these scenarios, so this increment changes tests/documentation only.

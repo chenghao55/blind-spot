@@ -2,14 +2,61 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8/M9 COMPLETE; M11 COMPLETE; M12 NOT_STARTED;
+M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1 COMPLETE);
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M12.1 (full off/mock session integration and regression), as documented
+continue M12.2 (empirical configurable-threshold tuning and evidence), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M12.1 (2026-12-18, prior HEAD 0e188ef)
+- User requested original-project M12.1, AGENTS tests/progress and automatic local
+  commit. Started clean on feature/ai-commander, outside Supervisor. Reviewed
+  acceptance/contracts, existing component fixtures and shipped input/lifecycle.
+- Extended test-only VM DOM with actual window/document/canvas event dispatch and
+  class visibility checks. No runtime hook, dependency, gameplay or balance change.
+- Two continuous off/mock scenarios (seeds 20261218/20261219) preserve generated
+  furniture/walls/doors and enemy rosters. Exercise menu mode/start, movement,
+  collision/open/cross door, one-time furniture loot, reload/heal, canvas pistol
+  resource consumption, sprint/dash and Esc/blur/visibility pause/controls/resume.
+- Actual E stair interactions follow 3/2/3/2/1 with unique epochs, empty new-floor
+  history/intent/observation, preserved world objects/doors/loot/enemy HP, off zero
+  requests and mock initial automatic plus floor requests. Exit E reaches VICTORY
+  and serializes all five floor segments/result. Settlement mode selection retains
+  archive; restart creates fresh world/session/memory; lethal damage produces
+  GAME_OVER; stopped frames and menu preserve the sealed result.
+- Third scenario (seed 20261220) holds a provider ignoring abort through pause,
+  down/revisit, restart and death. Logical promises settle once, each request has
+  exactly one terminal diagnostic, and late output changes neither successor
+  inspection nor sealed archive. Subsequent restart remains playable.
+- Initial fixture iterations failed on generated test string quoting, expected
+  empty intent vs established null, and repeated VM const declaration. Corrected
+  fixtures/scoping/actual canvas ID; no production defect found or mechanics changed.
+- Focused PowerShell: `node.exe --test --test-name-pattern='full session' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='full session' tests/baseline.test.cjs`.
+  Exit 0, 3 passed/0 failed, 30663ms. Then strengthened off-zero-request and
+  exactly-one-terminal assertions; final full suite below includes those changes.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 202 passed/0 failed/0 skipped, 272945ms. Tests/runtime unchanged since.
+- Production loopback browser smoke: default off menu/start with world/HUD,
+  keyboard movement/Space hint/Esc pause, select local Mock/resume/pause, restart
+  confirmation/fresh start and return to menu. Captured browser errors: empty.
+  Space without held direction showed the expected hint; dash is proven by the
+  VM input fixture. Temporary tab/server closed. No full human playthrough claim.
+- Reviewed tests/doc diff and acceptance consistency. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0. User-authorized local feature commit
+  contains tests/checkpoint only; no main change/push, worktree or automation.
+- M12.1 complete as reproducible continuous integration plus native UI smoke.
+  Explicit fixture relocation at interaction checkpoints and controlled resources/
+  damage are not unassisted navigation, loot strategy or combat-balance evidence.
+  Audio, human full completion and browser-download disk artifact retrieval remain
+  unverified. M12.2 empirical tuning/M12.3 stress/export follow-up remain open.
+  M10/M13 remain approval-gated; no live/paid provider, keys or deployment changes.
+- Next exact action: M12.2 measure configurable detection/navigation/timeouts/
+  decision-frequency behavior and document evidence/defaults before any tuning.
 
 ## Manual implementation increment - M11.3 (2026-12-18, prior HEAD 84eddf8)
 - User requested original-project M11.3, testing/progress and automatic local commit.

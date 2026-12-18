@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M9 and M11 complete on feature/ai-commander; M10 approval-gated, M12.1 next independent task. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M9, M11 and M12.1 complete on feature/ai-commander; M10 approval-gated, M12.2 next independent task. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -88,7 +88,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 **Gate:** complete offline/mock session can export valid JSON; floor reset does not erase log; no hidden-source leakage in context or secrets in log.
 
 ## M12 — Integration Testing & balance (M1–M9, M11; real tests depend on M10)
-- [ ] M12.1 Full playable session in off and mock modes, floors/restart/game end, memory and stale isolation, original gameplay regression.
+- [x] M12.1 Full playable session in off and mock modes, floors/restart/game end, memory and stale isolation, original gameplay regression. Three continuous seeded VM scenarios exercise shipped input/frame/interaction/lifecycle code, generated geometry/rosters, 3/2/3/2/1 floor persistence, exit/victory export, fresh restart/death/menu and noncooperative late replies. Actual browser smoke verifies off start/HUD, pause, local Mock, restart and menu with no captured errors. Full offline suite 202/202. Controlled checkpoint relocation/resource/damage fixtures are explicit; no unassisted human playthrough/audio/balance claim (TEST_PLAN/PROGRESS).
 - [ ] M12.2 Tune configurable detection, navigation/arrival, timeouts and decision frequency empirically; document results and chosen defaults.
 - [ ] M12.3 Review security and game responsiveness under outage, malformed output and event flood, ensure log export.
 - [ ] M12.4 If M10 approved, run bounded real-provider comparative test and record observations. Otherwise clearly label unverified live integration.
