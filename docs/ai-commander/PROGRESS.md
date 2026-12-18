@@ -2,14 +2,50 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7 COMPLETE; M8 IN_PROGRESS (M8.1 COMPLETE); M9/M11-M12 NOT_STARTED;
+M7 COMPLETE; M8 IN_PROGRESS (M8.1-M8.2 COMPLETE); M9/M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M8.2 (single-flight scheduler and injected clock timing), as documented
+continue M8.3 (asynchronous cancellation and lifecycle isolation), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M8.2 (2026-12-18, prior HEAD 9175b2b)
+- User requested original-project M8.2 implementation and automatic local commit.
+  Started clean on feature/ai-commander, reviewed instructions and timing contracts,
+  current priority/request/memory/manual adapters. No Supervisor configuration.
+- Added commander/decision-scheduler.js: injected monotonic wall time, validated
+  configurable timing defaults, synchronous single-flight reservation, independent
+  pipeline availability, cooldown, medium batching, periodic meaningful/task-work
+  checks and wall timeout during pause. No background timers or network.
+- Opt-in automatic:true schedules offline mock from real frames; manual-only
+  fixtures remain compatible. Context/validation/pending watermark path reused;
+  events/current memory continue during inference. Inspect includes copied
+  scheduler counters/config/status. Default off behavior remains available.
+- Failed/timed-out attempts suspend auto work pending explicit reconfiguration;
+  classified retry/backoff remains M8.4. Review hardened reconfiguration reset:
+  preserve last-start cooldown and ignore obsolete ticket completions. M8.3
+  remains open for broader lifecycle/deferred-response async policy.
+- Focused PowerShell: `node.exe --test tests/decision-scheduler.test.cjs`.
+  Git Bash: `node.exe --test tests/decision-scheduler.test.cjs`.
+  Initial 5 tests passed (108ms); final 6 passed/0 failed, exit 0, 92ms.
+- Integration PowerShell: `node.exe --test --test-name-pattern='scheduled mock|manual pipeline|event priority integration' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='scheduled mock|manual pipeline|event priority integration' tests/baseline.test.cjs`.
+  Initial 7 tests passed (9297ms); final 7 passed/0 failed, exit 0, 10288ms.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 135 passed/0 failed/0 skipped, 178283ms. Final behavior/tests unchanged
+  after the run; pipeline comment corrected during execution. M8.2 complete,
+  M8 overall remains IN_PROGRESS. No focused or full test failures this increment.
+- PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0.
+  Local feature commit explicitly requested by user contains code/tests/checkpoint;
+  no push, main changes, live API or deployment.
+- Review: source/runtime/tests/documents checked; tests require no provider, paid
+  activity, credentials or services. Browser pixels/audio/playthrough and live
+  integration remain unverified. No blockers, global settings or deployment.
+- Next exact action after checkpoint: M8.3 asynchronous cancellation/stale response,
+  session/floor/reset isolation and paused response policy over the scheduler.
 
 ## Manual implementation increment - M8.1 (2026-12-18, prior HEAD bee410b)
 - User requested original-project implementation and local automatic commit.

@@ -379,3 +379,53 @@ disposes the evaluator with all other tactical components. There is still no
 automatic decision scheduling; cooldown, batching, periodic checks, retries and
 failure/backoff policies remain M8.2-M8.4. Numeric thresholds are initial
 implementation defaults, not empirically validated balance claims (M12).
+
+
+## M8.2 poll-driven decision scheduler
+commander/decision-scheduler.js exports createDecisionScheduler with injected
+wallNow, isActive, canStart, getPending, start, cancel adapters and optional config.
+Default milliseconds: minRequestIntervalMs=2000,
+mediumPriorityBatchWindowMs=2000, periodicDecisionIntervalMs=15000,
+apiTimeoutMs=10000. Unknown config keys/nonfinite/nonpositive/>1h values reject
+construction. wallNow must be nonnegative and monotonic. The module creates no
+setTimeout/interval/service and never reads game or player objects.
+
+Call tick from frames, including inactive frames for wall timeout. Admission is
+reserved synchronously before invoking start asynchronously. One logical request
+can be active; canStart additionally checks the pipeline's own active request.
+HIGH starts when cooldown allows; MEDIUM waits 2s from the first eligible poll,
+without extending the window for floods. After successful completion a fresh
+medium batch window begins for retained new work. Periodic checks occur every
+15s without catch-up bursts: no request for empty/minor-only pending data;
+outstanding TASK_COMPLETED/TASK_FAILED can create a periodic planning opportunity.
+Intervals count request starts using wall time. isActive prevents starts during
+pause/end/off. Inference never stops simulation or memory updates. Timeout cancels
+once at >=10s, including pause, and ignores late settlement by ticket identity.
+The pipeline independently retains its request token/timeout/live-target checks.
+
+snapshot returns copied config/counts/in-flight/suspension/lastStart diagnostics.
+request permits an explicit manual opportunity, still enforcing eligibility,
+single-flight and cooldown. dispose seals admission; reset drops obsolete
+scheduler ownership after the caller cancels its pipeline request, preserves the
+last-start cooldown and clears failure suspension. Old completions cannot clear
+successor admission. resume clears failure suspension only. A failed start/result
+or timeout suspends automatic work until explicit reconfiguration; exponential
+retry/classification/rate-limit/auth policy belongs to M8.4, not this increment.
+Promise errors are consumed and converted to fixed SERVER_ERROR.
+
+Browser opt-in (developer console):
+```js
+window.BlindSpotCommander.configure({ mode: 'mock', automatic: true });
+window.BlindSpotCommander.inspect().scheduler;
+// Disable auto scheduling while retaining the current local NPC tasks:
+window.BlindSpotCommander.configure({ mode: 'off' });
+```
+automatic defaults false for compatibility with the documented manual fixture
+workflow. In automatic mode the existing decide API uses scheduler admission;
+manual-only mode retains its earlier explicit-step behavior. Browser wiring uses
+the default timings; customized timings/fake clocks are injected into the pure
+module for deterministic testing. Automatic mode is opt-in, offline mock only.
+Fresh floors own fresh schedulers, current memory/coalesced summaries and initial
+planning opportunity. Reconfiguration cancels inference and resets scheduler
+ownership without bypassing cooldown. Current M7 paused-response cancellation is
+retained; broader async cancellation/deferred-response policy remains M8.3.

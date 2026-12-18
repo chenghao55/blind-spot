@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 14, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 15, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -68,9 +68,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/decision-requests.js'), 'utf8'),
     context, { filename: 'commander/decision-requests.js', timeout: 10000 });
-  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js'])
+  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js', 'decision-scheduler.js'])
     vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
-  vm.runInContext(scripts[13][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(scripts[14][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -234,6 +234,32 @@ test('event priority integration preserves accepted reports and new events durin
  assert.equal(run('api.inspect().eventPriority.entries.length'),0);
  run(`const savedPriority=commanderFloor.priority; menu();`);
  assert.equal(run('savedPriority.snapshot().entries.length'),0);
+});
+
+test('scheduled mock uses real frames, updates memory during inference and stops across timeout and lifecycle',async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let wall=1000;performance.now=()=>wall;let release;const barrier=new Promise(r=>release=r);
+ api.configure({mode:'mock',automatic:true,decisions:[decision([order('IDLE',null)])],wait:()=>barrier});
+ frame(wall);`);
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(run('api.inspect().scheduler.starts'),1);
+ run(`Object.assign(game.player,{x:e.x+60,y:e.y});frame(wall+=100);`);
+ assert.equal(run('api.inspect().memory.player.status'),'VISIBLE');
+ assert.equal(run('api.inspect().scheduler.starts'),1);
+ run('release()');for(let i=0;i<12;i++)await Promise.resolve();
+ assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
+ run('frame(wall=2999)');assert.equal(run('api.inspect().scheduler.starts'),1);
+ run('frame(wall=3000)');for(let i=0;i<12;i++)await Promise.resolve();
+ assert.equal(run('api.inspect().scheduler.starts'),2);
+ run(`let never;const waiting=new Promise(r=>never=r);api.configure({mode:'mock',automatic:true,wait:()=>waiting});
+ wall=5000; Object.assign(game.player,center(24));frame(wall);`);
+ for(let i=0;i<4;i++)await Promise.resolve();
+ run('pause();wall=15000;frame(wall)');for(let i=0;i<12;i++)await Promise.resolve();
+ assert.equal(run('api.inspect().scheduler.suspended'),true);
+ assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
+ run('const savedScheduler=commanderFloor.scheduler;menu();never()');for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(run('savedScheduler.snapshot().inFlight'),false);
+ assert.equal((await run('api.decide()')).code,'INACTIVE');
 });
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {

@@ -588,6 +588,7 @@
   <script src="commander/context-builder.js"></script>
   <script src="commander/mock-provider.js"></script>
   <script src="commander/event-priority.js"></script>
+  <script src="commander/decision-scheduler.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -990,13 +991,13 @@
       f.decisionRequests = client;
       return client;
     }
-    // Manual offline pipeline. No automatic decisions, provider timers or network.
-    let commanderConfigured = false, commanderMode = 'off', commanderProvider = null;
+    // Offline pipeline with manual or opt-in frame scheduling; no provider timers or network.
+    let commanderConfigured = false, commanderMode = 'off', commanderProvider = null, commanderAutomatic = false;
     let commanderSession = null, commanderFloor = null, commanderSessionSerial = 0, commanderFloorSerial = 0;
     function closeCommanderFloor() {
       if (!commanderFloor) return;
       const current = commanderFloor;
-      current.pump(); current.cancel('STALE_SCOPE');
+      current.pump(); current.scheduler.dispose(); current.cancel('STALE_SCOPE');
       current.memory.dispose(); current.requests.dispose(); current.priority.dispose(); commanderFloor = null;
     }
     function newCommanderSession() {
@@ -1053,7 +1054,7 @@
           if (!status.ok) current.cancel(status.code);
         },
         inspect: () => structuredClone({ mode: commanderMode, ...scope, inFlight: !!pending,
-          memory: memory.snapshot(), eventPriority: priority.snapshot(), tacticalIntent: requests.getTacticalIntent(), feedback, traces, dropped,
+          scheduler: current.scheduler.snapshot(), memory: memory.snapshot(), eventPriority: priority.snapshot(), tacticalIntent: requests.getTacticalIntent(), feedback, traces, dropped,
           sessionLog: log.snapshot() }),
         decide() {
           if (!live()) return Promise.resolve({ ok: false, code: 'STALE_SCOPE' });
@@ -1095,21 +1096,31 @@
           });
         }
       };
+      current.scheduler = BlindSpotDecisionScheduler.createDecisionScheduler({
+        wallNow: () => performance.now(), isActive: () => live() && commanderAutomatic && commanderMode === 'mock' && game.mode === 'PLAYING',
+        canStart: () => !pending, getPending: priority.snapshot, start: () => current.decide(), cancel: current.cancel
+      });
       commanderFloor = current;
     }
     window.BlindSpotCommander = Object.freeze({
-      configure({ mode = 'off', decisions = [], wait } = {}) {
-        if (!['off', 'mock'].includes(mode)) throw new TypeError('invalid Commander mode');
+      configure({ mode = 'off', decisions = [], wait, automatic = false } = {}) {
+        if (typeof automatic !== 'boolean' || !['off', 'mock'].includes(mode)) throw new TypeError('invalid Commander mode');
         const provider = mode === 'mock' ? BlindSpotMockProvider.createMockProvider({ decisions, ...(wait ? { wait } : {}) }) : null;
         commanderFloor?.cancel('CANCELLED');
-        commanderConfigured = true; commanderMode = mode; commanderProvider = provider;
+        commanderConfigured = true; commanderMode = mode; commanderProvider = provider; commanderAutomatic = automatic;
+        commanderFloor?.scheduler.reset();
         if (['PLAYING', 'PAUSED'].includes(game.mode) && !commanderFloor) {
           if (!commanderSession || commanderSession.log.snapshot().closed) newCommanderSession();
           else openCommanderFloor();
         }
         return { mode };
       },
-      decide: () => commanderFloor ? commanderFloor.decide() : Promise.resolve({ ok: false, code: 'INACTIVE' }),
+      decide: () => {
+        if (!commanderFloor) return Promise.resolve({ ok: false, code: 'INACTIVE' });
+        if (!commanderAutomatic) return commanderFloor.decide();
+        const admission = commanderFloor.scheduler.request();
+        return admission.ok ? admission.promise : Promise.resolve(admission);
+      },
       inspect: () => commanderFloor ? commanderFloor.inspect() : structuredClone({ mode: commanderMode,
         sessionLog: commanderSession?.log.snapshot() || null })
     });
@@ -2155,7 +2166,7 @@
     });
     window.addEventListener('keyup', e => keys.delete(e.code)); window.addEventListener('blur', () => { keys.clear(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }); canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; attack(); } }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-    function frame(now) { commanderFloor?.poll(); const dt = Math.min((now - lastTime) / 1000, CONFIG.maxFrame); lastTime = now; if (game.mode === 'PLAYING') update(dt); render(); requestAnimationFrame(frame); }
+    function frame(now) { commanderFloor?.poll(); const dt = Math.min((now - lastTime) / 1000, CONFIG.maxFrame); lastTime = now; if (game.mode === 'PLAYING') update(dt); commanderFloor?.scheduler.tick(); render(); requestAnimationFrame(frame); }
     // Read-only developer entry point, run from the browser console. No assets or test files needed.
     window.BLIND_SPOT = { CONFIG, validate: () => validateBuilding(game.floors), testGeneration(count = 100) { let rooms = 0; for (let i = 0; i < count; i++) { const b = buildBuilding(); const errors = validateBuilding(b.floors, b.spawn); if (errors.length) throw new Error(errors.join(';')); rooms += b.floors.reduce((sum, f) => sum + f.rooms.length, 0); } return { runs: count, rooms, passed: true }; } };
     $('hud-version').textContent = GAME_VERSION; resize(); mouse.x = width / 2; mouse.y = height / 2 - 150; menu(); requestAnimationFrame(frame);

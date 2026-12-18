@@ -327,3 +327,21 @@ medium only when useful knowledge remains and player is not currently visible.
 Routine results stay low. Current manual requests carry coded urgency reasons;
 automatic timing/failure policies remain later M8 tasks. No strategy takeover,
 external API, deployment or supervisor changes.
+
+
+### M8.2 implementation note (2026-12-18)
+Use a poll-driven scheduler with injected monotonic wall clock and adapters, no
+background timers. Ship confirmed 2s minimum/2s medium/15s periodic/10s timeout
+as defaults; constructor supports bounded timing overrides. Reserve single-flight
+synchronously and also check existing pipeline admission. Treat routine task
+outcomes as periodic planning work, minor movement alone as no new planning need.
+Use first eligible wall poll for medium batching; do not extend for repeated
+reports; reset batch after completed requests. Reuse M8.1 pending watermarks and
+M7 gate/live validation so arrivals remain in memory and pending during inference.
+Developer automatic:true opts into frame-driven mock calls; default manual mode
+remains available for reproducible single-step fixtures. Default game remains off.
+Timeout and failed attempts suspend automatic admission until reconfiguration,
+preventing an unbounded retry loop before M8.4 implements classified backoff.
+Reset scheduler ownership on provider/mode reconfiguration while preserving
+last-start interval, so cancelled old results cannot suspend a successor.
+This is in-game decision scheduling, not external Codex Supervisor automation.

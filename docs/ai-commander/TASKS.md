@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M7 and M8.1 complete on feature/ai-commander; M8.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M7 and M8.1-M8.2 complete on feature/ai-commander; M8.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -64,7 +64,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 
 ## M8 — Decision Scheduler (M7)
 - [x] M8.1 Dynamic event priority evaluator and meaningful-state change logic; coalesce repetitive event floods while updating knowledge. Six unit tests and one actual-game VM integration cover aggregate sight/death, cumulative thresholds, useful recovery, flood/history preservation, captured watermark acknowledgement and lifecycle isolation. Full offline suite 128/128 (PROGRESS). No automatic scheduling yet; M8 gate remains open.
-- [ ] M8.2 Single in-flight + pending events, 2 s minimum request interval, 2 s medium batch, 15 s periodic check, 10 s timeout; config and injected clocks.
+- [x] M8.2 Single in-flight + pending events, 2 s minimum request interval, 2 s medium batch, 15 s periodic check, 10 s timeout; config and injected clocks. Six deterministic scheduler tests and one actual-frame mock fixture pass; complete offline suite 135/135 (PROGRESS). Opt-in automatic mode reuses current memory, pending watermarks and live validator. Failure suspension prevents unbounded retries until M8.4; broader async policy M8.3.
 - [ ] M8.3 Handle asynchronous stale/cancelled response, request lifecycle, floor/session reset and late promise isolation.
 - [ ] M8.4 Implement failure classification, bounded backoff, rate-limit handling, success reset, auth/config pause, safe no-Commander continuity.
 **Gate:** deterministic fake provider/fake-clock tests cover events during requests, timeout, late response, retries, floor/reset and pause/end; gameplay stays responsive.

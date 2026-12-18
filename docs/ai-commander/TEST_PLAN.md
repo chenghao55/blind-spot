@@ -397,3 +397,22 @@ PowerShell: `node.exe --test --test-name-pattern='event priority integration|man
 Git Bash: `node.exe --test --test-name-pattern='event priority integration|manual pipeline' tests/baseline.test.cjs`
 
 Full regression commands remain as documented above. No provider/network required.
+
+
+## M8.2 automated evidence
+Six fake-clock tests cover immediate high admission, synchronous single-flight
+reservation, 1999/2000ms boundaries, medium batch/flood stability, high override,
+15s periodic skip vs task outcomes, 9999/10000ms timeout including pause, failure
+suspension, config/clock errors, disposal and reconfiguration preserving cooldown
+while ignoring old completions. One actual-game frame fixture covers automatic
+mock dispatch, fresh sight while waiting, current memory, cooldown, timeout with
+local-task continuity and lifecycle disposal. Existing manual/priority fixtures
+are included in the focused integration run. No real provider or network.
+
+PowerShell: `node.exe --test tests/decision-scheduler.test.cjs`
+
+Git Bash: `node.exe --test tests/decision-scheduler.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='scheduled mock|manual pipeline|event priority integration' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='scheduled mock|manual pipeline|event priority integration' tests/baseline.test.cjs`
