@@ -1,5 +1,5 @@
 # Implementation Roadmap — resumable task checklist
-Status as of 2026-12-18: M0-M4 and M5.1 complete on feature/ai-commander; M5.2 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
+Status as of 2026-12-18: M0-M4 and M5.1-M5.2 complete on feature/ai-commander; M5.3 next. Each milestone has concrete test gates. M0 can refine dependencies, split tasks, choose real file paths and reuse existing code; do not change confirmed behavior. Mark items [x] only with passing evidence and a checkpoint. A blocked task remains unchecked with reason.
 
 ## M0 — Repository audit (required before code)
 - [x] M0.1 Inspect Git status/branch, existing contributor instructions, README/SPEC, package scripts/build/test config; reconcile feature instructions; create/select safe feature branch.
@@ -46,7 +46,7 @@ M1.4 closes the integrated navigation gate. Defaults are in DECISIONS M0.5.
 
 ## M5 — Commander Memory (M4)
 - [x] M5.1 CurrentState, actual floor topology and own-agent snapshot; per-observer player state and latest legitimate observation. Five unit tests plus actual-game fixture cover observer aggregation/death, out-of-order/tied observations, copied whitelist boundaries, real map/agent conversion, scope/lifecycle rejection and hidden-player independence; full offline suite 79/79 (PROGRESS). History/clue retention remains M5.2; automatic pipeline wiring M7.
-- [ ] M5.2 EventHistory, clue records and expiration, search records; bounded selector input; floor reset and old event rejection.
+- [x] M5.2 EventHistory, clue records and expiration, search records; bounded selector input; floor reset and old event rejection. Three added unit fixtures plus actual-game hearing/task history fixture verify copied retention, 15s expiration, bounded selection, deterministic delayed events and fresh-epoch isolation; full offline suite 83/83 (PROGRESS). Full context byte cap remains M7.
 - [ ] M5.3 Begin minimal session diagnostics sink for all events (extend UI/export M11).
 **Gate:** multiple-observer cases, out-of-order observations, stale clues/old epochs and floor transitions pass; no cross-floor tactical leak.
 

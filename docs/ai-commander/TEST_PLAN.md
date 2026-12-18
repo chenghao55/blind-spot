@@ -146,6 +146,20 @@ sight. Legacy alert/lastSeen do not create reports. Real report-bus consumers an
 autonomous sensor wiring remain M4.3/M4.4; browser playthrough remains M12.
 
 ## Memory/context (M5/M7)
+M5.2 automated evidence: three added CurrentState unit fixtures verify copied
+floor history, retained expired clues and complete/incomplete search records,
+simulation-time expiration boundaries/tuning, bounded flood selection, immutable
+selected data, deterministic delayed/tied reports and atomic duplicate/stale/
+invalid rejection. One added actual-game VM fixture consumes real hearing and
+MOVE completion reports, advances clue expiration and verifies fresh revisit
+memory rejects the old epoch. Full context byte limits remain M7; session-log
+retention across floors remains M5.3/M11.
+
+- PowerShell: `node.exe --test tests/current-state.test.cjs`
+- Git Bash: `node.exe --test tests/current-state.test.cjs`
+- PowerShell: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`
+- Git Bash: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`
+
 | ID | Scenario | Expected |
 |---|---|---|
 | MEM-01 | E01 sees player, E02 sees too, E01 loses | Global VISIBLE with correct remaining active observer |

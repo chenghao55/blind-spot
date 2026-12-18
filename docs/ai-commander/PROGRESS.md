@@ -5,9 +5,49 @@ M2/M3/M4 COMPLETE; M5 IN_PROGRESS; M6-M9/M11-M12 NOT_STARTED; M10/M13 APPROVAL_G
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M5.2 (floor history, clue retention/expiration, search records and bounded selection), as documented
+continue M5.3 (minimal whole-session diagnostics sink for authorized events), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Latest supervisor increment - M5.2 (2026-12-18, prior HEAD 1783550)
+- Resumed on feature/ai-commander with unfinished M5.2 changes in
+  commander/current-state.js, tests/current-state.test.cjs and
+  tests/baseline.test.cjs. Inspected status, history and full diff; all changes
+  consistently implement the next unchecked task. Preserved them without
+  overwriting or discarding work. Read root instructions and all feature docs.
+- Floor memory retains sanitized EventHistory, clue records marked expired at
+  15s simulation age (configurable), and historical complete/incomplete searches.
+  advance ages data without needing a report. selectRelevant returns copied
+  bounded selections (40 events/20 clues/25 searches); retained records are not
+  deleted. Deterministic delayed/tied clue handling and selection rules are
+  documented in DECISIONS. No hidden truth or session-log input introduced.
+- Three added unit fixtures cover expiration boundaries/tuning, copied history/
+  selections, flood bounds, delayed/tied events, atomic rejection and fresh scopes.
+  Added actual-game VM fixture consumes real hearing/MOVE completion reports,
+  verifies expiry and seals old epoch memory on lifecycle invalidation/revisit.
+- Focused PowerShell: `node.exe --test tests/current-state.test.cjs`.
+  Git Bash: `node.exe --test tests/current-state.test.cjs`.
+  Exit 0, 8 passed, 0 failed, 152ms.
+- Focused PowerShell: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='CurrentState' tests/baseline.test.cjs`.
+  Exit 0, 2 passed, 0 failed, 2404ms.
+- Full PowerShell: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs tests/current-state.test.cjs`.
+  Git Bash: `node.exe --test tests/baseline.test.cjs tests/local-navigation.test.cjs tests/room-graph.test.cjs tests/task-controller.test.cjs tests/behavior.test.cjs tests/report-bus.test.cjs tests/current-state.test.cjs`.
+  Exit 0, 83 passed, 0 failed, 127781ms. Runtime/tests unchanged after this run.
+- Reviewed full source/test and documentation diffs. PowerShell:
+  `git diff --check`; Git Bash: `git diff --check` - exit 0, line-ending
+  warnings only. Completed one task (M5.2); TASKS/PROGRESS updated, changes
+  left unstaged for the host. No blocker, Git metadata writes, external/paid
+  requests, secrets, background processes, global changes or deployments.
+- Limits: opt-in memory API; automatic refresh/report drain remains M7. The
+  selector bounds entries; M7 must additionally enforce the 64KiB context cap
+  and avoid passing full diagnostic snapshots/history into requests. Session
+  log retention remains M5.3/M11; browser playthrough remains M12.
+- Next exact action: M5.3 implement a minimal copied/whitelisted whole-session
+  diagnostics event sink with scoped floor segments and the audited 5000-record/
+  8MiB bounds/drop accounting. Test cross-floor retention, new-session reset,
+  duplicate/stale rejection and isolation from tactical memory. Extend decision
+  records, UI/export later in M11. No external approval needed for this task.
 
 ## Latest supervisor increment - M5.1 (2026-12-18, prior HEAD 9a890e6)
 - Started clean on feature/ai-commander; inspected root instructions, all seven

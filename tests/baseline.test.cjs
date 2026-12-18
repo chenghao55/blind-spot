@@ -64,6 +64,32 @@ function boot(seed = 20261218) {
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
+test('CurrentState floor history retains real hearing and task reports, expires clues and isolates revisits', () => {
+  const run = boot();
+  assert.equal(run(`(() => {
+    startGame(); const f=floorNow(); f.furniture=[];
+    const e={id:'memory',...center(6),roomId:6,radius:11,hp:50,angle:0,cooldown:999,aim:0,flash:0};
+    f.enemies=[e]; Object.assign(game.player,{x:e.x-70,y:e.y});
+    const scope={sessionId:'s',floorEpoch:'f'}, bus=enableFloorReports(f,scope);
+    const ex=enableEnemyTasks(f,e,scope), memory=createFloorCurrentState(f,scope);
+    enableEnemyHearing(f,e,scope,()=>.5);
+    emitPlayerSound('DASH');
+    ex.assign({enemyId:e.id,type:'MOVE',target:{roomId:'6',position:{x:150,y:150}}});
+    game.runTime+=.04; updateEnemies(.04,blockers(f));
+    for(const r of bus.takeReports()) if(memory.applyReport(r,game.runTime*1000)!=='ACCEPTED') return 'accept';
+    const selection=memory.selectRelevant(), clue=selection.clues[0];
+    if(!clue || clue.expired || memory.snapshot().player.status!=='UNKNOWN' ||
+       !memory.getHistory().some(r=>r.payload.type==='TASK_COMPLETED')) return 'records';
+    const saved=JSON.stringify(selection); game.runTime+=15; memory.advance(game.runTime*1000);
+    if(!memory.snapshot().clues[0].expired || JSON.stringify(selection)!==saved) return 'expiry/copy';
+    const old=memory.getHistory()[0]; invalidateEnemyRoutes();
+    if(memory.advance(game.runTime*1000)!=='STALE_SCOPE') return 'stale';
+    const fresh=createFloorCurrentState(f,{sessionId:'s',floorEpoch:'revisit'});
+    return fresh.getHistory().length===0 && fresh.snapshot().clues.length===0 &&
+      fresh.applyReport(old,game.runTime*1000)==='STALE_SCOPE' ? 'ok' : 'reset';
+  })()`), 'ok');
+});
+
 test('CurrentState copies actual floor links, stairs/exits and own agents without hidden player data', () => {
   const run = boot();
   assert.equal(run(`(() => {

@@ -82,6 +82,22 @@ existing combat behavior is preserved at this increment.
 - The proposed local work authority in AGENTS (branch, local commits, no push/paid API/deployment, no unsafe destructive operations) is conservative and should be confirmed with repository owner if existing policies differ.
 
 ## Implementation notes (append only with rationale)
+M5.2: retain each accepted sanitized report in floor-local EventHistory; only
+the report bus acceptance boundary may append. Keep copied sound clues indexed
+by clue ID, choosing newest detectedAt then lexically greatest serialized clue
+for deterministic ties. Preserve all historical search results, including
+INCOMPLETE. Expiration uses simulation snapshot time (15s default, configurable)
+and never deletes records or refreshes age on delayed delivery. advance updates
+time without requiring an event. selectRelevant returns copied selections capped
+at 40 events, 20 clues and 25 search records; callers may lower these limits.
+Discrete transitions/results precede repetitive position updates, then newest
+report time/event ID; clues prefer unexpired then newest detection/clue ID;
+searches prefer newest searchedAt/event ID. Selections annotate ages; snapshot
+retains all clue/search records for diagnostics, so M7 must use the bounded
+selector and enforce its separate 64KiB context cap. Fresh memory objects never
+import prior epochs/history. Disposed history remains readable for diagnostics
+but cannot accept events or advance. Full session diagnostics remain M5.3/M11.
+
 M5.1: current-state.js reuses the report bus for typed payload whitelisting,
 scope checks and deduplication, draining its private validation buffer per event.
 Own-agent tasks reuse exported normalizeOrder; local task progress is omitted.
