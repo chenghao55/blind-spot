@@ -1,8 +1,9 @@
 'use strict';
 // Accepted memory transitions only. No engine reads, timers, provider or task writes.
 (function(root) {
+  const DEFAULTS=Object.freeze({movementThreshold:60,hpThreshold:10});
   const rank = { LOW: 1, MEDIUM: 2, HIGH: 3 };
-  function createEventPriority(initial, { movementThreshold = 60, hpThreshold = 10 } = {}) {
+  function createEventPriority(initial, { movementThreshold = DEFAULTS.movementThreshold, hpThreshold = DEFAULTS.hpThreshold } = {}) {
     if (![movementThreshold, hpThreshold].every(n => Number.isFinite(n) && n > 0)) throw TypeError('priority thresholds');
     const { sessionId, floorEpoch } = initial;
     const roster = new Set(initial.enemies.map(e => e.enemyId));
@@ -58,7 +59,7 @@
       dispose() { disposed=true; pending.clear(); health.clear(); deaths.clear(); anchor=null; }
     });
   }
-  const api=Object.freeze({ createEventPriority });
+  const api=Object.freeze({ createEventPriority, DEFAULTS });
   if(typeof module==='object' && module.exports) module.exports=api;
   else root.BlindSpotEventPriority=api;
 })(globalThis);

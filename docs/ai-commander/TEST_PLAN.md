@@ -659,3 +659,40 @@ smoke evidence, not a human three-floor playthrough. Temporary tab/server closed
 M11.3 actual download artifact retrieval remains unverified; M12.3 retains that
 follow-up. M12.2 empirical tuning and M12.4 authorized real-provider comparison
 remain separate; no live model or cost claim follows from these fixtures.
+
+
+## M12.2 empirical calibration evidence
+[Selected defaults and candidate tradeoffs](BALANCE.md) and raw
+[seeded measurements](measurements/m12-2.json) document the experiment. The standalone
+CLI uses the shared shipped-script VM and never a backend/paid provider.
+22 hearing cases x 512 samples compare strength threshold/noise span/occlusion;
+three visual report intervals and six visibility boundary cases verify immediate
+local observation independent of report coalescing. Forty-five local furnished
+routes compare 2/4/8 arrival plus six eight-edge forward/reverse routes; nine
+blocker cases compare 1/2/3s windows with .5/3.5/6.5s obstruction. Fourteen scheduler
+workloads compare quiet/sound/motion/attrition, movement/HP thresholds, injected
+latencies and experimental timing alternatives to the confirmed profile.
+
+The new calibration test independently reruns and matches the recorded experiment,
+then checks zero collisions/all arrivals within tolerance, visual loss/latest
+observation, hearing attenuation/hard rejection, bounded blocker recovery, quiet
+skip, relative trigger pressure, min start spacing and slow-response deadlines.
+Existing navigation/priority units and full game regression verify the retained
+runtime values after the small default-ownership/harness extraction changes.
+
+PowerShell: `node.exe tools/measure-commander.cjs --write`
+
+Git Bash: `node.exe tools/measure-commander.cjs --write`
+
+PowerShell: `node.exe --test tests/balance-measurements.test.cjs tests/local-navigation.test.cjs tests/event-priority.test.cjs`
+
+Git Bash: `node.exe --test tests/balance-measurements.test.cjs tests/local-navigation.test.cjs tests/event-priority.test.cjs`
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+No browser interaction is needed to verify the unchanged constants; M12.1 native
+smoke remains the UI evidence. This does not add a human full-playthrough/audio,
+real-provider latency/cost or frame-rate measurement. M12.3 stress/security/export
+checks and the prior browser disk-artifact retrieval limitation remain open.

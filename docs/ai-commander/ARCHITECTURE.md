@@ -94,3 +94,13 @@ Only local UTF-8 Blob/anchor download APIs are used; no HTTP upload, server arch
 storage or database. Compact output is independent of UI display truncation.
 Download errors are fixed status values, temporary anchors/URLs are cleaned up and
 restart/menu stay available. Neither diagnostics nor exported JSON feed tactics.
+
+
+### M12.2 calibration tooling
+Tests and the offline calibration CLI share one actual classic-script VM harness.
+Calibration drives shipped perception/navigation adapters and pure authorized
+memory/priority/scheduler modules under explicit seeded inputs/injected clocks.
+It records aggregate experiment data in tracked docs, never in tactical memory
+or production session logs. Frozen default constants consolidate retained numeric
+values. No tuning UI, provider strategy, server route or public asset is added.
+See BALANCE.md and measurements/m12-2.json for evidence and its limits.

@@ -2,14 +2,64 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1 COMPLETE);
+M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2 COMPLETE);
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M12.2 (empirical configurable-threshold tuning and evidence), as documented
+continue M12.3 (outage/malformed/flood security and responsiveness, log export), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M12.2 (2026-12-18, prior HEAD f24829e)
+- User requested original-project M12.2, AGENTS tests/progress and automatic local
+  commit. Started clean on feature/ai-commander, outside Supervisor. Reviewed
+  normative timing/mechanics, current configurable parameters and existing evidence.
+- Added deterministic offline tools/measure-commander.cjs and tracked aggregate
+  measurements/m12-2.json, with BALANCE.md reproduction/candidate/selection report.
+  Extracted the existing VM boot into tests/helpers/game-harness.cjs for both
+  baseline and calibration; verified original function preserved except file paths.
+- Actual shipped hearing: 22 cases x 512 paired seeded samples comparing .05/.1/.2
+  thresholds, 48/78/108 sigma spans and hard/furniture obstruction. Three visual
+  update intervals and six range/cone/occlusion probes measure report vs local
+  observation timing. No hidden truth enters tactical memory/session archives.
+- Navigation: three furnished seeds, 45 local 2/4/8-arrival comparisons and six
+  closed-door eight-edge bidirectional routes; all 51 ARRIVED/zero sampled actor
+  collisions, default-4 max error 3.974. Nine dynamic-blocker experiments compare
+  1/2/3s windows; default 2s recovers a 3.5s blockage but fails a 6.5s one at 6s.
+- Fourteen 60s injected-clock workloads exercise real memory/priority/scheduler:
+  quiet, sound, oscillating sight, attrition, response latency and timing options.
+  Movement 30/60/90 yields 29/20/1 starts; HP 5/10/20 yields 9/5/3. Quiet starts
+  only once despite four periodic checks. All spacings respect configured minimum.
+  Slow-response timeout alternatives are scheduler-only, not a pipeline change.
+- Selected all existing numeric values after comparison. Preserve confirmed
+  2000/2000/15000/10000ms scheduler profile, 250ms visual reports, hearing .1/12+78,
+  arrival 4, 2s/two-replan recovery, movement 60/HP10 and original reaction limits.
+  Consolidated frozen navigation/priority DEFAULTS and inline COMMANDER_TUNING;
+  game speed remains CONFIG-owned. No new tuning UI, provider strategy or override.
+- Final report generation PowerShell: `node.exe tools/measure-commander.cjs --write`.
+  Git Bash: `node.exe tools/measure-commander.cjs --write`. Exit 0. Pure CLI without
+  --write prints JSON. No credentials, HTTP provider, dependency or DB required.
+- Focused PowerShell: `node.exe --test tests/balance-measurements.test.cjs tests/local-navigation.test.cjs tests/event-priority.test.cjs`.
+  Git Bash: `node.exe --test tests/balance-measurements.test.cjs tests/local-navigation.test.cjs tests/event-priority.test.cjs`.
+  Exit 0, 12 passed/0 failed, 33521ms. Calibration reproduces tracked aggregate
+  report then checks physical/sensory/rate/deadline invariants, not only snapshots.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 203 passed/0 failed/0 skipped, 294203ms. Full-run calibration replay also
+  passed (41966ms under concurrent test load; not a gameplay CPU benchmark).
+  Runtime/tests/measurement data unchanged since the final run; no test failures.
+- Reviewed runtime equivalence, harness extraction, all new tool/test/data paths
+  and docs. PowerShell: `git diff --check`; Git Bash: `git diff --check` - exit 0.
+  User-authorized local feature commit; no main change/push/worktree/automation.
+- M12.2 complete as reproducible offline calibration/default selection. Limited
+  seeds, fixed source geometry/workloads and injected latency do not establish
+  optimal human difficulty, real-model quality/latency/cost, audio/visual balance
+  or frame-rate performance. M12.1 browser smoke remains UI evidence; no repeat
+  browser activity needed for these unchanged constants. Browser download disk
+  artifact retrieval, stress/security/export remain M12.3. M10/M13 stay gated.
+- Next exact action: M12.3 review outage/malformed output/event-flood resilience,
+  responsiveness/security and export, including the browser artifact limitation.
 
 ## Manual implementation increment - M12.1 (2026-12-18, prior HEAD 0e188ef)
 - User requested original-project M12.1, AGENTS tests/progress and automatic local

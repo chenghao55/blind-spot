@@ -496,3 +496,19 @@ VM integration check, not an unassisted human walkthrough. Stubborn providers mu
 settle logically at every boundary, record one terminal result and never change
 successor state/sealed archives after late completion. No runtime defect was
 identified in these scenarios, so this increment changes tests/documentation only.
+
+
+### M12.2 implementation note (2026-12-18)
+Retain existing numeric defaults after candidate measurement, rather than change
+confirmed timing/game mechanics without evidence. Use paired seeded hearing
+samples, sampled visual boundaries/coalescing, furnished geometry routes at three
+arrival tolerances, finite blocker recovery comparisons and authorized workload
+streams through real memory/priority/scheduler modules. Track aggregate JSON and
+human-readable BALANCE selection rationale with explicit simulation units/limits.
+Shared VM harness extraction avoids maintaining a second game loader; no runtime
+test controls are added. Expose frozen navigation/priority DEFAULTS and consolidate
+vision/reaction constants, preserving all values and existing optional overrides.
+The calibration test replays the tracked experiment and asserts collision/arrival,
+report boundaries, finite recovery and rate limits, not just numerical snapshots.
+No claim of optimal subjective balance, human strategy, real latency/quality/cost,
+CPU performance or production readiness follows from these controlled fixtures.

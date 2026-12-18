@@ -809,3 +809,23 @@ downloads. Settlement errors use a local role=status message; restart/menu remai
 usable. The game action accepts only GAME_OVER/VICTORY; active play/pause/menu
 cannot invoke download, and off/no log shows no download action. New sessions do
 not inherit the prior archive. Runtime never reads exported JSON back into memory.
+
+
+## M12.2 calibrated default ownership
+local-navigation exports frozen DEFAULTS {speed:43,arrival:4,stuckSeconds:2,
+maxReplans:2}; optional factory arguments default to these fields. Game adapters
+consume DEFAULTS.arrival and still use CONFIG.enemySpeed as speed authority.
+event-priority exports frozen DEFAULTS {movementThreshold:60,hpThreshold:10},
+consumed by its optional factory configuration. Browser inline COMMANDER_TUNING
+contains visionUpdateIntervalMs:250 and frozen reactionLimits {pursuitSeconds:20,
+searchSeconds:4,soundSeconds:20,soundObservationSeconds:3}. Sensor/task adapters
+consume those settings. These consolidate existing values, not new mutable UI
+configuration or a tactical policy change. HEARING and scheduler DEFAULTS remain
+their existing authorities; SPEC startup timing remains 2000/2000/15000/10000ms.
+
+The offline tools/measure-commander.cjs uses the shared tests/helpers/game-harness
+and pure memory/priority/scheduler modules; it never runs in the shipped browser,
+reads credentials or calls a remote provider. --write regenerates the fixed tracked
+measurements/m12-2.json report; without it prints JSON. BALANCE.md specifies units,
+seeds, controlled candidate workloads and selection rationale. Navigation timing
+is simulation time; scheduler latency is injected wall time, not actual LLM data.

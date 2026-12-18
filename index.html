@@ -636,6 +636,8 @@
       footstepStride: 26, hearingRooms: 1.2, footstepOcclusionStrength: .5,
       footstepHintLife: .7, footstepHintRadius: 62, footstepHintSectors: 8, footstepHintArc: 24 * Math.PI / 180
     });
+    const COMMANDER_TUNING = Object.freeze({ visionUpdateIntervalMs: 250,
+      reactionLimits: Object.freeze({ pursuitSeconds: 20, searchSeconds: 4, soundSeconds: 20, soundObservationSeconds: 3 }) });
     const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
     const GAME_VERSION = 'v1.0.0';
     const TAU = Math.PI * 2, SIZE = CONFIG.grid * CONFIG.room, TOTAL_ROOMS = CONFIG.floors * CONFIG.grid ** 2;
@@ -725,7 +727,7 @@
     }
     // Room-local navigation adapter. Task/portal controllers opt in; the
     // existing patrol and player movement paths remain unchanged.
-    function localEnemyNavigation(f, roomId, enemy, target, arrival = 4) {
+    function localEnemyNavigation(f, roomId, enemy, target, arrival = BlindSpotLocalNavigation.DEFAULTS.arrival) {
       const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
       const inside = p => Number.isInteger(roomId) && f.rooms.some(r => r.id === roomId) &&
         p.x >= origin.x + enemy.radius && p.x <= origin.x + CONFIG.room - enemy.radius &&
@@ -733,7 +735,7 @@
       return enemyGeometryNavigation(f, enemy, target, inside, { ...origin, w: CONFIG.room, h: CONFIG.room },
         (start, end, legal, clear) => BlindSpotLocalNavigation.planLocalPath(start, end, origin, legal, clear), arrival);
     }
-    function enemyGeometryNavigation(f, enemy, target, inside, bounds, plan, arrival = 4) {
+    function enemyGeometryNavigation(f, enemy, target, inside, bounds, plan, arrival = BlindSpotLocalNavigation.DEFAULTS.arrival) {
       const legal = p => inside(p) && canStand(p, enemy.radius, blockers(f));
       const clear = (a, b) => {
         if (!legal(a) || !legal(b)) return false;
@@ -1223,8 +1225,7 @@
       let disposed = false, route = null, searchDetected = false;
       let behavior = 'FALLBACK_PATROL', fallbackRoom = null, fallbackWait = 0;
       let lastObservation = null, visualActive = false, reaction = null, soundReaction = null;
-      const reactionLimits = Object.freeze({ pursuitSeconds: 20, searchSeconds: 4,
-        soundSeconds: 20, soundObservationSeconds: 3 });
+      const reactionLimits = COMMANDER_TUNING.reactionLimits;
       const clearRoute = () => {
         if (route && enemy.navigation === route) enemy.navigation = null;
         route = null; enemy.target = null;
@@ -1926,7 +1927,7 @@
     }
     // Opt-in strict sensor/report seam. Local reaction delivery is independent
     // of report coalescing/draining and restricted to the same lifetime scope.
-    function enableEnemyVision(f, enemy, scope, updateIntervalMs = 250) {
+    function enableEnemyVision(f, enemy, scope, updateIntervalMs = COMMANDER_TUNING.visionUpdateIntervalMs) {
       if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
       if (![scope?.sessionId, scope?.floorEpoch, enemy.id].every(v => typeof v === 'string' && v.trim()))
         throw new TypeError('visual scope must contain nonempty string identities');

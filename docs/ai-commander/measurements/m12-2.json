@@ -1,0 +1,1239 @@
+{
+  "measurementVersion": 1,
+  "scope": "Offline seeded simulation; synthetic provider latency; no human/real-model/cost/CPU benchmark",
+  "seeds": [
+    20261218,
+    20261219,
+    20261220
+  ],
+  "hearing": [
+    {
+      "threshold": 0.05,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 60,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 37.219,
+      "p95Error": 69.648,
+      "meanX": 0.906,
+      "meanY": -0.653
+    },
+    {
+      "threshold": 0.05,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 76.074,
+      "p95Error": 142.358,
+      "meanX": 1.852,
+      "meanY": -1.335
+    },
+    {
+      "threshold": 0.05,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 300,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 105.283,
+      "p95Error": 197.017,
+      "meanX": 2.562,
+      "meanY": -1.848
+    },
+    {
+      "threshold": 0.05,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 60,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 25.919,
+      "p95Error": 48.503,
+      "meanX": 0.631,
+      "meanY": -0.455
+    },
+    {
+      "threshold": 0.05,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 300,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 65.257,
+      "p95Error": 122.116,
+      "meanX": 1.588,
+      "meanY": -1.145
+    },
+    {
+      "threshold": 0.05,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 600,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 506,
+      "meanError": 100.534,
+      "p95Error": 185.599,
+      "meanX": -0.998,
+      "meanY": -1.892
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 60,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 37.219,
+      "p95Error": 69.648,
+      "meanX": 0.906,
+      "meanY": -0.653
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 76.074,
+      "p95Error": 142.358,
+      "meanX": 1.852,
+      "meanY": -1.335
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 300,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 0,
+      "meanError": null,
+      "p95Error": null,
+      "meanX": null,
+      "meanY": null
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 60,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 25.919,
+      "p95Error": 48.503,
+      "meanX": 0.631,
+      "meanY": -0.455
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 300,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 65.257,
+      "p95Error": 122.116,
+      "meanX": 1.588,
+      "meanY": -1.145
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 600,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 506,
+      "meanError": 100.534,
+      "p95Error": 185.599,
+      "meanX": -0.998,
+      "meanY": -1.892
+    },
+    {
+      "threshold": 0.2,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 60,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 37.219,
+      "p95Error": 69.648,
+      "meanX": 0.906,
+      "meanY": -0.653
+    },
+    {
+      "threshold": 0.2,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 76.074,
+      "p95Error": 142.358,
+      "meanX": 1.852,
+      "meanY": -1.335
+    },
+    {
+      "threshold": 0.2,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 300,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 0,
+      "meanError": null,
+      "p95Error": null,
+      "meanX": null,
+      "meanY": null
+    },
+    {
+      "threshold": 0.2,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 60,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 25.919,
+      "p95Error": 48.503,
+      "meanX": 0.631,
+      "meanY": -0.455
+    },
+    {
+      "threshold": 0.2,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 300,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 65.257,
+      "p95Error": 122.116,
+      "meanX": 1.588,
+      "meanY": -1.145
+    },
+    {
+      "threshold": 0.2,
+      "sigmaSpan": 78,
+      "type": "GUNFIRE",
+      "distance": 600,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 0,
+      "meanError": null,
+      "p95Error": null,
+      "meanX": null,
+      "meanY": null
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 48,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 52.623,
+      "p95Error": 98.475,
+      "meanX": 1.281,
+      "meanY": -0.924
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 108,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "none",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 99.524,
+      "p95Error": 186.24,
+      "meanX": 2.422,
+      "meanY": -1.747
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "furniture",
+      "samples": 512,
+      "detected": 512,
+      "meanError": 94.655,
+      "p95Error": 177.164,
+      "meanX": 2.331,
+      "meanY": -1.62
+    },
+    {
+      "threshold": 0.1,
+      "sigmaSpan": 78,
+      "type": "SPRINT",
+      "distance": 180,
+      "occlusion": "hard",
+      "samples": 512,
+      "detected": 0,
+      "meanError": null,
+      "p95Error": null,
+      "meanX": null,
+      "meanY": null
+    }
+  ],
+  "vision": [
+    {
+      "intervalMs": 100,
+      "spotted": 1,
+      "updates": 19,
+      "lossAtMs": 2020,
+      "lastObservedAt": 2000,
+      "latestObservedAt": 2000
+    },
+    {
+      "intervalMs": 250,
+      "spotted": 1,
+      "updates": 7,
+      "lossAtMs": 2020,
+      "lastObservedAt": 2000,
+      "latestObservedAt": 2000
+    },
+    {
+      "intervalMs": 500,
+      "spotted": 1,
+      "updates": 4,
+      "lossAtMs": 2020,
+      "lastObservedAt": 2000,
+      "latestObservedAt": 2000
+    }
+  ],
+  "visualBoundary": [
+    {
+      "range": 299,
+      "angleDegrees": 0,
+      "blocked": false,
+      "visible": true
+    },
+    {
+      "range": 300,
+      "angleDegrees": 0,
+      "blocked": false,
+      "visible": true
+    },
+    {
+      "range": 301,
+      "angleDegrees": 0,
+      "blocked": false,
+      "visible": false
+    },
+    {
+      "range": 200,
+      "angleDegrees": 59,
+      "blocked": false,
+      "visible": true
+    },
+    {
+      "range": 200,
+      "angleDegrees": 61,
+      "blocked": false,
+      "visible": false
+    },
+    {
+      "range": 200,
+      "angleDegrees": 0,
+      "blocked": true,
+      "visible": false
+    }
+  ],
+  "defaults": {
+    "hearing": {
+      "mediumRange": 360,
+      "highRange": 750,
+      "exponent": 1.4,
+      "furnitureMultiplier": 0.5,
+      "threshold": 0.1,
+      "sigmaMin": 12,
+      "sigmaSpan": 78,
+      "projectionRadius": 60,
+      "sprintIntervalMs": 500
+    },
+    "tuning": {
+      "visionUpdateIntervalMs": 250,
+      "reactionLimits": {
+        "pursuitSeconds": 20,
+        "searchSeconds": 4,
+        "soundSeconds": 20,
+        "soundObservationSeconds": 3
+      }
+    },
+    "viewRange": 300,
+    "viewAngleDegrees": 120
+  },
+  "navigation": [
+    {
+      "seed": 20261218,
+      "roomId": 0,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 0,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 0,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 6,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 6,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 6,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 12,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 12,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 12,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 18,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 18,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 18,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 24,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 24,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "roomId": 24,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "from": 0,
+      "to": 24,
+      "graphSteps": 8,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 1688,
+      "seconds": 67.52,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261218,
+      "from": 24,
+      "to": 0,
+      "graphSteps": 8,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 1721,
+      "seconds": 68.84,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 0,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 155,
+      "seconds": 6.2,
+      "error": 0.534,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 0,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 153,
+      "seconds": 6.12,
+      "error": 3.974,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 0,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 151,
+      "seconds": 6.04,
+      "error": 7.414,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 6,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 6,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 6,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 12,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 137,
+      "seconds": 5.48,
+      "error": 1.719,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 12,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 136,
+      "seconds": 5.44,
+      "error": 3.439,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 12,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 134,
+      "seconds": 5.36,
+      "error": 6.879,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 18,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 113,
+      "seconds": 4.52,
+      "error": 1.722,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 18,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 112,
+      "seconds": 4.48,
+      "error": 3.442,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 18,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 110,
+      "seconds": 4.4,
+      "error": 6.882,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 24,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 186,
+      "seconds": 7.44,
+      "error": 0.534,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 24,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 184,
+      "seconds": 7.36,
+      "error": 3.974,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "roomId": 24,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 182,
+      "seconds": 7.28,
+      "error": 7.414,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "from": 0,
+      "to": 24,
+      "graphSteps": 8,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 1897,
+      "seconds": 75.88,
+      "error": 3.974,
+      "collisions": 0
+    },
+    {
+      "seed": 20261219,
+      "from": 24,
+      "to": 0,
+      "graphSteps": 8,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 1923,
+      "seconds": 76.92,
+      "error": 3.974,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 0,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 0,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 0,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 6,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 6,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 6,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 12,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 109,
+      "seconds": 4.36,
+      "error": 1.527,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 12,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 108,
+      "seconds": 4.32,
+      "error": 3.247,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 12,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 106,
+      "seconds": 4.24,
+      "error": 6.687,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 18,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 178,
+      "seconds": 7.12,
+      "error": 1.724,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 18,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 177,
+      "seconds": 7.08,
+      "error": 3.444,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 18,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 175,
+      "seconds": 7,
+      "error": 6.884,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 24,
+      "arrival": 2,
+      "status": "ARRIVED",
+      "ticks": 68,
+      "seconds": 2.72,
+      "error": 1.04,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 24,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 67,
+      "seconds": 2.68,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "roomId": 24,
+      "arrival": 8,
+      "status": "ARRIVED",
+      "ticks": 64,
+      "seconds": 2.56,
+      "error": 7.92,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "from": 0,
+      "to": 24,
+      "graphSteps": 8,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 1629,
+      "seconds": 65.16,
+      "error": 2.76,
+      "collisions": 0
+    },
+    {
+      "seed": 20261220,
+      "from": 24,
+      "to": 0,
+      "graphSteps": 8,
+      "arrival": 4,
+      "status": "ARRIVED",
+      "ticks": 1641,
+      "seconds": 65.64,
+      "error": 2.76,
+      "collisions": 0
+    }
+  ],
+  "obstructions": [
+    {
+      "stuckSeconds": 1,
+      "blockedSeconds": 0.5,
+      "status": "ARRIVED",
+      "reason": null,
+      "replans": 0,
+      "elapsedSeconds": 2.76
+    },
+    {
+      "stuckSeconds": 1,
+      "blockedSeconds": 3.5,
+      "status": "FAILED",
+      "reason": "STUCK",
+      "replans": 2,
+      "elapsedSeconds": 3
+    },
+    {
+      "stuckSeconds": 1,
+      "blockedSeconds": 6.5,
+      "status": "FAILED",
+      "reason": "STUCK",
+      "replans": 2,
+      "elapsedSeconds": 3
+    },
+    {
+      "stuckSeconds": 2,
+      "blockedSeconds": 0.5,
+      "status": "ARRIVED",
+      "reason": null,
+      "replans": 0,
+      "elapsedSeconds": 2.76
+    },
+    {
+      "stuckSeconds": 2,
+      "blockedSeconds": 3.5,
+      "status": "ARRIVED",
+      "reason": null,
+      "replans": 1,
+      "elapsedSeconds": 5.76
+    },
+    {
+      "stuckSeconds": 2,
+      "blockedSeconds": 6.5,
+      "status": "FAILED",
+      "reason": "STUCK",
+      "replans": 2,
+      "elapsedSeconds": 6
+    },
+    {
+      "stuckSeconds": 3,
+      "blockedSeconds": 0.5,
+      "status": "ARRIVED",
+      "reason": null,
+      "replans": 0,
+      "elapsedSeconds": 2.76
+    },
+    {
+      "stuckSeconds": 3,
+      "blockedSeconds": 3.5,
+      "status": "ARRIVED",
+      "reason": null,
+      "replans": 1,
+      "elapsedSeconds": 5.76
+    },
+    {
+      "stuckSeconds": 3,
+      "blockedSeconds": 6.5,
+      "status": "ARRIVED",
+      "reason": null,
+      "replans": 2,
+      "elapsedSeconds": 8.76
+    }
+  ],
+  "scheduler": [
+    {
+      "workload": "quiet",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 1,
+      "minSpacingMs": null,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "sound",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 25,
+      "minSpacingMs": 2500,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "motion",
+      "movementThreshold": 30,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 29,
+      "minSpacingMs": 2000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "motion",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 20,
+      "minSpacingMs": 2000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "motion",
+      "movementThreshold": 90,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 1,
+      "minSpacingMs": null,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "damage",
+      "movementThreshold": 60,
+      "hpThreshold": 5,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 9,
+      "minSpacingMs": 7500,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "damage",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 5,
+      "minSpacingMs": 15000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "damage",
+      "movementThreshold": 60,
+      "hpThreshold": 20,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 3,
+      "minSpacingMs": 30000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "mixed",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 1500,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 25,
+      "minSpacingMs": 2000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "mixed",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 12000,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 4,
+      "minSpacingMs": 12000,
+      "periodicChecks": 4,
+      "timeouts": 4,
+      "suspended": false
+    },
+    {
+      "workload": "motion",
+      "movementThreshold": 30,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 1000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 38,
+      "minSpacingMs": 1000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "motion",
+      "movementThreshold": 30,
+      "hpThreshold": 10,
+      "latencyMs": 250,
+      "config": {
+        "minRequestIntervalMs": 4000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 10000
+      },
+      "starts": 16,
+      "minSpacingMs": 4000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    },
+    {
+      "workload": "mixed",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 12000,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 5000
+      },
+      "starts": 5,
+      "minSpacingMs": 7000,
+      "periodicChecks": 4,
+      "timeouts": 5,
+      "suspended": false
+    },
+    {
+      "workload": "mixed",
+      "movementThreshold": 60,
+      "hpThreshold": 10,
+      "latencyMs": 12000,
+      "config": {
+        "minRequestIntervalMs": 2000,
+        "mediumPriorityBatchWindowMs": 2000,
+        "periodicDecisionIntervalMs": 15000,
+        "apiTimeoutMs": 15000
+      },
+      "starts": 6,
+      "minSpacingMs": 12000,
+      "periodicChecks": 4,
+      "timeouts": 0,
+      "suspended": false
+    }
+  ],
+  "priorityDefaults": {
+    "movementThreshold": 60,
+    "hpThreshold": 10
+  },
+  "navigationDefaults": {
+    "speed": 43,
+    "arrival": 4,
+    "stuckSeconds": 2,
+    "maxReplans": 2
+  },
+  "confirmedSchedulerDefaults": {
+    "minRequestIntervalMs": 2000,
+    "mediumPriorityBatchWindowMs": 2000,
+    "periodicDecisionIntervalMs": 15000,
+    "apiTimeoutMs": 10000
+  }
+}

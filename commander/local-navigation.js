@@ -1,6 +1,7 @@
 'use strict';
 
 (function (root) {
+  const DEFAULTS=Object.freeze({speed:43,arrival:4,stuckSeconds:2,maxReplans:2});
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -38,8 +39,8 @@
     return null;
   }
 
-  function createLocalNavigation(actor, target, { plan, move, clear, speed = 43,
-    arrival = 4, stuckSeconds = 2, maxReplans = 2 }) {
+  function createLocalNavigation(actor, target, { plan, move, clear, speed = DEFAULTS.speed,
+    arrival = DEFAULTS.arrival, stuckSeconds = DEFAULTS.stuckSeconds, maxReplans = DEFAULTS.maxReplans }) {
     if (!point(actor) || !point(target) || ![speed, arrival, stuckSeconds].every(n => Number.isFinite(n) && n > 0) ||
       !Number.isSafeInteger(maxReplans) || maxReplans < 0 || maxReplans > 2) throw new TypeError('invalid navigation configuration');
     target = { ...target };
@@ -81,7 +82,7 @@
       }
     });
   }
-  const api = Object.freeze({ planLocalPath, createLocalNavigation });
+  const api = Object.freeze({ planLocalPath, createLocalNavigation, DEFAULTS });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BlindSpotLocalNavigation = api;
 })(globalThis);
