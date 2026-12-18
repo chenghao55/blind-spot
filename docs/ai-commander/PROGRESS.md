@@ -2,14 +2,58 @@
 
 Last updated: 2026-12-18. Branch: feature/ai-commander. M0/M1 COMPLETE;
 M2/M3/M4/M5/M6 COMPLETE;
-M7 COMPLETE; M8-M9/M11-M12 NOT_STARTED;
+M7 COMPLETE; M8 IN_PROGRESS (M8.1 COMPLETE); M9/M11-M12 NOT_STARTED;
 M10/M13 APPROVAL_GATED.
 
 ## Resume
 Read AGENTS.md and all seven feature documents, inspect status/diff/history, then
-continue M8.1 (dynamic event priority and meaningful-state coalescing), as documented
+continue M8.2 (single-flight scheduler and injected clock timing), as documented
 in TASKS. Preserve unfinished changes. M0.5 has closed the audit gate. No external provider or
 deployment is authorized. Supervisor/scheduling configuration is out of scope.
+
+## Manual implementation increment - M8.1 (2026-12-18, prior HEAD bee410b)
+- User requested original-project implementation and local automatic commit.
+  Started clean on feature/ai-commander, reviewed root instructions, feature
+  requirements, memory/report and manual-pipeline adapters. No Supervisor changes.
+- Added commander/event-priority.js over trusted accepted memory transitions;
+  reports update CurrentState first. Dynamic acquisition, aggregate sight loss,
+  death, cumulative displacement/room change and effective HP changes are high;
+  sounds/useful recovery medium; routine results/small changes low.
+- Configurable defaults 60 displacement units / 10 HP, measured against last
+  significant anchors so small changes accumulate. No hidden player/world reads.
+  Numeric defaults await M12 balance testing. See INTERFACES/DECISIONS for policy.
+- Bounded agent/reason summaries preserve maximum urgency/count/time/revision;
+  memory/history remains independent. Fresh floor INITIAL_PLAN, copied diagnostics,
+  scope/death/observer-aware transitions and disposal. Manual context carries
+  meaningful codes and successful responses acknowledge only their captured
+  watermark, retaining newly merged work. No automatic calls or scheduling.
+- Added five unit tests using real CurrentState and one actual-game pipeline
+  fixture. Focused PowerShell: `node.exe --test tests/event-priority.test.cjs`.
+  Git Bash: `node.exe --test tests/event-priority.test.cjs`.
+  Exit 0, 5 passed/0 failed, 210ms.
+- Integration PowerShell: `node.exe --test --test-name-pattern='event priority integration|manual pipeline' tests/baseline.test.cjs`.
+  Git Bash: `node.exe --test --test-name-pattern='event priority integration|manual pipeline' tests/baseline.test.cjs`.
+  Exit 0, 6 passed/0 failed, 12943ms. Includes existing manual-mode regressions.
+- Review found lethal DAMAGE may already set alive=false before ENEMY_DIED.
+  Added a floor-scoped death-seen set and regression so first actual death remains
+  HIGH even when the final damage was below threshold. Final focused PowerShell:
+  `node.exe --test tests/event-priority.test.cjs`.
+  Git Bash: `node.exe --test tests/event-priority.test.cjs`.
+  Exit 0, 6 passed/0 failed, 250ms. Earlier full run intentionally interrupted
+  without a claimed result; restarted full regression on this final runtime.
+- Final full PowerShell: `node.exe --test tests/*.test.cjs`.
+  Git Bash: `node.exe --test tests/*.test.cjs`.
+  Exit 0, 128 passed/0 failed/0 skipped, 151108ms. No runtime/test changes after
+  this final run. TASKS marks M8.1 complete; M8 overall remains IN_PROGRESS.
+- Local feature-branch commit explicitly authorized by the user; implementation,
+  tests and progress checkpoint included together. No push or main-branch change.
+- Reviewed module, runtime, tests and documentation. PowerShell: `git diff --check`;
+  Git Bash: `git diff --check` - exit 0. No failures in focused/integration runs.
+- Limits: offline VM/unit evidence; no browser playthrough, empirically tuned
+  balance, real provider, network, deployment or scheduler claims. No blockers.
+- Next exact action after checkpoint: M8.2 implement single in-flight scheduler,
+  pending summaries and injected clock timing (2s minimum/batching, 15s periodic,
+  10s timeout). M8.3/M8.4 retain lifecycle and retry/failure responsibilities.
 
 ## Manual implementation increment - M7.3 (2026-12-18, prior HEAD 135cd23)
 - User explicitly requested implementation in the original repository and an

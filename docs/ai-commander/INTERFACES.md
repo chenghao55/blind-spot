@@ -337,3 +337,45 @@ bounded session report log. Request contexts are whitelisted at <=64KiB; results
 contain only sanitized dispatch outcomes, not raw provider errors or hidden engine
 state. inspect is developer-only and is not rendered during play. Persistent
 cross-floor decision records, settlement UI/export and usage statistics remain M11.
+
+
+## M8.1 event urgency and coalescing
+commander/event-priority.js consumes only trusted accepted before/after floor
+memory transitions. It never reads the engine, issues orders, starts timers or
+calls a provider. The caller owns deduplication/validation through CurrentState;
+rejected reports must never be offered to observe(report, before, after).
+createEventPriority(initialSnapshot, options) returns observe, snapshot,
+acknowledge(revision) and dispose. Wrong session/floor/agent and disposed scopes
+are ignored. Each new floor starts with one HIGH INITIAL_PLAN opportunity.
+
+Default configurable significant displacement is 60 world units within a room;
+observed room changes are always significant. Anchor is the last significant
+legitimate global observation (not every sample), so small movements accumulate.
+Observations older than global lastKnown cannot move this anchor. New observer
+acquisition/reacquisition is HIGH; loss is HIGH only when aggregate VISIBLE becomes
+LOST, including last observer death. Actual new death is HIGH. Damage accumulates
+against each agent's last significant HP anchor (initial HP, threshold 10 HP).
+Unchanged/out-of-order effective HP cannot repeatedly raise urgency.
+Sound detections are MEDIUM. Local/sound recovery results are MEDIUM when no
+observer currently sees the player and legitimate prior sight or a live clue
+makes the result useful; otherwise LOW. Routine task outcomes and small position/
+damage changes are LOW. Priority is separate from sound emission loudness.
+
+Pending summaries coalesce by agent + reason (fixed report/reason families), not
+by unbounded event IDs. Retain count, first/last simulation timestamps, maximum
+priority and latest monotonic summary revision. This bounds keys by floor roster
+size and reason families. Floor memory/history is independent and loses nothing
+because of urgency coalescing. snapshot returns copies; meaningful is true only
+with HIGH/MEDIUM entries (empty snapshot has LOW priority and meaningful=false).
+acknowledge removes only entries whose latest revision is <= the captured
+watermark, preserving a merged entry changed while a request was in flight.
+A preserved merged entry conservatively keeps its earlier count/time as well.
+
+The manual pipeline observes accepted reports after memory application and exposes
+copied eventPriority diagnostics. Context triggerReasons includes up to ten manual/
+meaningful reason codes. Successful decisions acknowledge the watermark captured
+at context creation; failed/cancelled requests keep pending work. Floor lifecycle
+disposes the evaluator with all other tactical components. There is still no
+automatic decision scheduling; cooldown, batching, periodic checks, retries and
+failure/backoff policies remain M8.2-M8.4. Numeric thresholds are initial
+implementation defaults, not empirically validated balance claims (M12).

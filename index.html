@@ -587,6 +587,7 @@
   <script src="commander/decision-requests.js"></script>
   <script src="commander/context-builder.js"></script>
   <script src="commander/mock-provider.js"></script>
+  <script src="commander/event-priority.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -996,7 +997,7 @@
       if (!commanderFloor) return;
       const current = commanderFloor;
       current.pump(); current.cancel('STALE_SCOPE');
-      current.memory.dispose(); current.requests.dispose(); commanderFloor = null;
+      current.memory.dispose(); current.requests.dispose(); current.priority.dispose(); commanderFloor = null;
     }
     function newCommanderSession() {
       commanderSession?.log.close();
@@ -1015,6 +1016,7 @@
         enableEnemyVision(f, e, scope); enableEnemyHearing(f, e, scope);
       }
       const memory = createFloorCurrentState(f, scope);
+      const priority = BlindSpotEventPriority.createEventPriority(memory.snapshot());
       const requests = createFloorDecisionRequests(f, scope, getClue);
       commanderSession.log.beginFloor({ ...scope, floorId: String(f.number),
         enemyIds: f.enemies.map(e => e.id), startedAt: game.runTime * 1000 });
@@ -1026,11 +1028,13 @@
       };
       const live = () => commanderFloor === current && epoch === navigationEpoch && floorNow() === f;
       const current = {
-        scope, memory, requests,
+        scope, memory, requests, priority,
         pump() {
           const at = game.runTime * 1000;
           for (const report of bus.takeReports()) {
-            memory.applyReport(report, at); log.appendReport(report);
+            const before = memory.snapshot();
+            if (memory.applyReport(report, at) === 'ACCEPTED') priority.observe(report, before, memory.snapshot());
+            log.appendReport(report);
           }
           // Sensor queues are compatibility buffers, not additional consumers.
           for (const e of f.enemies) { e.visualSensor?.takeReports(); e.hearingSensor?.takeReports(); }
@@ -1049,7 +1053,7 @@
           if (!status.ok) current.cancel(status.code);
         },
         inspect: () => structuredClone({ mode: commanderMode, ...scope, inFlight: !!pending,
-          memory: memory.snapshot(), tacticalIntent: requests.getTacticalIntent(), feedback, traces, dropped,
+          memory: memory.snapshot(), eventPriority: priority.snapshot(), tacticalIntent: requests.getTacticalIntent(), feedback, traces, dropped,
           sessionLog: log.snapshot() }),
         decide() {
           if (!live()) return Promise.resolve({ ok: false, code: 'STALE_SCOPE' });
@@ -1058,8 +1062,9 @@
           if (commanderMode !== 'mock') return Promise.resolve({ ok: false, code: 'OFF' });
           if (pending) return Promise.resolve({ ok: false, code: 'IN_FLIGHT' });
           current.pump();
+          const prioritySnapshot = priority.snapshot();
           const built = BlindSpotContextBuilder.buildCommanderContext(memory, {
-            previousTacticalIntent: requests.getTacticalIntent(), validationFeedback: feedback, triggerReasons: ['MANUAL'] });
+            previousTacticalIntent: requests.getTacticalIntent(), validationFeedback: feedback, triggerReasons: ['MANUAL', ...new Set(prioritySnapshot.entries.filter(e => e.priority !== 'LOW').map(e => e.reason))].slice(0, 10) });
           if (!built.ok) return Promise.resolve(built);
           const started = requests.begin({ requestedAt: built.context.snapshotAt, snapshotVersion: built.context.snapshotVersion });
           if (!started.ok) return Promise.resolve(started);
@@ -1076,6 +1081,7 @@
               current.pump();
               const result = requests.receive(token, { requestId: token.requestId, decision });
               pending = null;
+              if (result.ok) priority.acknowledge(prioritySnapshot.revision);
               if (result.ok) feedback = result.outcomes.filter(o => o.status === 'REJECTED').slice(0, 10)
                 .map(o => ({ ...(built.context.enemies.some(e => e.enemyId === o.enemyId) ? { enemyId: o.enemyId } : {}), code: o.code }));
               trace({ kind: 'RESULT', requestId: token.requestId, ...result });

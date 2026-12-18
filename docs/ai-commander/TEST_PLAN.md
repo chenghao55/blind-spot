@@ -376,3 +376,24 @@ Git Bash: `node.exe --test --test-name-pattern='manual pipeline' tests/baseline.
 PowerShell: `node.exe --test tests/*.test.cjs`
 
 Git Bash: `node.exe --test tests/*.test.cjs`
+
+
+## M8.1 automated evidence
+Six event-priority unit tests use real CurrentState transitions: initial planning,
+multiple observers/global loss/death, cumulative movement/damage, room changes,
+300-update flood without memory/history loss, copied summaries and in-flight
+watermarks, sound/useful recovery vs routine outcomes, delayed visual observations,
+configuration, stale scope, disposal and lethal damage preceding death. One actual-game VM integration checks
+initial trigger propagation, sight during pending manual inference, memory updates,
+acknowledgement preserving new work, subsequent consumption and lifecycle clearing.
+The five existing manual pipeline fixtures are rerun alongside that integration.
+
+PowerShell: `node.exe --test tests/event-priority.test.cjs`
+
+Git Bash: `node.exe --test tests/event-priority.test.cjs`
+
+PowerShell: `node.exe --test --test-name-pattern='event priority integration|manual pipeline' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='event priority integration|manual pipeline' tests/baseline.test.cjs`
+
+Full regression commands remain as documented above. No provider/network required.

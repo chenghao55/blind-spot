@@ -310,3 +310,20 @@ response storage. Timeouts rely on monotonic wall-time checks in animation frame
 manual admission and response reception, without timers/retries. Debug traces cap
 at 32 entries; full decision history and settlement/export remain M11. No provider
 transport, real model, deployment or supervisor configuration changed.
+
+
+### M8.1 implementation note (2026-12-18)
+Use a separate deterministic urgency/coalescing module over accepted memory
+transitions. Reuse authorized aggregate visibility instead of treating each
+observer loss as global loss. Compare effective HP and legitimate latest global
+observations, with cumulative significant anchors (60 units, 10 HP configurable).
+These thresholds are audit-compatible defaults awaiting M12 balance testing.
+Retain all events/current state in existing memory regardless of urgency;
+coalesce only scheduler-facing summaries by bounded agent/reason keys. Preserve
+maximum urgency until a successful decision acknowledges its captured watermark;
+new revisions during inference survive even when merged into an older key.
+INITIAL_PLAN is floor-scoped, not a provider call. Local response results become
+medium only when useful knowledge remains and player is not currently visible.
+Routine results stay low. Current manual requests carry coded urgency reasons;
+automatic timing/failure policies remain later M8 tasks. No strategy takeover,
+external API, deployment or supervisor changes.

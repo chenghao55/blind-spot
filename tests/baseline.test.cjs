@@ -10,7 +10,7 @@ const { test } = require('node:test');
 function boot(seed = 20261218) {
   const html = readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 13, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 14, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -68,9 +68,9 @@ function boot(seed = 20261218) {
     context, { filename: 'commander/order-dispatcher.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander/decision-requests.js'), 'utf8'),
     context, { filename: 'commander/decision-requests.js', timeout: 10000 });
-  for (const file of ['context-builder.js', 'mock-provider.js'])
+  for (const file of ['context-builder.js', 'mock-provider.js', 'event-priority.js'])
     vm.runInContext(readFileSync(require('node:path').join(__dirname, '../commander', file), 'utf8'), context, { filename: file });
-  vm.runInContext(scripts[12][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(scripts[13][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 
@@ -215,6 +215,25 @@ test('manual pipeline bounds debug traces, rejects invalid configuration atomica
   assert.equal((await pending).code,'STALE_SCOPE');
   assert.equal(run('api.inspect().sessionId!==oldSession && api.inspect().traces.length===0'),true);
   assert.equal(run('api.inspect().memory.enemies.every(e=>e.task===null)'),true);
+});
+
+test('event priority integration preserves accepted reports and new events during manual inference', async()=>{
+ const run=boot();pipelineFixture(run);
+ run(`let release; const barrier=new Promise(r=>release=r);
+   api.configure({mode:'mock',decisions:[decision([])],wait:()=>barrier});
+   const initialRevision=api.inspect().eventPriority.revision;`);
+ const pending=run('api.decide()');
+ run(`Object.assign(game.player,{x:e.x+60,y:e.y});updateEnemies(.01,blockers(f));commanderFloor.pump();
+   const during=api.inspect();release();`);
+ assert.equal((await pending).ok,true);
+ assert.equal(run("api.inspect().eventPriority.entries.some(e=>e.reason==='PLAYER_SPOTTED')"),true);
+ assert.equal(run('api.inspect().memory.player.status'),'VISIBLE');
+ assert.equal(run('during.eventPriority.revision>initialRevision'),true);
+ assert.equal(run('api.inspect().traces[0].context.triggerReasons.includes(\'INITIAL_PLAN\')'),true);
+ assert.equal((await run('api.decide()')).ok,true);
+ assert.equal(run('api.inspect().eventPriority.entries.length'),0);
+ run(`const savedPriority=commanderFloor.priority; menu();`);
+ assert.equal(run('savedPriority.snapshot().entries.length'),0);
 });
 
 test('decision requests revalidate live agents, accept newer observations and defer pause without task or intent mutation', () => {
