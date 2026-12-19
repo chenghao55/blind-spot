@@ -26,8 +26,8 @@
 
   // Seconds. `step` is the pace of one stair step; it dominates the length.
   const TIMING = Object.freeze({
-    intro: 1.0, step: 0.38, landWalkIn: 1.1, landWalkOut: 1.0, holdDown: 0.25,
-    holdFigure: 1.45, holdUp: 0.25, outro: 1.5, fadeIn: 0.9, fadeOut: 0.9
+    intro: 0.85, step: 0.36, landWalkIn: 0.90, landWalkOut: 0.85, holdDown: 0.25,
+    holdFigure: 1.45, holdUp: 0.25, outro: 1.15, fadeIn: 0.65, fadeOut: 0.65
   });
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -203,7 +203,7 @@
       if (inAny(introOff, t) || inAny(eventOff, t)) lightOn = 0;
       else if (t < 0.9) lightOn = 0.55 + 0.45 * smooth(0.64, 0.9, t);
       const lampDark = figure && t >= e + 0.85 && t < e + 1.2;
-      const glitch = inAny(eventOff, t) ? 1 : inAny(introOff, t) && t > 0.3 ? 0.35 : 0;
+      const glitch = 0;
       const fade = Math.max(1 - smooth(0, TIMING.fadeIn, t), smooth(duration - TIMING.fadeOut, duration, t));
       return {
         t, duration, direction, fromFloor, toFloor, highFloor: Math.max(fromFloor, toFloor),
@@ -399,63 +399,55 @@ void material(vec3 p, vec3 n, float m, out vec3 alb, out float spk, out float sh
   emi = vec3(0.0); spk = 0.08; shin = 16.0;
   if (m < 1.5){
     float hgt = mod(p.y - floorLine(p), H);
-    vec3 lower = vec3(0.055, 0.11, 0.105), upper = vec3(0.40, 0.41, 0.38), stripe = vec3(0.36, 0.075, 0.04);
+    vec3 lower = vec3(0.012, 0.019, 0.026), upper = vec3(0.024, 0.036, 0.048), stripe = vec3(0.11, 0.21, 0.26);
     alb = hgt < 1.0 ? lower : upper;
-    if (hgt > 1.0 && hgt < 1.07) alb = stripe;
-    float g = fbm(p*vec3(2.2, 0.9, 2.2));
-    float streak = noise3(vec3((p.x + p.z)*9.0, p.y*0.35, 1.0));
-    alb *= 0.5 + 0.65*g;
-    alb *= 1.0 - 0.5*smoothstep(0.55, 0.85, streak)*smoothstep(1.0, 2.6, hgt);
-    float peel = smoothstep(0.6, 0.64, fbm(p*3.1 + 7.0));
-    alb = mix(alb, vec3(0.2, 0.19, 0.18)*(0.7 + 0.5*g), peel);
-    alb *= mix(0.45, 1.0, smoothstep(0.0, 0.4, hgt));
+    if (hgt > 1.0 && hgt < 1.04) alb = stripe;
+    float g = fbm(p*vec3(2.0, 0.9, 2.0));
+    alb *= 0.84 + 0.24*g;
+    alb *= mix(0.68, 1.0, smoothstep(0.0, 0.35, hgt));
     if (p.z < -WZ + 0.02 && n.z > 0.5){
       if (p.z < -WZ - 0.05 && abs(p.x) < 0.52 && hgt < 2.1){
-        alb = vec3(0.13, 0.16, 0.18)*(0.6 + 0.5*fbm(p*6.0)); spk = 0.5; shin = 40.0;
-        if (abs(p.x) < 0.15 && hgt > 1.35 && hgt < 1.75){ alb = vec3(0.01); spk = 1.2; shin = 90.0; }
-        if (abs(hgt - 1.0) < 0.025 && abs(p.x) < 0.42) { alb = vec3(0.3); spk = 0.9; }
+        alb = vec3(0.13, 0.16, 0.18)*(0.75 + 0.3*fbm(p*6.0)); spk = 0.45; shin = 42.0;
+        if (abs(p.x) < 0.15 && hgt > 1.35 && hgt < 1.75){ alb = vec3(0.01); spk = 1.1; shin = 90.0; }
+        if (abs(hgt - 1.0) < 0.025 && abs(p.x) < 0.42) { alb = vec3(0.32, 0.36, 0.38); spk = 0.85; }
       }
       float landing = p.y - hgt;
       float tile = clamp(floor(landing/H + 0.5) + 4.0, 0.0, 7.0);
       vec2 uv = vec2((1.45 - p.x)/0.8, (hgt - 0.58)/0.95);
       if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0){
         float a = texture2D(uLabels, vec2((tile + uv.x)/8.0, 1.0 - uv.y)).a;
-        alb = mix(alb, vec3(0.62, 0.5, 0.12)*(0.7 + 0.4*g), a*0.9);
+        alb = mix(alb, vec3(0.62, 0.78, 0.84), a*0.92);
       }
     }
   } else if (m < 2.5){
-    float g = fbm(p*4.0);
-    alb = vec3(0.25, 0.245, 0.23)*(0.55 + 0.7*g)*(0.75 + 0.25*noise3(p*0.8));
+    float g = fbm(p*3.5);
+    alb = vec3(0.055, 0.068, 0.078)*(0.82 + 0.28*g);
     if (n.y > 0.6){
       if (abs(p.z) < FL && abs(p.x) > GW){
         float s = p.x < 0.0 ? p.z + FL : FL - p.z;
         float fr = fract(s/RUN);
-        float wear = fbm(p*vec3(14.0, 1.0, 14.0));
-        float nose = smoothstep(0.84, 0.87, fr)*smoothstep(0.35, 0.6, wear);
-        alb = mix(alb, vec3(0.5, 0.39, 0.06)*(0.6 + 0.5*wear), nose);
-        float lane = 1.0 - smoothstep(0.15, 0.5, abs(abs(p.x) - 1.1));
-        spk = 0.08 + 0.25*lane; shin = 24.0;
+        float nose = smoothstep(0.85, 0.88, fr);
+        alb = mix(alb, vec3(0.32, 0.44, 0.49), nose);
+        spk = 0.06; shin = 14.0;
       } else {
-        float puddle = smoothstep(0.62, 0.68, fbm(vec3(p.xz*0.9, floor(p.y/H + 0.5)*3.1)));
-        alb *= mix(1.0, 0.45, puddle);
-        spk = mix(0.06, 1.6, puddle); shin = mix(14.0, 120.0, puddle);
+        spk = 0.05; shin = 12.0;
       }
     } else if (n.y < -0.5){
-      alb *= 0.55*(0.7 + 0.5*fbm(p*2.0 + 3.0));
+      alb *= 0.65;
     } else {
-      alb *= 0.72;
+      alb *= 0.78;
     }
   } else if (m < 3.5){
     float chip = smoothstep(0.62, 0.66, fbm(p*24.0));
-    alb = mix(vec3(0.26, 0.045, 0.035), vec3(0.18, 0.18, 0.19), chip)*(0.7 + 0.4*fbm(p*9.0));
+    alb = mix(vec3(0.20, 0.26, 0.29), vec3(0.32, 0.38, 0.41), chip)*(0.75 + 0.3*fbm(p*9.0));
     spk = 0.6; shin = 48.0;
   } else if (m < 5.5){
-    alb = vec3(0.05); emi = vec3(1.0, 0.12, 0.04)*3.2*lampLevel(floor((p.y + H*0.5 - 2.25)/H + 0.5));
+    alb = vec3(0.05); emi = vec3(0.45, 0.72, 0.82)*2.4*lampLevel(floor((p.y + H*0.5 - 2.25)/H + 0.5));
   } else if (m < 6.5){
     float m2 = floor((p.y - 2.24)/H + 0.5);
     vec2 sgn = vec2(p.x, mod(p.y - 2.24 + H*0.5, H) - H*0.5);
     float border = step(0.17, abs(sgn.x)) + step(0.05, abs(sgn.y));
-    alb = vec3(0.05); emi = vec3(0.1, 1.0, 0.36)*(border > 0.5 ? 0.35 : 1.2)*exitLevel(m2);
+    alb = vec3(0.05); emi = vec3(0.42, 0.76, 0.58)*(border > 0.5 ? 0.35 : 1.05)*exitLevel(m2);
   } else {
     alb = vec3(0.012); spk = 0.05; shin = 8.0;
   }
@@ -474,7 +466,7 @@ vec3 lighting(vec3 p, vec3 n, vec3 rd, vec3 alb, float spk, float shin){
     float dif = max(dot(n, L), 0.0);
     vec3 hv = normalize(L - rd);
     float sp = pow(max(dot(n, hv), 0.0), shin)*spk;
-    col += (alb*dif + vec3(sp))*spot*sh*vec3(1.0, 0.93, 0.82);
+    col += (alb*dif + vec3(sp))*spot*sh*vec3(0.84, 0.94, 0.98);
   }
   float mb = floor((p.y + H*0.5 - 2.25)/H);
   for (int i = 0; i < 2; i++){
@@ -484,7 +476,7 @@ vec3 lighting(vec3 p, vec3 n, vec3 rd, vec3 alb, float spk, float shin){
     float block = 1.0;
     if (p.z > FL - 0.25 && (p.y < lp.y - 2.3 || p.y > lp.y - 2.25 + H - 0.3)) block = 0.0;
     float dif = max(dot(n, l), 0.0)*0.85 + 0.15;
-    col += alb*dif*block*lampLevel(mm)*vec3(1.0, 0.15, 0.05)*1.5/(0.3 + d*d);
+    col += alb*dif*block*lampLevel(mm)*vec3(0.45, 0.72, 0.82)*1.25/(0.3 + d*d);
   }
   float me = floor((p.y - 2.24)/H);
   for (int i = 0; i < 2; i++){
@@ -493,7 +485,7 @@ vec3 lighting(vec3 p, vec3 n, vec3 rd, vec3 alb, float spk, float shin){
     vec3 lv = lp - p; float d = length(lv); vec3 l = lv/d;
     float block = (p.z < -FL + 0.25 && p.y < lp.y - 2.3) ? 0.0 : 1.0;
     float dif = max(dot(n, l), 0.0)*0.8 + 0.2;
-    col += alb*dif*block*exitLevel(mm)*vec3(0.12, 1.0, 0.4)*0.28/(0.2 + d*d);
+    col += alb*dif*block*exitLevel(mm)*vec3(0.42, 0.76, 0.58)*0.24/(0.2 + d*d);
   }
   return col;
 }
@@ -507,7 +499,7 @@ vec3 halos(vec3 ro, vec3 rd, float tHit){
     vec3 v = lp - ro; float along = dot(v, rd);
     if (along < 0.0 || along > tHit + 0.25) continue;
     vec3 c = v - rd*along; float d2 = dot(c, c);
-    acc += vec3(1.0, 0.13, 0.04)*lampLevel(mm)*0.004/(d2 + 0.003)*exp(-along*0.09);
+    acc += vec3(0.45, 0.72, 0.82)*lampLevel(mm)*0.0032/(d2 + 0.003)*exp(-along*0.09);
   }
   float me = floor((ro.y - 2.24)/H);
   for (int i = -3; i <= 1; i++){
@@ -516,7 +508,7 @@ vec3 halos(vec3 ro, vec3 rd, float tHit){
     vec3 v = lp - ro; float along = dot(v, rd);
     if (along < 0.0 || along > tHit + 0.25) continue;
     vec3 c = v - rd*along; float d2 = dot(c, c);
-    acc += vec3(0.1, 1.0, 0.35)*exitLevel(mm)*0.0018/(d2 + 0.004)*exp(-along*0.12);
+    acc += vec3(0.42, 0.76, 0.58)*exitLevel(mm)*0.0014/(d2 + 0.004)*exp(-along*0.12);
   }
   return acc;
 }
@@ -537,7 +529,7 @@ vec3 beam(vec3 ro, vec3 rd, float tHit){
     float mote = pow(noise3(pos*24.0 + vec3(0.0, -uTime*0.22, uTime*0.05)), 16.0)*60.0;
     acc += cone*(dens + mote)/(0.35 + dl*dl)*dt;
   }
-  return acc*uLightOn*vec3(1.0, 0.93, 0.82)*0.055;
+  return acc*uLightOn*vec3(0.76, 0.90, 0.95)*0.038;
 }
 
 vec3 aces(vec3 x){ return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
@@ -573,25 +565,14 @@ float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*0.1031); p3 += dot(p3, p3.yzx+
 void main(){
   vec2 uv = gl_FragCoord.xy/uRes;
   vec2 c = uv - 0.5;
-  float r2 = dot(c, c);
-  uv = 0.5 + c*(1.0 + 0.07*r2);
-  float row = floor(uv.y*48.0), tick = floor(uTime*24.0);
-  float band = step(1.0 - 0.18*uGlitch, hash12(vec2(row, tick)));
-  uv.x += band*uGlitch*(hash12(vec2(tick, row + 3.0)) - 0.5)*0.06;
-  float ca = 0.0015 + 0.012*r2 + uGlitch*0.006;
-  vec3 col;
-  col.r = texture2D(uScene, uv + c*ca).r;
-  col.g = texture2D(uScene, uv).g;
-  col.b = texture2D(uScene, uv - c*ca).b;
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) col = vec3(0.0);
+  vec3 col = texture2D(uScene, uv).rgb;
   float l = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(l), col, 0.82);
-  col *= vec3(0.92, 1.0, 1.04);
-  col += vec3(0.0, 0.006, 0.01)*(1.0 - l);
-  col *= smoothstep(0.92, 0.22, length(c*vec2(1.0, 0.9)));
-  col *= 0.95 + 0.05*sin(gl_FragCoord.y*3.14159);
+  col = mix(vec3(l), col, 0.78);
+  col *= vec3(0.88, 0.99, 1.05);
+  col += vec3(0.004, 0.007, 0.010)*(1.0 - l);
+  col *= smoothstep(0.95, 0.28, length(c*vec2(1.0, 0.9)));
   float g = hash12(gl_FragCoord.xy + fract(uTime*13.7)*311.0) - 0.5;
-  col += g*(0.055 + 0.05*uGlitch);
+  col += g*0.012;
   col *= 1.0 - uFade;
   gl_FragColor = vec4(max(col, 0.0), 1.0);
 }
