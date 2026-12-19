@@ -5,6 +5,19 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - D2-BASELINE (2026-12-19, prior HEAD c80945e)
+- Prepared offline D2 fixed-seed baseline (`tools/demo-d2-baseline.cjs`, generator `mulberry32-v1`, build `blind-spot-tactical-1`). No API calls, no `.env.local` use, no push/deploy.
+- All 3 seeds pass `validateBuilding` with `validationErrors: []`:
+  - `1819049803`: 3F spawn room `16`, `31` enemies (`3F:10 / 2F:10 / 1F:11`), `54` searchable (`20/23/11`, tight 1F loot).
+  - `20261218`: 3F spawn room `14`, `30` enemies (`11/8/11`), `58` searchable (`22/19/17`).
+  - `20261219`: 3F spawn room `12`, `25` enemies (`7/11/7`), `73` searchable (`21/29/23`, loot-rich).
+- Limitation: fixed seed reproduces initial map geometry only (not full replay of player inputs, random combat, or AI replies). Human playtest comparisons and any real Gemini benchmark still require separate user run/authorization (M12.4 remains gated).
+- Command:
+  - PowerShell: `node.exe tools/demo-d2-baseline.cjs`
+  - Git Bash: `node.exe tools/demo-d2-baseline.cjs`
+  - Result: exit 0; all 3 seeds valid.
+- Next: D3 usability/doc sync (update outdated `README.md` copy for bandage/grenade/keybindings/map-seed/hearing/UI status) while user playtests fixed seeds.
+
 ## Manual checkpoint - D1-STATUS-AND-TARGETS (2026-12-19, prior HEAD 4d466e2)
 - Offline audit of remaining rejections in `C:/Users/ASAUS/Downloads/blind-spot-20261219T103723351Z-commander-9.json`: totals were `UNREACHABLE_TARGET: 7` (6 `SEARCH_PLAN` `PATROL` already fixed by `PATROL-01`; 1 `LOCAL_TARGET` on `floor-12` request `117` enemy `3-e2`, raw order stripped), `UNKNOWN_CLUE: 5` (fixed by `D1-UNKNOWN-CLUE`), `INVALID_TARGET: 2` (`floor-14` request `129` enemies `1-e11` and `1-e23`, `geometry: null`, raw orders stripped). Those 3 stripped rejections remain `BLOCKED_EVIDENCE_MISSING`; no speculative validator/movement change made.
 - UI status distinction (`server/commander-server.cjs`, `commander/http-provider.js`, `index.html`): server includes optional non-sensitive `provider: 'mock' | 'gemini'` on `/api/commander/decide` responses (no keys/env); `http-provider.js` validates and forwards it via `onProvider`; `refreshCommanderStatus()` now clearly distinguishes `關閉（離線本地行為）`, `開啟 · 待連線`, `後端 Mock`, `後端 Gemini`, `已連線（未標示模式）`, `等待決策`, `冷卻 Xs`, `本局預算已用完`, `已暫停（CODE）`, and `失敗待重試（CODE）`.
