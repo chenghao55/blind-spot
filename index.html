@@ -549,6 +549,7 @@
       }
     }
     #commander-controls { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); z-index:2; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; width:max-content; max-width:calc(100% - 20px); padding:8px; background:#10191f; border:1px solid #43545b; font-size:12px; }
+    #commander-controls.in-menu { position:static; left:auto; bottom:auto; transform:none; width:fit-content; max-width:100%; justify-content:flex-start; margin:12px 0 2px; padding:8px 10px; }
     #commander-controls button { padding:6px 10px; font-size:12px; }
     #commander-controls button[aria-pressed="true"] { border-color:#a8c7ce; background:#2b404a; }
     #commander-controls button:disabled { opacity:.45; cursor:default; }
@@ -1462,6 +1463,10 @@
       }
       $('commander-status').textContent = label; $('commander-live-status').textContent = label;
       $('commander-controls').classList.toggle('hidden', game.mode === 'PLAYING');
+      const cc = $('commander-controls'), slot = game.mode === 'MENU' ? $('menu-commander-slot') : null;
+      if (cc && typeof cc.classList?.toggle === 'function') cc.classList.toggle('in-menu', !!slot);
+      if (cc && slot && typeof slot.appendChild === 'function' && cc.parentNode !== slot) slot.appendChild(cc);
+      else if (cc && !slot && document.body && typeof document.body.appendChild === 'function' && cc.parentNode !== document.body) document.body.appendChild(cc);
       const available = window.location?.protocol === 'http:' && ['127.0.0.1','localhost'].includes(window.location.hostname);
       $('commander-http').disabled = !available;
       $('commander-http').title = available ? '使用本機 Commander 伺服器' : '請從本機伺服器開啟遊戲';
@@ -1856,7 +1861,7 @@
       return executor;
     }
     // 1. Shell, menus, loop and HUD.
-    function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; refreshCommanderStatus(); }
+    function showPanel(html) { const cc = $('commander-controls'); if (cc && document.body && typeof document.body.appendChild === 'function' && cc.parentNode && cc.parentNode !== document.body) document.body.appendChild(cc); $('screen').classList.remove('hidden'); $('panel').innerHTML = html; refreshCommanderStatus(); }
     const KEYBIND_STORAGE_KEY = 'blind-spot-keybinds-v1';
     const DEFAULT_KEYS = Object.freeze({
       up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
@@ -1960,7 +1965,7 @@
         }
       } catch { /* unsupported environment */ }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.cutscene = null; game.arrivalFade = 0; game.grenades = []; game.mode = 'MENU'; sound.syncBgm(); $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.cutscene = null; game.arrivalFade = 0; game.grenades = []; game.mode = 'MENU'; sound.syncBgm(); $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div id="menu-commander-slot"></div><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); refreshCommanderStatus(); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); sound.syncBgm(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button type="button" data-do="fullscreen">全螢幕</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
     function resume() { game.mode = 'PLAYING'; sound.syncBgm(); sound.unlock(); sound.startAmbience(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
