@@ -881,3 +881,16 @@ PowerShell: `node.exe --test tests/commander-timeout.test.cjs tests/commander-de
 Git Bash: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs`
 
 8/8 pass,8461.3426ms. Synthetic upstream only; no full-suite rerun. Session floors/count/cooldown, budget transport/pause/UI and retained playable simulation verified.
+
+## COOLDOWN-01 frontend HTTP admission
+PowerShell: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs tests/decision-scheduler.test.cjs tests/http-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs tests/decision-scheduler.test.cjs tests/http-provider.test.cjs`
+
+27 passed/0 failed,10808.3136ms.
+
+PowerShell: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`
+
+3 passed/0 failed,3990.3997ms. Synthetic upstream/loopback only; no full-suite rerun. New shipped-game test verifies pending observation retention, fresh snapshot, boundary admission, no RATE_LIMIT trace and mode/new-game cooldown continuity. Updated existing HTTP outage and timeout fixtures to advance beyond the new cooldown; initial old-time fixture failed as expected, final reruns pass.

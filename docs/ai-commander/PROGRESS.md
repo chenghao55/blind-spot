@@ -5,6 +5,24 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - COOLDOWN-01 (2026-12-19, prior HEAD 968aace)
+User authorized original-project frontend cooldown synchronization, offline tests/progress/local commit. Started clean on feature/ai-commander outside Supervisor; reused audit and current contracts.
+
+COOLDOWN-01 (2026-12-19): HTTP game admission now shares commanderHttpReadyAt across floors, sessions and mode changes in the loaded page. Reserve10s at request start; extend to10s after response/cancel/failure, or longer Retry-After. This conservative completion-based wait avoids outbound-start/transport boundary skew, rather than promising exact10s start spacing. Scheduler canStart blocks admission without a request/error record or priority acknowledgement. Frames continue pumping memory/events; meaningful pending work is reconsidered when eligible, and the next request builds a fresh context. Local Mock timing unchanged. Genuine upstream limits/backoff/suspension remain enforced. Reloading page resets this frontend hint; other clients/reloads may still encounter authoritative server limits. No backend, API key/env,30s deadline,30-attempt budget or historic ledger changes; no actual API requests.
+
+PowerShell: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs tests/decision-scheduler.test.cjs tests/http-provider.test.cjs`
+
+Git Bash: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs tests/decision-scheduler.test.cjs tests/http-provider.test.cjs`
+
+27 passed/0 failed,10808.3136ms.
+
+PowerShell: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`
+
+3 passed/0 failed,3990.3997ms. Synthetic upstream/loopback only; no full-suite rerun. New shipped-game test verifies pending observation retention, fresh snapshot, boundary admission, no RATE_LIMIT trace and mode/new-game cooldown continuity. Updated existing HTTP outage and timeout fixtures to advance beyond the new cooldown; initial old-time fixture failed as expected, final reruns pass.
+
+Diff reviewed; checkpoint prepared for local commit. No push/deployment or actual API calls. Next: refresh game to load script changes; assess user's next exported session without assuming real-provider results. M12.4 comparative and M13 remain separately gated.
 ## Manual checkpoint - PLAY-01 (2026-12-19, prior HEAD 7b6ba9d)
 PLAY-01 (2026-12-19): User authorized 10s Gemini outbound start spacing and30 attempts per game session, replacing60s/process3-or6 cap for normal gameplay. Counts are keyed by validated context.sessionId, shared across floors; attempts are reserved before fetch and include timeout/cancel/failure. One provider-wide in-flight request/spacing remains; server429 Retry-After/auth/config latches remain conservative. Budget exhaustion is BUDGET_EXHAUSTED, transported unchanged, immediately suspends scheduling and shows 本局 Gemini 呼叫預算已用完; active tasks/simulation continue. Existing30s deadlines unchanged. Default env/example remains Mock/live-disabled; existing ignored local max-request setting changed to30 without changing its user-selected provider/live flags. No real API or billing changes.
 

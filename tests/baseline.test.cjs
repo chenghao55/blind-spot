@@ -314,10 +314,10 @@ test('browser HTTP pipeline keeps local tasks through server stop and automatica
  const run=boot(20261218,{origin,fetchImpl:fetch});pipelineFixture(run);
  run("let wall=1000;performance.now=()=>wall;api.configure({mode:'mock',transport:'http',automatic:true})");assert.equal((await run('api.decide()')).ok,true);
  run('const taskId=e.taskExecution.getTask().taskId');server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
- run('wall=3000');assert.equal((await run('api.decide()')).code,'NETWORK');run('update(.04);refreshCommanderStatus()');
+ run('wall=13000');assert.equal((await run('api.decide()')).code,'NETWORK');run('update(.04);refreshCommanderStatus()');
  assert.equal(run('e.taskExecution.getTask().taskId===taskId && game.mode===\'PLAYING\''),true);assert.equal(run("$('commander-status').textContent.includes('NETWORK')"),true);
  await realHttpServer(t,{decide:async()=>({tacticalIntent:'restored',orders:[]})},port);
- run('frame(wall=5000)');await eventually(()=>run('api.inspect().scheduler.failure.failures===0 && !api.inspect().scheduler.inFlight'));
+ run('frame(wall=25000)');await eventually(()=>run('api.inspect().scheduler.failure.failures===0 && !api.inspect().scheduler.inFlight'));
  run('refreshCommanderStatus()');assert.equal(run("$('commander-status').textContent.includes('已連線')"),true);assert.equal(run('e.taskExecution.getTask().taskId===taskId'),true);
 });
 test('browser HTTP pause aborts the real server request and ignores its late decision while simulation stays responsive',async t=>{

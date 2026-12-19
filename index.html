@@ -1014,6 +1014,7 @@
     }
     // Offline pipeline with manual or opt-in frame scheduling; no provider timers or network.
     let commanderConfigured = true, commanderMode = 'mock', commanderProvider = BlindSpotMockProvider.createMockProvider(), commanderAutomatic = true, commanderTransport = 'local', commanderErrorCode = null, commanderConnected = false;
+    let commanderHttpReadyAt = 0;
     let commanderSession = null, commanderFloor = null, commanderSessionSerial = 0, commanderFloorSerial = 0;
     function closeCommanderFloor(reason = 'FLOOR_CHANGED') {
       if (!commanderFloor) return;
@@ -1078,6 +1079,7 @@
         cancel(code) {
           if (!pending) return;
           const value = pending; pending = null;
+          if (value.httpRequest) commanderHttpReadyAt = Math.max(commanderHttpReadyAt, performance.now() + 10000);
           requests.cancel(value.token); value.abort.abort();
           trace({ kind: 'RESULT', requestId: value.token.requestId, ok: false, code });
           record('REQUEST_FINISHED',{requestId:value.token.requestId,ok:false,code,durationMs:Math.max(0,performance.now()-value.wallStart),decision:null,outcomes:[],usage:null});
@@ -1105,11 +1107,13 @@
           const started = requests.begin({ requestedAt: built.context.snapshotAt, snapshotVersion: built.context.snapshotVersion });
           if (!started.ok) {record('ERROR',{stage:'ADMISSION',code:started.code});return Promise.resolve(started);}
           const { token } = started, abort = new AbortController(), provider = commanderProvider;
+          const httpRequest = commanderTransport === 'http';
+          if (httpRequest) commanderHttpReadyAt = Math.max(commanderHttpReadyAt, performance.now() + 10000);
           trace({ kind: 'REQUEST', requestId: token.requestId, context: built.context });
           record('REQUEST_STARTED',{requestId:token.requestId,transport:commanderTransport,context:built.context});
           let usage=null;
           return new Promise(resolve => {
-            const value = { token, abort, resolve, wallStart:performance.now() }; pending = value;
+            const value = { token, abort, resolve, httpRequest, wallStart:performance.now() }; pending = value;
             Promise.resolve().then(() => {
               if (pending !== value) return null;
               return provider.decide(built.context, abort.signal, {...token,onUsage:v=>{
@@ -1120,6 +1124,7 @@
               if (game.mode !== 'PLAYING') { current.cancel('PAUSED'); return; }
               current.pump();
               const result = requests.receive(token, { requestId: token.requestId, decision });
+              if (httpRequest) commanderHttpReadyAt = Math.max(commanderHttpReadyAt, performance.now() + 10000);
               pending = null; commanderErrorCode = result.ok ? null : result.code; commanderConnected = !!result.ok;
               if (result.ok) priority.acknowledge(prioritySnapshot.revision);
               if (result.ok) feedback = result.outcomes.filter(o => o.status === 'REJECTED').slice(0, 10)
@@ -1131,6 +1136,7 @@
               if (!live() || pending !== value) return;
               requests.cancel(token); pending = null;
               const classified = BlindSpotFailurePolicy.classifyFailure(error);
+              if (httpRequest) commanderHttpReadyAt = Math.max(commanderHttpReadyAt, performance.now() + Math.max(10000, classified.retryAfterMs || 0));
               commanderErrorCode = classified.kind; commanderConnected = false;
               const result = { ok: false, code: classified.kind, ...(classified.retryAfterMs === undefined ? {} : { retryAfterMs: classified.retryAfterMs }) };
               trace({ kind: 'RESULT', requestId: token.requestId, ...result });
@@ -1141,7 +1147,7 @@
       };
       current.scheduler = BlindSpotDecisionScheduler.createDecisionScheduler({
         wallNow: () => performance.now(), isActive: () => live() && commanderAutomatic && commanderMode === 'mock' && game.mode === 'PLAYING',
-        canStart: () => !pending, getPending: priority.snapshot, start: () => current.decide(), cancel: current.cancel,
+        canStart: () => !pending && (commanderTransport !== 'http' || performance.now() >= commanderHttpReadyAt), getPending: priority.snapshot, start: () => current.decide(), cancel: current.cancel,
         onFailure: status => { retryState(status);if (status.suspended) notice(`Commander 已暫停：${status.kind === 'BUDGET_EXHAUSTED' ? '本局 Gemini 呼叫預算已用完' : status.kind}`); }
       });
       commanderFloor = current;captureStates(ownAgentSnapshots(f));retryState(current.scheduler.snapshot().failure);

@@ -115,3 +115,6 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## PLAY-01 current gameplay limits
 - [x] PLAY-01:10s Gemini start spacing,30 attempts/session across floors, explicit exhausted-budget status/UI and bounded counter storage. Related64/64 and game8/8 offline tests pass; no live API. See PROGRESS.
+
+## COOLDOWN-01 frontend HTTP admission
+- [x] COOLDOWN-01 (2026-12-19): HTTP game admission now shares commanderHttpReadyAt across floors, sessions and mode changes in the loaded page. Reserve10s at request start; extend to10s after response/cancel/failure, or longer Retry-After. This conservative completion-based wait avoids outbound-start/transport boundary skew, rather than promising exact10s start spacing. Scheduler canStart blocks admission without a request/error record or priority acknowledgement. Frames continue pumping memory/events; meaningful pending work is reconsidered when eligible, and the next request builds a fresh context. Local Mock timing unchanged. Genuine upstream limits/backoff/suspension remain enforced. Reloading page resets this frontend hint; other clients/reloads may still encounter authoritative server limits. No backend, API key/env,30s deadline,30-attempt budget or historic ledger changes; no actual API requests. Related27/27 plus loopback3/3 pass; see PROGRESS.

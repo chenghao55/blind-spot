@@ -59,9 +59,9 @@ test('shipped HTTP game keeps frames, player movement and local pursuit active w
  const resolve=(call,type)=>{const request=JSON.parse(call.init.body);call.resolve(new Response(JSON.stringify({requestId:request.requestId,decision:{tacticalIntent:'slow fixture',orders:[{enemyId:'waiting',type,target:type==='IDLE'?null:{roomId:'6',x:150,y:150}}]}}),{headers:{'content-type':'application/json'}}));};
  resolve(calls[0],'IDLE');assert.equal((await first).ok,true);
  assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
- const second=run('api.decide()');await flush();assert.equal(calls.length,2);
- run('wall=50999;frame(wall)');assert.equal(run('api.inspect().inFlight'),true);
- assert.equal(calls.length,2);run('wall=51000;frame(wall)');
+ run('wall=31000');const second=run('api.decide()');await flush();assert.equal(calls.length,2);
+ run('wall=60999;frame(wall)');assert.equal(run('api.inspect().inFlight'),true);
+ assert.equal(calls.length,2);run('wall=61000;frame(wall)');
  assert.equal((await second).code,'TIMEOUT');assert.equal(calls[1].init.signal.aborted,true);
  resolve(calls[1],'GUARD');await flush();assert.equal(run('e.taskExecution.getTask().order.type'),'IDLE');
  assert.equal(run('game.mode==="PLAYING"'),true);
@@ -73,5 +73,20 @@ test('game displays exhausted session budget and suspends automatic inference wh
  assert.equal(run('window.BlindSpotCommander.inspect().scheduler.suspended'),true);
  assert.equal(run("game.toast.text.includes('本局 Gemini 呼叫預算已用完')"),true);
  run('update(.04)');assert.equal(run('game.mode'), 'PLAYING');
+ }finally{run('menu()');}
+});
+
+test('automatic HTTP cooldown retains fresh observations and sends current context after the deadline',async()=>{
+ const calls=[];const run=boot(20261218,{origin:'http://127.0.0.1:8787',fetchImpl:(_u,init)=>new Promise(resolve=>calls.push({init,resolve}))});
+ const answer=call=>{const v=JSON.parse(call.init.body);call.resolve(new Response(JSON.stringify({requestId:v.requestId,decision:{tacticalIntent:'',orders:[]}}),{headers:{'content-type':'application/json'}}));};
+ try{run("startGame();let wall=1000;performance.now=()=>wall;const api=window.BlindSpotCommander;api.configure({mode:'mock',transport:'http',automatic:true});frame(wall)");await flush();assert.equal(calls.length,1);answer(calls[0]);await flush();
+ run("const f=floorNow(),e=f.enemies[0];f.furniture=[];Object.assign(game.player,{x:e.x+50,y:e.y});e.angle=0;updateEnemies(.01,blockers(f));commanderFloor.pump()");
+ assert.ok(run('api.inspect().eventPriority.entries.length')>0);
+ run('wall=10000;frame(wall)');await flush();assert.equal(calls.length,1);
+ run('wall=11000;frame(wall)');await flush();assert.equal(calls.length,2);
+ assert.ok(JSON.parse(calls[1].init.body).context.snapshotVersion>JSON.parse(calls[0].init.body).context.snapshotVersion);
+ answer(calls[1]);await flush();assert.equal(run("api.inspect().traces.some(t=>t.code==='RATE_LIMIT')"),false);
+ run("wall=12000;api.configure({mode:'off'});api.configure({mode:'mock',transport:'http',automatic:true});frame(wall);startGame();wall=20000;frame(wall)");await flush();assert.equal(calls.length,2);
+ run('wall=21000;frame(wall)');await flush();assert.equal(calls.length,3);answer(calls[2]);await flush();
  }finally{run('menu()');}
 });
