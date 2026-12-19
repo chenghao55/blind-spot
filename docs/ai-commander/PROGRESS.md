@@ -5,6 +5,12 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - D3-DOCS-SYNC (2026-12-19, prior HEAD 884bdec)
+- Synced `README.md` with actual current gameplay and UI: `繃帶`, grenades (`G`, `2.2s` fuse, `260` radius, `140` dmg, self-damage, furniture/wall/door occlusion), knife cooldown (`0.35s`), enemy speeds (`43`/`95`) and aim time (`0.5s`), updated loot table (`35/20/10/10/25`), customizable 11-key settings, optional map seed (`0`–`4294967295`, initial map only), floor-wide gunfire hearing with attenuation + player spatial audio, and explicit AI Commander UI status labels.
+- Noted audio license audit reminder for newly added `grenade.mp3`, `hit.mp3`, and `bandage.mp3` before public distribution.
+- Validation: documentation-only diff/content review; PowerShell: `git diff --check`. Git Bash: `git diff --check`. Exit 0. No API calls, no `.env.local` use, no push/deploy.
+- Next: user playtests fixed seeds (`1819049803`, `20261218`, `20261219`) for D2/D3 feedback; then D4 full offline test suite + clean demo package audit.
+
 ## Manual checkpoint - D2-BASELINE (2026-12-19, prior HEAD c80945e)
 - Prepared offline D2 fixed-seed baseline (`tools/demo-d2-baseline.cjs`, generator `mulberry32-v1`, build `blind-spot-tactical-1`). No API calls, no `.env.local` use, no push/deploy.
 - All 3 seeds pass `validateBuilding` with `validationErrors: []`:
