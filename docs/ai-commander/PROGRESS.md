@@ -5,6 +5,15 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - D1-STATUS-AND-TARGETS (2026-12-19, prior HEAD 4d466e2)
+- Offline audit of remaining rejections in `C:/Users/ASAUS/Downloads/blind-spot-20261219T103723351Z-commander-9.json`: totals were `UNREACHABLE_TARGET: 7` (6 `SEARCH_PLAN` `PATROL` already fixed by `PATROL-01`; 1 `LOCAL_TARGET` on `floor-12` request `117` enemy `3-e2`, raw order stripped), `UNKNOWN_CLUE: 5` (fixed by `D1-UNKNOWN-CLUE`), `INVALID_TARGET: 2` (`floor-14` request `129` enemies `1-e11` and `1-e23`, `geometry: null`, raw orders stripped). Those 3 stripped rejections remain `BLOCKED_EVIDENCE_MISSING`; no speculative validator/movement change made.
+- UI status distinction (`server/commander-server.cjs`, `commander/http-provider.js`, `index.html`): server includes optional non-sensitive `provider: 'mock' | 'gemini'` on `/api/commander/decide` responses (no keys/env); `http-provider.js` validates and forwards it via `onProvider`; `refreshCommanderStatus()` now clearly distinguishes `關閉（離線本地行為）`, `開啟 · 待連線`, `後端 Mock`, `後端 Gemini`, `已連線（未標示模式）`, `等待決策`, `冷卻 Xs`, `本局預算已用完`, `已暫停（CODE）`, and `失敗待重試（CODE）`.
+- Tests (offline synthetic, no `.env.local`/real API):
+  - PowerShell: `node.exe --test tests/commander-status-ui.test.cjs tests/commander-default.test.cjs tests/commander-timeout.test.cjs tests/http-provider.test.cjs`
+  - Git Bash: `node.exe --test tests/commander-status-ui.test.cjs tests/commander-default.test.cjs tests/commander-timeout.test.cjs tests/http-provider.test.cjs`
+  - Result: 17 passed / 0 failed, `15734.3049ms`.
+- Next: D1 offline code/UI items complete. User may reload browser (and restart local server if testing HTTP) for manual acceptance; D2 fixed-seed playtests and live Gemini comparisons require separate user run/authorization.
+
 ## Manual checkpoint - D1-UNKNOWN-CLUE (2026-12-19, prior HEAD 1a9db4d)
 - Offline investigation of 5 `UNKNOWN_CLUE` rejections in `C:/Users/ASAUS/Downloads/blind-spot-20261219T103723351Z-commander-9.json` (`diagnostic-510`, `floor-12`, request `119`, enemies `3-e13`, `3-e14`, `3-e2`, `3-e3`, `3-e5`). No API calls, no `.env.local` use, no push/deploy.
 - Root cause: at `REQUEST_STARTED` (`32616.2ms`), all 20 clues sent in request `119` had `detectedAt` `18910–19193ms` (ages `13.42–13.71s < 15s`, `expired: false`). Response arrived at `34532.9ms` (`durationMs: 1957`), when all 20 clues were aged `15.34–15.62s >= 15s`. Because `index.html:1105` pre-filtered `&& !c.expired` in the shared `getClue` lookup, `order-validator.js` received `null` and reported `UNKNOWN_CLUE` instead of reaching line 71 (`EXPIRED_CLUE`).

@@ -1080,7 +1080,7 @@
       return client;
     }
     // Offline pipeline with manual or opt-in frame scheduling; no provider timers or network.
-    let commanderConfigured = true, commanderMode = 'mock', commanderProvider = BlindSpotMockProvider.createMockProvider(), commanderAutomatic = true, commanderTransport = 'local', commanderErrorCode = null, commanderConnected = false;
+    let commanderConfigured = true, commanderMode = 'mock', commanderProvider = BlindSpotMockProvider.createMockProvider(), commanderAutomatic = true, commanderTransport = 'local', commanderErrorCode = null, commanderConnected = false, commanderBackendProvider = null;
     let commanderHttpReadyAt = 0;
     let commanderSession = null, commanderFloor = null, commanderSessionSerial = 0, commanderFloorSerial = 0;
     function closeCommanderFloor(reason = 'FLOOR_CHANGED') {
@@ -1191,7 +1191,7 @@
               if (pending !== value) return null;
               return provider.decide(built.context, abort.signal, {...token,onUsage:v=>{
                 try{if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,n])=>['inputTokens','outputTokens','totalTokens'].includes(k)&&Number.isSafeInteger(n)&&n>=0))usage=structuredClone(v);}catch{}
-              }});
+              },onProvider:name=>{if(['mock','gemini'].includes(name)&&httpRequest&&live()&&pending===value)commanderBackendProvider=name;}});
             }).then(decision => {
               if (!live() || pending !== value) return;
               if (game.mode !== 'PLAYING') { current.cancel('PAUSED'); return; }
@@ -1210,7 +1210,7 @@
               requests.cancel(token); pending = null;
               const classified = BlindSpotFailurePolicy.classifyFailure(error);
               if (httpRequest) commanderHttpReadyAt = Math.max(commanderHttpReadyAt, performance.now() + Math.max(10000, classified.retryAfterMs || 0));
-              commanderErrorCode = classified.kind; commanderConnected = false;
+              commanderErrorCode = classified.kind; commanderConnected = false; commanderBackendProvider = null;
               const result = { ok: false, code: classified.kind, ...(classified.retryAfterMs === undefined ? {} : { retryAfterMs: classified.retryAfterMs }) };
               trace({ kind: 'RESULT', requestId: token.requestId, ...result });
               record('REQUEST_FINISHED',{requestId:token.requestId,ok:false,code:result.code,durationMs:Math.max(0,performance.now()-value.wallStart),decision:null,outcomes:[],usage});resolve(result);
@@ -1231,7 +1231,7 @@
         if (typeof automatic !== 'boolean' || !['local','http'].includes(transport) || !['off', 'mock'].includes(mode)) throw new TypeError('invalid Commander mode');
         const provider = mode === 'mock' ? (transport === 'http' ? BlindSpotHttpProvider.createHttpProvider({ origin: window.location?.origin, baseUrl }) : BlindSpotMockProvider.createMockProvider({ decisions, ...(wait ? { wait } : {}) })) : null;
         commanderFloor?.cancel('CANCELLED');
-        commanderConfigured = true; commanderMode = mode; commanderProvider = provider; commanderAutomatic = automatic; commanderTransport = transport; commanderErrorCode = null; commanderConnected = false;
+        commanderConfigured = true; commanderMode = mode; commanderProvider = provider; commanderAutomatic = automatic; commanderTransport = transport; commanderErrorCode = null; commanderConnected = false; commanderBackendProvider = null;
         commanderFloor?.scheduler.reset();
         if (['PLAYING', 'PAUSED'].includes(game.mode) && !commanderFloor) {
           if (!commanderSession || commanderSession.log.snapshot().closed) newCommanderSession();
@@ -1252,9 +1252,22 @@
     });
     function refreshCommanderStatus() {
       const status = commanderFloor?.scheduler.snapshot(), error = status?.failure.kind || commanderErrorCode;
-      let label = commanderMode === 'off' ? 'AI 指揮官：關閉' : `AI 指揮官：${commanderTransport === 'http' ? '開啟' : '關閉'}`;
-      if (commanderMode !== 'off') label += status?.suspended ? ` · 已暫停（${error}）` : (status?.inFlight || commanderFloor?.isPending()) ? ' · 等待決策' :
-        error ? ` · 等待重試（${error}）` : !commanderFloor ? '' : commanderTransport === 'http' ? (commanderConnected ? ' · 已連線' : ' · 待連線') : ' · 就緒';
+      const cooldownSec = commanderTransport === 'http' ? Math.max(0, Math.ceil((commanderHttpReadyAt - performance.now()) / 1000)) : 0;
+      const waiting = !!(status?.inFlight || commanderFloor?.isPending());
+      let label = commanderMode === 'off' ? 'AI 指揮官：關閉（停用）' : commanderTransport === 'local' ? 'AI 指揮官：關閉（離線本地行為）' : 'AI 指揮官：開啟';
+      if (commanderMode !== 'off' && commanderTransport === 'http') {
+        const backend = !commanderConnected ? '待連線' : commanderBackendProvider === 'gemini' ? '後端 Gemini' : commanderBackendProvider === 'mock' ? '後端 Mock' : '已連線（未標示模式）';
+        label += ` · ${backend}`;
+        if (error === 'BUDGET_EXHAUSTED') label += ' · 本局預算已用完';
+        else if (status?.suspended) label += ` · 已暫停（${error}）`;
+        else if (waiting) label += ' · 等待決策';
+        else if (error) label += ` · 失敗待重試（${error}）`;
+        if (!status?.suspended && !waiting && cooldownSec > 0) label += ` · 冷卻 ${cooldownSec}s`;
+      } else if (commanderMode !== 'off') {
+        if (status?.suspended) label += ` · 已暫停（${error}）`;
+        else if (waiting) label += ' · 等待決策';
+        else if (error) label += ` · 等待重試（${error}）`;
+      }
       $('commander-status').textContent = label; $('commander-live-status').textContent = label;
       $('commander-controls').classList.toggle('hidden', game.mode === 'PLAYING');
       const available = window.location?.protocol === 'http:' && ['127.0.0.1','localhost'].includes(window.location.hostname);

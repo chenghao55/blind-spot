@@ -52,11 +52,13 @@
       }throw failure(code,delay);
      }
      if(!value||typeof value!=='object'||Array.isArray(value)||value.requestId!==requestId||!Object.hasOwn(value,'decision')||
-      Object.keys(value).some(k=>!['requestId','decision','usage'].includes(k)))throw failure('MALFORMED_RESPONSE');
+      Object.keys(value).some(k=>!['requestId','decision','usage','provider'].includes(k)))throw failure('MALFORMED_RESPONSE');
+     if(value.provider!==undefined&&!['mock','gemini'].includes(value.provider))throw failure('MALFORMED_RESPONSE');
      if(value.usage!==undefined&&(!value.usage||typeof value.usage!=='object'||Array.isArray(value.usage)||
       Object.entries(value.usage).some(([k,v])=>!['inputTokens','outputTokens','totalTokens'].includes(k)||!Number.isSafeInteger(v)||v<0)))throw failure('MALFORMED_RESPONSE');
      const parsed=parseDecision(value.decision);if(!parsed.ok)throw failure('MALFORMED_RESPONSE');
      if(value.usage!==undefined&&typeof metadata.onUsage==='function'){try{metadata.onUsage(Object.freeze({...value.usage}));}catch{}}
+     if(value.provider!==undefined&&typeof metadata.onProvider==='function'){try{metadata.onProvider(value.provider);}catch{}}
      finish(null,parsed.decision);
     }).catch(error=>{if(!settled)finish(failure(error?.name==='CommanderTransportError'?error.kind:'NETWORK',error?.name==='CommanderTransportError'?error.retryAfterMs:undefined));});
    });

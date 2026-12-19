@@ -6,8 +6,8 @@ const {createMockProvider}=require('../commander/mock-provider.js');
 const {parseDecision}=require('../commander/order-validator.js');
 const {classifyFailure}=require('../commander/failure-policy.js');
 const MAX_BODY_BYTES=128*1024;
-function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000,providerTimeoutMs=30000}={}){
- if(typeof provider?.decide!=='function'||![readTimeoutMs,providerTimeoutMs].every(n=>Number.isSafeInteger(n)&&n>0&&n<=60000))throw TypeError('server config');
+function createCommanderServer({provider=createMockProvider(),providerName,readTimeoutMs=5000,providerTimeoutMs=30000}={}){
+ if(typeof provider?.decide!=='function'||(providerName!==undefined&&!['mock','gemini'].includes(providerName))||![readTimeoutMs,providerTimeoutMs].every(n=>Number.isSafeInteger(n)&&n>0&&n<=60000))throw TypeError('server config');
  const repliedSockets=new WeakSet();
  const server=http.createServer({maxHeaderSize:8192,headersTimeout:10000,requestTimeout:Math.max(15000,readTimeoutMs+1000),keepAliveTimeout:1000},(req,res)=>{
   let settled=false,timer,requestId;const abort=new AbortController();
@@ -59,7 +59,7 @@ function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000
     if(settled)return;
     const parsed=parseDecision(value);if(!parsed.ok)return error(502,'MALFORMED_RESPONSE');
     // Per-order invalidity belongs to independent live browser validation.
-    reply(200,{requestId,decision:parsed.decision,...(usage?{usage}:{})});
+    reply(200,{requestId,decision:parsed.decision,...(providerName?{provider:providerName}:{}),...(usage?{usage}:{})});
    },reason=>{
     if(settled)return;const clean=classifyFailure(reason);
     const status={RATE_LIMIT:429,TIMEOUT:504,MALFORMED_RESPONSE:502}[clean.kind]||503;
@@ -77,7 +77,7 @@ function createConfiguredServer(env=process.env,options={}){
  const {createConfiguredProvider}=require('./providers.cjs');
  const config=loadCommanderConfig(env);
  const provider=createConfiguredProvider(config,options);
- return {config,server:createCommanderServer({provider,readTimeoutMs:config.readTimeoutMs,providerTimeoutMs:config.providerTimeoutMs})};
+ return {config,server:createCommanderServer({provider,providerName:config.provider,readTimeoutMs:config.readTimeoutMs,providerTimeoutMs:config.providerTimeoutMs})};
 }
 if(require.main===module){
  try{
