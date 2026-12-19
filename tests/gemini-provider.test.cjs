@@ -21,7 +21,7 @@ test('Gemini selection remains disabled, never reads keys or calls transport unt
  await assert.rejects(provider.decide(context()),kind('CONFIG'));assert.equal(calls,0);
  assert.equal(loadCommanderConfig({}).provider,'mock');
  for(const e of [{COMMANDER_PROVIDER:'gemini',COMMANDER_LIVE_ENABLED:'true'},
-  {COMMANDER_PROVIDER:'gemini',COMMANDER_GEMINI_MAX_REQUESTS:'31'},
+  {COMMANDER_PROVIDER:'gemini',COMMANDER_GEMINI_MAX_REQUESTS:'46'},
   {COMMANDER_PROVIDER:'mock',COMMANDER_LIVE_ENABLED:'true',COMMANDER_GEMINI_FREE_TIER_CONFIRMED:'true'},
   {COMMANDER_PROVIDER:'gemini',COMMANDER_MOCK_FIXTURE:'x.json'},
   {COMMANDER_LIVE_ENABLED:'yes'}])assert.throws(()=>loadCommanderConfig(e),kind('CONFIG'));
@@ -153,12 +153,12 @@ test('Gemini accepts and discards opaque text-part signatures, never accepts tho
  await assert.rejects(configured(async()=>response(data)).decide(context()),kind('MALFORMED_RESPONSE'));
 });
 
-test('30-call session budget survives floor changes; 10s cooldown is global; new sessions get fresh budgets',async()=>{
+test('45-call session budget survives floor changes; 10s cooldown is global; new sessions get fresh budgets',async()=>{
  let time=0,calls=0;const p=configured(async()=>{calls++;return response();},{now:()=>time});
  const c=structuredClone(context());
- for(let i=0;i<30;i++){time=i*10000;c.floorEpoch='floor-'+i;await p.decide(c);}
- await assert.rejects(p.decide(c),kind('BUDGET_EXHAUSTED'));assert.equal(calls,30);
+ for(let i=0;i<45;i++){time=i*10000;c.floorEpoch='floor-'+i;await p.decide(c);}
+ await assert.rejects(p.decide(c),kind('BUDGET_EXHAUSTED'));assert.equal(calls,45);
  const next=structuredClone(context());next.sessionId='new-game';
  time+=9999;await assert.rejects(p.decide(next),e=>kind('RATE_LIMIT')(e)&&e.retryAfterMs===1);
- time++;await p.decide(next);assert.equal(calls,31);
+ time++;await p.decide(next);assert.equal(calls,46);
 });

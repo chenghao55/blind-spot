@@ -26,9 +26,9 @@ function usageFrom(meta){
  if(meta.totalTokenCount!==undefined)usage.totalTokens=meta.totalTokenCount;
  return Object.keys(usage).length?Object.freeze(usage):undefined;
 }
-function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetchImpl=globalThis.fetch,timeoutMs=30000,maxRequests=30,now=()=>Date.now()}={}){
+function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetchImpl=globalThis.fetch,timeoutMs=30000,maxRequests=45,now=()=>Date.now()}={}){
  if(typeof enabled!=='boolean'||typeof freeTierConfirmed!=='boolean'||typeof fetchImpl!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>30000||
-  !Number.isSafeInteger(maxRequests)||maxRequests<1||maxRequests>30||typeof now!=='function'||enabled&&(!freeTierConfirmed||typeof apiKey!=='string'||!apiKey||apiKey.length>512||/[\s\x00-\x1f\x7f]/.test(apiKey)))throw failure('CONFIG');
+  !Number.isSafeInteger(maxRequests)||maxRequests<1||maxRequests>45||typeof now!=='function'||enabled&&(!freeTierConfirmed||typeof apiKey!=='string'||!apiKey||apiKey.length>512||/[\s\x00-\x1f\x7f]/.test(apiKey)))throw failure('CONFIG');
  const sessions=new Map();let busy=false,paused=false,lastStart=-Infinity;
  return Object.freeze({decide(context,signal,metadata={}){
   if(!enabled||!freeTierConfirmed||paused)return Promise.reject(failure('CONFIG'));
