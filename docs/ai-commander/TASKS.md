@@ -131,3 +131,7 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## PATROL-01
 - [x] PATROL-01: seed1819049803 six PATROL/SEARCH_PLAN rejections reproduced and corrected in both validator/executor. Four reachable points suffice for patrol; SEARCH retains full five-point coverage.33 distinct scoped checks pass in batches; details/limits in PATROL_VALIDATION.md.
+
+## Demo handoff roadmap
+- [x] DEMO-HANDOFF: planning and receiving-agent prompt prepared in DEMO_HANDOFF.md (documentation only).
+- [ ] D1–D4: execute roadmap, starting with offline UNKNOWN_CLUE investigation; human playtesting/live API/public release remain explicit gates. See DEMO_HANDOFF.md for acceptance criteria.

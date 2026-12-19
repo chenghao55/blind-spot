@@ -5,6 +5,13 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - DEMO-HANDOFF (2026-12-19, prior HEAD a767758)
+- User requests Demo roadmap and transfer of coding work to Antigravity to reserve this chat for video work. Documentation only; no game/config/API changes.
+- DEMO_HANDOFF.md centralizes current evidence, D1 bug/diagnostics → D2 fixed-seed playtests → D3 usability → D4 verified package; separates offline gameplay/scripted showcase from live Gemini, and marks human/live/deployment gates.
+- Includes initial UNKNOWN_CLUE task, required files/external log path, environment-key caution and pasteable handoff prompt. No agent/tool installation or handover execution performed.
+- Validation: content/diff review; PowerShell: `git diff --check`. Git Bash: `git diff --check`. Exit0; no runtime tests warranted for planning docs.
+- Next: open original repo in receiving tool, paste handoff prompt, start D1 offline. This plan is not live API/publish/deploy approval.
+
 ## Manual checkpoint - PATROL-01 (2026-12-19, prior HEAD 6b296ba)
 - Reproduced all6 original source positions/orders on seed1819049803. Cause: validator AND executor required complete five-point SEARCH for PATROL; original furniture permits4 candidates, removing furniture restores5.
 - PATROL now skips unreachable candidates (nonempty required); SEARCH unchanged. Both planner consumers updated, PATROL_PLAN diagnostic added. Exact fixtures and cause/commands/results centralized in PATROL_VALIDATION.md.
