@@ -6,7 +6,7 @@ const StairsFx = require('../assets/js/stairs-cutscene.js');
 
 test('every stair descent and ascent plays the stairs cutscene, pauses simulation, and skips cleanly', () => {
   const run = boot(20261219);
-  run("$('screen').dispatchClick('tutorial');");
+  run("$('screen').dispatchClick('tutorial'); finishCutscene();");
   assert.equal(run('game.currentFloor'), 3);
 
   // Descent 3F -> 2F starts stairsDown cutscene and pauses runTime

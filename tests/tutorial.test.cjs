@@ -7,7 +7,7 @@ test('3-floor 13-room tutorial covers 20 HP bandage gate, sprint/sound, dash/foo
   const run = boot(20261219);
   assert.match(run("$('panel').innerHTML"), /data-do="tutorial"/);
 
-  run("$('screen').dispatchClick('tutorial');");
+  run("$('screen').dispatchClick('tutorial'); finishCutscene();");
   assert.equal(run('game.mode'), 'PLAYING');
   assert.equal(run('game.tutorial'), true);
   assert.equal(run('game.floors.length'), 3);

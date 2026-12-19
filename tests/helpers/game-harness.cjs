@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 function boot(seed = 20261218, options = {}) {
   const html = readFileSync(require('node:path').join(__dirname, '../../index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 20, 'review harness if runtime script layout changes');
+  assert.equal(scripts.length, 21, 'review harness if runtime script layout changes');
   assert.equal(scripts[0][0], '<script src="commander/room-graph.js"></script>');
   assert.equal(scripts[1][0], '<script src="commander/local-navigation.js"></script>');
   assert.equal(scripts[2][0], '<script src="commander/task-controller.js"></script>');
@@ -75,7 +75,8 @@ function boot(seed = 20261218, options = {}) {
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../../commander/settlement-view.js'), 'utf8'), context);
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../../assets/js/stairs-cutscene.js'), 'utf8'), context, { filename: 'assets/js/stairs-cutscene.js', timeout: 10000 });
   vm.runInContext(readFileSync(require('node:path').join(__dirname, '../../assets/js/exit-cutscene.js'), 'utf8'), context, { filename: 'assets/js/exit-cutscene.js', timeout: 10000 });
-  vm.runInContext(scripts[19][1], context, { filename: 'index.html', timeout: 10000 });
+  vm.runInContext(readFileSync(require('node:path').join(__dirname, '../../assets/js/intro-cutscene.js'), 'utf8'), context, { filename: 'assets/js/intro-cutscene.js', timeout: 10000 });
+  vm.runInContext(scripts[20][1], context, { filename: 'index.html', timeout: 10000 });
   return code => vm.runInContext(code, context, { timeout: 60000 });
 }
 

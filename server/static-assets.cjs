@@ -5,7 +5,8 @@ const routes=new Map([['/',['index.html','text/html; charset=utf-8']],['/index.h
  ...scripts.map(file=>['/commander/'+file,['commander/'+file,'application/javascript; charset=utf-8']]),
  ...['gun-shot.mp3','reload.mp3','knife.mp3','grenade.mp3','hit.mp3','bandage.mp3','ambience.mp3','heart_beat.mp3','bgm.mp3','switch.mp3'].map(file=>['/assets/audio/'+file,['assets/audio/'+file,'audio/mpeg']]),
  ['/assets/js/stairs-cutscene.js',['assets/js/stairs-cutscene.js','application/javascript; charset=utf-8']],
- ['/assets/js/exit-cutscene.js',['assets/js/exit-cutscene.js','application/javascript; charset=utf-8']]]);
+ ['/assets/js/exit-cutscene.js',['assets/js/exit-cutscene.js','application/javascript; charset=utf-8']],
+ ['/assets/js/intro-cutscene.js',['assets/js/intro-cutscene.js','application/javascript; charset=utf-8']]]);
 function getPublicAsset(url){
  const route=routes.get(url.split('?')[0]);if(!route)return null;
  try{return {body:fs.readFileSync(path.join(__dirname,'..',route[0])),type:route[1]};}catch{return null;}

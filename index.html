@@ -633,6 +633,7 @@
   <script src="commander/settlement-view.js"></script>
   <script src="assets/js/stairs-cutscene.js"></script>
   <script src="assets/js/exit-cutscene.js"></script>
+  <script src="assets/js/intro-cutscene.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -2217,6 +2218,7 @@
       game.stats = { kills: 0, visitedRoomIds: new Set(['3:0']), lowestFloor: 3 };
       keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden');
       notice('你現在只有 20 HP，先開門前進尋找繃帶！');
+      startIntroCutscene();
     }
     function finishTutorial() {
       invalidateEnemyRoutes('VICTORY'); sound.stopAll(); sound.stopAmbience();
@@ -2255,6 +2257,7 @@
       game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, grenades: 0, hasPistol: false, weapon: 'knife', lastWeapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
       game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
       if (commanderConfigured) newCommanderSession();
+      startIntroCutscene();
       return true;
     }
     // 3. Shared doors, nearest legal interactions, one-time loot and persistent floors.
@@ -2844,6 +2847,55 @@
       if (game.mode === 'PLAYING') $('hud').classList.remove('hidden');
       if (typeof c.onDone === 'function') c.onDone();
     }
+    const INTRO_FALLBACK_DURATION = 3.2;
+    let introFx = null, introFxFailed = false;
+    function introFxModule() { return typeof BlindSpotIntroFx !== 'undefined' ? BlindSpotIntroFx : null; }
+    function startIntroCutscene() {
+      keys.clear();
+      cancelAction();
+      if (game.player) { game.player.dash = null; game.player.sprinting = false; }
+      const fx = introFxModule();
+      let timeline = null;
+      try { timeline = fx ? fx.createTimeline() : null; } catch { timeline = null; }
+      game.cutscene = { type: 'intro', t: 0, duration: timeline ? timeline.duration : INTRO_FALLBACK_DURATION, onDone: null, timeline };
+      sound.setAmbienceBoost(0.45);
+      $('hud').classList.add('hidden');
+      $('prompt').classList.add('hidden');
+      $('toast').classList.add('hidden');
+      const tip = $('tutorial-tip'); if (tip) tip.classList.add('hidden');
+    }
+    function renderIntroCutscene(c) {
+      const s = c.timeline ? c.timeline.sample(c.t) : null;
+      let drawn = false;
+      if (s && !introFxFailed) {
+        if (!introFx) { try { introFx = introFxModule()?.createRenderer() || null; } catch { introFx = null; } if (!introFx) introFxFailed = true; }
+        if (introFx) {
+          try { drawn = introFx.render(s, width, height); } catch (error) { console.warn('Intro cutscene render failed:', error); introFxFailed = true; drawn = false; }
+          if (drawn) { ctx.imageSmoothingEnabled = true; ctx.drawImage(introFx.canvas, 0, 0, width, height); }
+        }
+      }
+      const rawP = clamp(c.t / c.duration, 0, 1);
+      if (!drawn) {
+        // 2D fallback: faint fluorescent glow pulsing between two slow blinks.
+        ctx.fillStyle = '#04080b'; ctx.fillRect(0, 0, width, height);
+        const open = s ? s.eyeOpen : (rawP < 0.35 ? Math.sin((rawP / 0.35) * Math.PI) * 0.5 : Math.min(1, (rawP - 0.35) / 0.35));
+        const fade = s ? s.fadeOut : clamp((rawP - 0.78) / 0.22, 0, 1);
+        const g = ctx.createRadialGradient(width / 2, height / 2, 10, width / 2, height / 2, Math.min(width, height) * 0.42);
+        g.addColorStop(0, `rgba(214,236,242,${(0.45 * open * (1 - fade)).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, width, height);
+        if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade.toFixed(3)})`; ctx.fillRect(0, 0, width, height); }
+      }
+      const bar = Math.round(height * 0.075);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, bar); ctx.fillRect(0, height - bar, width, bar);
+      const skipAlpha = 0.42 * (1 - clamp((rawP - 0.85) / 0.14, 0, 1));
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.font = '12px monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = `rgba(180,198,204,${skipAlpha.toFixed(3)})`;
+      ctx.fillText('SPACE / CLICK  SKIP', width - 28, height - bar / 2);
+      ctx.restore();
+    }
     const EXIT_FALLBACK_DURATION = 2.6;
     let exitFx = null, exitFxFailed = false;
     function exitFxModule() { return typeof BlindSpotExitFx !== 'undefined' ? BlindSpotExitFx : null; }
@@ -3218,7 +3270,7 @@
     }
     function render() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
-      if (game.cutscene) { if (game.cutscene.type === 'exit') renderExitCutscene(game.cutscene); else renderStairsCutscene(game.cutscene); return; }
+      if (game.cutscene) { if (game.cutscene.type === 'exit') renderExitCutscene(game.cutscene); else if (game.cutscene.type === 'intro') renderIntroCutscene(game.cutscene); else renderStairsCutscene(game.cutscene); return; }
       if (!game.player || game.mode === 'MENU') return;
       const p = game.player, f = floorNow(), boxes = blockers(f), poly = visibility(p, boxes), zoom = viewZoom();
       const shakeAmt = game.shake > 0 ? game.shake * 22 : 0;

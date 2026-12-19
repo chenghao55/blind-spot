@@ -27,7 +27,7 @@ test('createTimeline produces continuous exit walk, door swing 0->open, fadeIn 1
 
 test('tutorial exit triggers exit cutscene, pauses simulation, renders 2D fallback, and finishes on complete/skip', () => {
   const run = boot(20261219);
-  run("$('screen').dispatchClick('tutorial');");
+  run("$('screen').dispatchClick('tutorial'); finishCutscene();");
   run('Object.assign(game.player, { x: 1350, y: 150 }); interact(); finishCutscene();');
   run('Object.assign(game.player, { x: 1350, y: 150 }); interact(); finishCutscene();');
   assert.equal(run('game.currentFloor'), 1);
@@ -52,7 +52,7 @@ test('tutorial exit triggers exit cutscene, pauses simulation, renders 2D fallba
 
 test('normal game exit triggers exit cutscene and skips cleanly to ESCAPED screen', () => {
   const run = boot(20261219);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   run('game.currentFloor = 1; const ex = floorNow().exit; Object.assign(game.player, { x: ex.x, y: ex.y }); interact();');
   assert.ok(run('game.cutscene !== null'));
   assert.equal(run('game.cutscene.type'), 'exit');
