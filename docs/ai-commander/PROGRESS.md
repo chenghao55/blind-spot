@@ -2218,3 +2218,27 @@ Verification:
 Skipped / unverified:
 - Headless Edge screenshot of scratch WebGL preview exited 0 without writing PNG in this environment; shader compilation and lighting should be visually checked in the user's browser.
 - Full `node.exe --test tests/*.test.cjs` hung inside `tests/baseline.test.cjs` (>8 min) and was cancelled; pre-existing baseline stairs lifecycle assertions still expect instant `game.currentFloor` switches without calling `finishCutscene()`.
+
+
+## 2026-12-20 checkpoint — Tutorial, WebGL cutscenes, audio & UI polish (`4ce0760` → `3ee514c`)
+
+Completed and locally committed on `feature/ai-commander`:
+- `4ce0760` — 3-floor 13-room offline tutorial (`tests/tutorial.test.cjs`), summon zone for grenade demo, enemy vision cone in `2F Room 0`.
+- `c31f207`, `4bea79c`, `5c539c5` — WebGL raymarched stairwell cutscene (`assets/js/stairs-cutscene.js`): enclosed to 2 floors with doors on both landings, shadow figure and glance up/down removed, capped to `scales = [0.34, 0.42, 0.5]` and `96` march steps, dark navy-black minimalist palette and clean post-FX.
+- `3a1d081` — Out-of-game fading BGM (`assets/audio/bgm.mp3`, `MENU`/`PAUSED`/`VICTORY`/`GAME_OVER`) and higher in-game ambience (`0.62`).
+- `ea57957` — Trimmed menu hover SFX (`assets/audio/switch.mp3` cut to `0.10s` / `2,781B` via ffmpeg, `findOnset` + menu `sound.unlock()`), removed stair footsteps, boosted stairwell ambience (`2.6×`, cap `2.2`).
+- `1d90943` — Moved `#commander-controls` above `開始遊戲` on main menu (`width: fit-content`, safe rescue in `showPanel`).
+- `d6e925a` — WebGL morning-daylight exit cutscene (`assets/js/exit-cutscene.js`) for both normal game & tutorial exit, fixed end-wall lighting cutoff, `1.2s` whiteout hold, `#white-fade` overlay, `4.5s` BGM fade-in.
+- `3ee514c` — WebGL wake-up blink intro cutscene (`assets/js/intro-cutscene.js`, `6.8s`, two blinks looking at flickering fluorescent ceiling light, black fade-out into `game.arrivalFade`) for both `startGame` and `startTutorial`.
+
+Verification (latest commits):
+- `node.exe --test tests/static-assets.test.cjs` (outside sandbox for loopback socket): **2/2 pass** (350ms).
+- `node.exe --test tests/intro-cutscene.test.cjs tests/exit-cutscene.test.cjs tests/stairs-cutscene.test.cjs tests/tutorial.test.cjs`: **8/8 pass** (2.49s).
+- `node.exe --test tests/commander-status-ui.test.cjs tests/commander-default.test.cjs tests/map-seed-input.test.cjs tests/tutorial.test.cjs`: **10/10 pass** (14.9s).
+
+Remaining (D4 / playtest):
+- Regenerate stale `docs/ai-commander/measurements/m12-2.json` (floor-wide gunfire change).
+- Update `tests/baseline.test.cjs` stairs/start calls to dismiss cutscenes (`finishCutscene()`) and run full offline suite.
+- Add clean Demo packaging check script (excluding `.env*`, keys, `.git`, tests, private logs) and verify extracted offline run.
+- Audit audio licenses before public distribution (`grenade`, `hit`, `bandage`, `ambience`, `heart_beat`, `bgm`, `switch`).
+- External human playtest (3+ testers) and low-spec WebGL visual verification.

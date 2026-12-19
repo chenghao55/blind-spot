@@ -135,3 +135,12 @@ User requested discussion after specification is ready. Use the tracked task/che
 ## Demo handoff roadmap
 - [x] DEMO-HANDOFF: planning and receiving-agent prompt prepared in DEMO_HANDOFF.md (documentation only).
 - [ ] D1–D4: execute roadmap, starting with offline UNKNOWN_CLUE investigation; human playtesting/live API/public release remain explicit gates. See DEMO_HANDOFF.md for acceptance criteria.
+
+## Tutorial, WebGL Cutscenes & Polish (2026-12-20)
+- [x] `TUT-01` (`4ce0760`): 3-floor 13-room offline tutorial with summon zone and vision cone; `tests/tutorial.test.cjs` pass.
+- [x] `FX-STAIRS` (`c31f207`, `4bea79c`, `5c539c5`): Enclosed 2-floor minimalist WebGL stairwell cutscene (`0.5×` / `96` steps); `tests/stairs-cutscene.test.cjs` pass.
+- [x] `AUDIO-UI` (`3a1d081`, `ea57957`, `1d90943`): Fading out-of-game `bgm.mp3`, raised `ambience`, trimmed `switch.mp3` hover SFX, stairs ambience boost, menu Commander bar above Start Game.
+- [x] `FX-EXIT` (`d6e925a`): WebGL morning-daylight exit cutscene with whiteout fade-out and `4.5s` BGM swell; `tests/exit-cutscene.test.cjs` pass.
+- [x] `FX-INTRO` (`3ee514c`): WebGL `6.8s` two-blink wake-up intro cutscene for game & tutorial start; `tests/intro-cutscene.test.cjs` pass.
+- [ ] `D4-BASELINE`: Regenerate `m12-2.json`, update `tests/baseline.test.cjs` for cutscenes (`finishCutscene()`), and run full offline suite.
+- [ ] `D4-PACKAGE`: Clean Demo packaging check script, audio license audit, and offline extracted-directory verification.
