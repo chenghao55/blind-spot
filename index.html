@@ -627,7 +627,8 @@
       viewRooms: 1.5, sightRays: 190, interactionRange: 48,
       magSize: 6, startingAmmo: 0, pistolPickupAmmo: 6, pistolDamage: 25, pistolCooldown: .2, pistolSpread: 2 * Math.PI / 180,
       reloadTime: 1.5, healTime: 2, healAmount: 30, knifeDamage: 35, knifeRange: 45,
-      knifeArc: 70 * Math.PI / 180, knifeCooldown: .6, knifeStealthKill: true, ammoChance: .35, medChance: .20, pistolChance: .10, emptyChance: .35,
+      knifeArc: 70 * Math.PI / 180, knifeCooldown: .35, knifeStealthKill: true, ammoChance: .35, medChance: .20, pistolChance: .10, grenadeChance: .10, emptyChance: .25,
+      grenadeFuse: 1.6, grenadeRange: 240, grenadeSpeed: 360, grenadeFriction: 2.6, grenadeBounce: .55, grenadeRadius: 5, grenadeBlastRadius: 130, grenadeDamage: 100,
       ammoMin: 1, ammoMax: 2, furnitureMin: 2, furnitureMax: 4, searchableFurnitureChance: .25,
       furniturePlacementAttempts: 50, furnitureGap: 26, furnitureWallMargin: 26,
       furnitureAnchorClearance: 20, doorwayCoverChance: .8, enemySpawnSamples: 48,
@@ -650,7 +651,7 @@
     const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
     const GAME_VERSION = 'v1.0.0';
     const TAU = Math.PI * 2, SIZE = CONFIG.grid * CONFIG.room, TOTAL_ROOMS = CONFIG.floors * CONFIG.grid ** 2;
-    const game = { mode: 'MENU', floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], footsteps: [], toast: null, interactable: null };
+    const game = { mode: 'MENU', floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null };
     const keys = new Set(), mouse = { x: 0, y: 0 }, camera = { x: 0, y: 0 };
     // External MP3 files are fetched and decoded after a user gesture. Audio is optional:
     // network, browser, or decode failures never block controls, timers, or combat.
@@ -1593,7 +1594,7 @@
     }
     // 1. Shell, menus, loop and HUD.
     function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; refreshCommanderStatus(); }
-    const controlsHTML = `<div class="manual"><div class="eyebrow">FIELD MANUAL / 操作說明</div><h2>看清，再前進。</h2><div class="controls"><b>W A S D</b><span>移動；Shift 衝刺，中斷換彈與包紮</span><b>Space</b><span>朝移動方向突進；中斷換彈與包紮，突進中不能攻擊</span><b>滑鼠 / 左鍵</b><span>瞄準 / 單擊攻擊（按住不連射）</span><b>E</b><span>操作最近的門、搜尋家具、使用樓梯或逃出</span><b>R / F</b><span>換彈 1.5 秒 / 繃帶治療 2 秒，可正常走路</span><b>V</b><span>切換刀／手槍（需搜尋取得）；切武器中斷動作</span><b>Esc</b><span>暫停 / 恢復</span></div><p class="note">從 ${CONFIG.floors}F 尋找下樓梯，到 1F 綠色出口旁按 E。擊殺不是通關條件。開局房間與每次下樓抵達的房間不生成敵人。<br>主畫面視野之外完全黑暗；家具、牆壁與關門會擋住視線及子彈。守衛不會離開原房。<br>小地圖記錄目前樓層已走過的房間，以及親眼看見的門、樓梯與出口。<br>初始持刀；搜尋書桌與衣櫥可找到手槍、彈藥或繃帶。每件只能搜一次，也可能沒有物資。<br>近戰從敵人視野外命中可一擊必殺。<br>角色周圍的短弧提示視野外腳步的大致方位；守衛移動才出現，家具會減弱提示，牆壁與關門會隔絕。<br>繃帶完成包紮才消耗；衝刺會中斷包紮。</p><div class="buttons"><button data-do="back">返回 Back</button></div></div>`;
+    const controlsHTML = `<div class="manual"><div class="eyebrow">FIELD MANUAL / 操作說明</div><h2>看清，再前進。</h2><div class="controls"><b>W A S D</b><span>移動；Shift 衝刺，中斷換彈與包紮</span><b>Space</b><span>朝移動方向突進；中斷換彈與包紮，突進中不能攻擊</span><b>滑鼠 / 左鍵</b><span>瞄準 / 單擊攻擊（按住不連射）</span><b>E</b><span>操作最近的門、搜尋家具、使用樓梯或逃出</span><b>R / F</b><span>換彈 1.5 秒 / 繃帶治療 2 秒，可正常走路</span><b>V / G</b><span>切換刀／手槍；按 G 掏出手雷（左鍵投擲，會自傷且會彈牆）</span><b>Esc</b><span>暫停 / 恢復</span></div><p class="note">從 ${CONFIG.floors}F 尋找下樓梯，到 1F 綠色出口旁按 E。擊殺不是通關條件。開局房間與每次下樓抵達的房間不生成敵人。<br>主畫面視野之外完全黑暗；家具、牆壁與關門會擋住視線及子彈。守衛不會離開原房。<br>小地圖記錄目前樓層已走過的房間，以及親眼看見的門、樓梯與出口。<br>初始持刀；搜尋書桌與衣櫥可找到手槍、彈藥、繃帶或手雷。每件只能搜一次，也可能沒有物資。<br>近戰從敵人視野外命中可一擊必殺。<br>角色周圍的短弧提示視野外腳步的大致方位；守衛移動才出現，家具會減弱提示，牆壁與關門會隔絕。<br>繃帶完成包紮才消耗；衝刺會中斷包紮。</p><div class="buttons"><button data-do="back">返回 Back</button></div></div>`;
     const MAX_MAP_SEED = 4294967295;
     let configuredMapSeedRaw = '';
     const escapeAttr = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1627,13 +1628,13 @@
         status.textContent = `無法自動複製，請手動選取：${text}`;
       }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">操作說明 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">操作說明 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">操作說明 Controls</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
     function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
     function showControls() { controlsReturn = game.mode; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } showPanel(controlsHTML); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
-    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
+    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); game.grenades = []; game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
     function exportCommanderSession() {
       if (!['GAME_OVER','VICTORY'].includes(game.mode)) return;
       const result=BlindSpotSettlement.downloadSession(commanderSession?.log);
@@ -1779,8 +1780,8 @@
       if (!parsed.ok) { showMapSeedError(parsed.error); return false; }
       showMapSeedError('');
       invalidateEnemyRoutes('RESTART'); sound.stopAll();
-      const { floors, spawn, seed } = buildBuilding(parsed.seed); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.footsteps = []; game.toast = null; game.interactable = null;
-      game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, hasPistol: false, weapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
+      const { floors, spawn, seed } = buildBuilding(parsed.seed); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null;
+      game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, grenades: 0, hasPistol: false, weapon: 'knife', lastWeapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
       game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
       if (commanderConfigured) newCommanderSession();
       return true;
@@ -1806,10 +1807,11 @@
     function loot(o) {
       if (o.searched) return; o.searched = true; const p = game.player;
       const pistolWeight = p.hasPistol ? 0 : CONFIG.pistolChance;
-      const r = Math.random() * (CONFIG.ammoChance + CONFIG.medChance + pistolWeight + CONFIG.emptyChance);
+      const r = Math.random() * (CONFIG.ammoChance + CONFIG.medChance + pistolWeight + CONFIG.grenadeChance + CONFIG.emptyChance);
       if (r < CONFIG.ammoChance) { const n = int(CONFIG.ammoMin, CONFIG.ammoMax); p.reserveAmmo += n; notice(`找到 ${n} 發子彈`); }
       else if (r < CONFIG.ammoChance + CONFIG.medChance) { p.medkits++; notice('找到 1 份繃帶'); }
       else if (r < CONFIG.ammoChance + CONFIG.medChance + pistolWeight) { p.hasPistol = true; p.mag = Math.min(CONFIG.magSize, CONFIG.pistolPickupAmmo); notice(`找到手槍（含 ${p.mag} 發子彈）— 按 V 切換`); }
+      else if (r < CONFIG.ammoChance + CONFIG.medChance + pistolWeight + CONFIG.grenadeChance) { p.grenades++; notice('找到 1 顆手雷 — 按 G 掏出'); }
       else notice('沒有找到物資');
     }
     function interact() {
@@ -1822,7 +1824,7 @@
         const landings = [o.toPosition, ...[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(a => ({ x: anchor.x + Math.cos(a) * 28, y: anchor.y + Math.sin(a) * 28 }))];
         const landing = landings.find(q => canStand(q, game.player.radius, boxes, destination.enemies));
         if (!landing) { notice('樓梯另一端有人擋路'); return; }
-        invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
+        invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.grenades = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
       } else if (candidate.type === 'exit') finish(true);
     }
     // 4. Actual visibility polygon: uniform rays plus exact blocker corner rays.
@@ -1850,7 +1852,16 @@
       if (type === 'reload') sound.play('reload', CONFIG.reloadVolume);
     }
     function cancelAction() { const p = game.player; if (p.action?.type === 'reload') sound.stopReload(); p.action = null; }
-    function switchWeapon(weapon) { const p = game.player; if (weapon === 'pistol' && !p.hasPistol) { notice('尚未找到手槍 — 搜尋書桌或衣櫥'); return; } if (p.weapon !== weapon) { cancelAction(); p.weapon = weapon; } }
+    function switchWeapon(weapon) {
+      const p = game.player;
+      if (weapon === 'pistol' && !p.hasPistol) { notice('尚未找到手槍 — 搜尋書桌或衣櫥'); return; }
+      if (weapon === 'grenade' && p.grenades <= 0) { notice('沒有手雷 — 搜尋書桌或衣櫥'); return; }
+      if (p.weapon !== weapon) {
+        if (weapon === 'grenade' && p.weapon !== 'grenade') p.lastWeapon = p.weapon;
+        else if (weapon === 'knife' || weapon === 'pistol') p.lastWeapon = weapon;
+        cancelAction(); p.weapon = weapon;
+      }
+    }
     function damageEnemy(e, amount) {
       if (e.hp <= 0) return;
       const previousHp = e.hp;
@@ -1879,9 +1890,67 @@
       const offset = angleDiff(Math.atan2(target.y - sweep.y, target.x - sweep.x), sweep.angle);
       return sweep.angle + clamp(offset, -sweep.arc / 2, sweep.arc / 2);
     }
+    function throwGrenade() {
+      const p = game.player, f = floorNow(), boxes = blockers(f);
+      if (p.grenades <= 0) { notice('沒有手雷 — 搜尋書桌或衣櫥'); p.weapon = p.lastWeapon && p.lastWeapon !== 'grenade' ? p.lastWeapon : 'knife'; return; }
+      const zoom = viewZoom(), worldMouse = { x: camera.x + (mouse.x - width / 2) / zoom, y: camera.y + (mouse.y - height / 2) / zoom };
+      const dist = clamp(distance(p, worldMouse), 32, CONFIG.grenadeRange);
+      const speed = Math.min(CONFIG.grenadeSpeed, dist * CONFIG.grenadeFriction);
+      const spawnOffset = 14;
+      const ahead = { x: p.x + Math.cos(p.facing) * spawnOffset, y: p.y + Math.sin(p.facing) * spawnOffset };
+      const origin = canStand(ahead, CONFIG.grenadeRadius, boxes) ? ahead : { x: p.x, y: p.y };
+      game.grenades.push({ x: origin.x, y: origin.y, vx: Math.cos(p.facing) * speed, vy: Math.sin(p.facing) * speed, fuse: CONFIG.grenadeFuse, maxFuse: CONFIG.grenadeFuse, radius: CONFIG.grenadeRadius });
+      p.grenades--;
+      if (p.grenades <= 0) p.weapon = p.lastWeapon && p.lastWeapon !== 'grenade' ? p.lastWeapon : 'knife';
+    }
+    function detonateGrenade(g, f, boxes) {
+      game.effects.push({ type: 'blast', x: g.x, y: g.y, range: CONFIG.grenadeBlastRadius, time: .3, maxTime: .3 });
+      emitSoundFrom('GUNFIRE', { x: g.x, y: g.y });
+      const radius = CONFIG.grenadeBlastRadius;
+      for (const e of [...f.enemies]) {
+        if (e.hp <= 0) continue;
+        const d = distance(g, e);
+        if (d <= radius && lineClear(g, e, boxes)) {
+          const dmg = Math.max(1, Math.round(CONFIG.grenadeDamage * (1 - d / radius)));
+          damageEnemy(e, dmg);
+        }
+      }
+      const p = game.player;
+      if (p && p.hp > 0 && game.mode === 'PLAYING') {
+        const dp = distance(g, p);
+        if (dp <= radius && lineClear(g, p, boxes)) {
+          const dmg = Math.max(1, Math.round(CONFIG.grenadeDamage * (1 - dp / radius)));
+          hurtPlayer(dmg);
+        }
+      }
+    }
+    function updateGrenades(dt, f, boxes) {
+      const remaining = [];
+      for (const g of game.grenades) {
+        const moveDist = Math.hypot(g.vx, g.vy) * dt;
+        const steps = Math.max(1, Math.ceil(moveDist / 6));
+        const sub = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          const nx = { x: g.x + g.vx * sub, y: g.y };
+          if (canStand(nx, g.radius, boxes)) g.x = nx.x; else g.vx = -g.vx * CONFIG.grenadeBounce;
+          const ny = { x: g.x, y: g.y + g.vy * sub };
+          if (canStand(ny, g.radius, boxes)) g.y = ny.y; else g.vy = -g.vy * CONFIG.grenadeBounce;
+        }
+        const drag = Math.exp(-CONFIG.grenadeFriction * dt);
+        g.vx *= drag; g.vy *= drag;
+        if (Math.hypot(g.vx, g.vy) < 4) { g.vx = 0; g.vy = 0; }
+        g.fuse -= dt;
+        if (g.fuse <= 0) {
+          detonateGrenade(g, f, boxes);
+          if (game.mode !== 'PLAYING') return;
+        } else remaining.push(g);
+      }
+      game.grenades = remaining;
+    }
     function attack() {
       if (game.mode !== 'PLAYING') return; const p = game.player; updateFacing();
       if (p.dash || sprintHeld() && moving() || p.action) return;
+      if (p.weapon === 'grenade') { throwGrenade(); return; }
       const f = floorNow(), boxes = blockers(f), enemies = f.enemies.filter(e => e.hp > 0);
       if (p.weapon === 'pistol') {
         if (p.pistolTimer > 0) return;
@@ -2178,6 +2247,7 @@
       game.stats.visitedRoomIds.add(`${game.currentFloor}:${roomAt(p.x, p.y)}`);
       // Existing effects expire before new shots so even a slow frame shows muzzle flashes.
       game.effects = game.effects.filter(e => (e.time -= dt) > 0); game.footsteps = game.footsteps.filter(h => (h.time -= dt) > 0); if (game.toast && (game.toast.time -= dt) <= 0) game.toast = null;
+      updateGrenades(dt, f, boxes); if (game.mode !== 'PLAYING') return;
       updateEnemies(dt, boxes); if (game.mode === 'PLAYING') commanderFloor?.pump(); game.interactable = interactionCandidates()[0] || null; discoverMap(boxes);
     }
     // The map remembers visited rooms and landmarks actually seen through the same
@@ -2340,6 +2410,11 @@
         // Both hands wrapping
         ctx.fillStyle = '#b9cbd2';
         ctx.beginPath(); ctx.arc(7, -5.2 - wrap * 1.4, 2.5, 0, TAU); ctx.arc(rx - 1, ry + (wrap >= 0 ? 1.8 : -1.8), 2.5, 0, TAU); ctx.fill();
+      } else if (player && a.weapon === 'grenade') {
+        ctx.fillStyle = '#4e5b4f'; ctx.strokeStyle = '#9aa896'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(10, 2.5, 4.6, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c4b882'; ctx.fillRect(9, -3.2, 2.5, 2.5);
+        ctx.fillStyle = '#b9cbd2'; ctx.beginPath(); ctx.arc(7.5, 5.2, 2.5, 0, TAU); ctx.fill();
       } else if (player && a.weapon === 'knife') {
         const swingAge = a.knifeTimer > 0 ? CONFIG.knifeCooldown - a.knifeTimer : 1;
         if (swingAge < .26) {
@@ -2455,7 +2530,36 @@
       }
       for (const o of f.furniture) drawFurniture(o);
       for (const e of f.enemies) drawActor(e);
-      for (const e of game.effects) { ctx.strokeStyle = e.enemy ? '#e2a178' : '#e4d8b2'; ctx.lineWidth = 1.3; ctx.beginPath(); if (e.type === 'bullet') { ctx.moveTo(e.x, e.y); ctx.lineTo(e.tx, e.ty); } else { ctx.strokeStyle = '#b1d4dc'; ctx.arc(e.x, e.y, e.range, e.angle - e.arc / 2, e.angle + e.arc / 2); } ctx.stroke(); }
+      if (game.mode === 'PLAYING' && p.weapon === 'grenade' && p.grenades > 0) {
+        const wm = { x: camera.x + (mouse.x - width / 2) / zoom, y: camera.y + (mouse.y - height / 2) / zoom };
+        const aimDist = clamp(distance(p, wm), 32, CONFIG.grenadeRange);
+        const hit = cast(p, p.facing, aimDist, boxes, []);
+        ctx.save(); ctx.strokeStyle = 'rgba(154,196,178,0.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(hit.x, hit.y); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(196,184,130,0.7)'; ctx.beginPath(); ctx.arc(hit.x, hit.y, 7, 0, TAU); ctx.stroke(); ctx.restore();
+      }
+      for (const g of game.grenades) {
+        const warn = g.fuse < .5 && Math.floor(g.fuse * 14) % 2 === 0;
+        const pct = Math.max(0, g.fuse / g.maxFuse);
+        ctx.fillStyle = warn ? '#cf6b63' : '#566458'; ctx.strokeStyle = warn ? '#f4c5bd' : '#a9b8a4'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(g.x, g.y, g.radius, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = warn ? '#f08a7e' : 'rgba(196,184,130,0.75)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(g.x, g.y, g.radius + 4, -Math.PI / 2, -Math.PI / 2 + TAU * pct); ctx.stroke();
+      }
+      for (const e of game.effects) {
+        if (e.type === 'blast') {
+          const p_ = 1 - Math.max(0, e.time / e.maxTime), r_ = Math.max(8, e.range * p_);
+          ctx.fillStyle = `rgba(235,178,120,${(.28 * (1 - p_)).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(e.x, e.y, r_, 0, TAU); ctx.fill();
+          ctx.strokeStyle = `rgba(248,220,170,${(.85 * (1 - p_)).toFixed(3)})`; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(e.x, e.y, r_, 0, TAU); ctx.stroke();
+        } else {
+          ctx.strokeStyle = e.enemy ? '#e2a178' : '#e4d8b2'; ctx.lineWidth = 1.3; ctx.beginPath();
+          if (e.type === 'bullet') { ctx.moveTo(e.x, e.y); ctx.lineTo(e.tx, e.ty); }
+          else { ctx.strokeStyle = '#b1d4dc'; ctx.arc(e.x, e.y, e.range, e.angle - e.arc / 2, e.angle + e.arc / 2); }
+          ctx.stroke();
+        }
+      }
       if (p.flash > 0) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.facing); ctx.fillStyle = '#f4d49b'; ctx.beginPath(); ctx.moveTo(23, -2); ctx.lineTo(34, -5); ctx.lineTo(30, 1); ctx.lineTo(34, 5); ctx.lineTo(23, 2); ctx.fill(); ctx.restore(); }
       // A range falloff remains inside the visibility clip and never reveals unseen geometry.
       const grad = ctx.createRadialGradient(p.x, p.y, 30, p.x, p.y, CONFIG.room * CONFIG.viewRooms); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(.65, 'rgba(0,0,0,.12)'); grad.addColorStop(1, 'rgba(0,0,0,.85)'); ctx.fillStyle = grad; ctx.fillRect(p.x - 500, p.y - 500, 1000, 1000);
@@ -2508,7 +2612,7 @@
     function updateHUD() {
       drawMinimap();
       const p = game.player; $('floor').textContent = `${game.currentFloor}F`; $('health').textContent = `HP ${Math.ceil(p.hp)} / ${CONFIG.hp}`; $('hp-fill').style.width = `${p.hp / CONFIG.hp * 100}%`;
-      $('gear').innerHTML = `<span class="small">${p.weapon === 'pistol' ? 'PISTOL / 手槍' : 'KNIFE / 刀'}</span><br><strong>${p.hasPistol ? p.mag.toString().padStart(2, '0') : '—'}</strong> / ${p.reserveAmmo.toString().padStart(2, '0')}<br>繃帶 ${p.medkits} &nbsp; · &nbsp; ${p.hasPistol ? '手槍 ✓ · V 切換' : '手槍未取得'}`;
+      $('gear').innerHTML = `<span class="small">${p.weapon === 'grenade' ? 'GRENADE / 手雷' : p.weapon === 'pistol' ? 'PISTOL / 手槍' : 'KNIFE / 刀'}</span><br><strong>${p.weapon === 'grenade' ? p.grenades.toString().padStart(2, '0') : p.hasPistol ? p.mag.toString().padStart(2, '0') : '—'}</strong> / ${p.reserveAmmo.toString().padStart(2, '0')}<br>繃帶 ${p.medkits} &nbsp; · &nbsp; 手雷 ${p.grenades} &nbsp; · &nbsp; ${p.hasPistol ? 'V 切換' : '手槍未取得'}`;
       $('gear').innerHTML += `<br><span class="small">SPACE 突進 · ${p.dash ? '突進中' : p.dashCooldown > 0 ? `${p.dashCooldown.toFixed(1)}s` : '就緒'}</span>`;
       const it = game.interactable; $('prompt').classList.toggle('hidden', !it || game.mode !== 'PLAYING'); if (it) $('prompt').textContent = it.label;
       $('toast').classList.toggle('hidden', !game.toast); if (game.toast) $('toast').textContent = game.toast.text;
@@ -2518,10 +2622,10 @@
     window.addEventListener('resize', resize);
     window.addEventListener('keydown', e => {
       if (e.target?.id === 'map-seed-input') return;
-      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'Escape', 'Space'].includes(e.code)) e.preventDefault();
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'KeyG', 'Escape', 'Space'].includes(e.code)) e.preventDefault();
       if (e.code === 'Escape' && !e.repeat) { if (game.mode === 'PLAYING') pause(); else if (game.mode === 'PAUSED') resume(); return; }
       if (game.mode !== 'PLAYING') return; keys.add(e.code); if (e.repeat) return;
-      switch (e.code) { case 'Space': startDash(); break; case 'KeyE': interact(); break; case 'KeyR': beginAction('reload'); break; case 'KeyF': beginAction('heal'); break; case 'KeyV': switchWeapon(game.player.weapon === 'knife' ? 'pistol' : 'knife'); break; }
+      switch (e.code) { case 'Space': startDash(); break; case 'KeyE': interact(); break; case 'KeyR': beginAction('reload'); break; case 'KeyF': beginAction('heal'); break; case 'KeyV': switchWeapon(game.player.weapon === 'knife' ? 'pistol' : 'knife'); break; case 'KeyG': switchWeapon(game.player.weapon === 'grenade' ? (game.player.lastWeapon || 'knife') : 'grenade'); break; }
     });
     window.addEventListener('keyup', e => keys.delete(e.code)); window.addEventListener('blur', () => { keys.clear(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }); canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; attack(); } }); canvas.addEventListener('contextmenu', e => e.preventDefault());
