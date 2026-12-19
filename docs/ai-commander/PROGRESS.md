@@ -5,6 +5,17 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - SEED-UI-01 (2026-12-19, prior HEAD 02297d3)
+- Implemented optional map seed input + blank-for-random using existing `buildBuilding(seed)`, `game.mapSeed`, and JSON `metadata.mapSeed` (no parallel seed system, no backend/AI/prompt/generation-rule changes).
+- Main menu adds `#map-seed-input` (`0`–`4294967295` decimal integer only; `0` valid; blank/whitespace = random) with `#map-seed-error` blocking start on invalid input, plus concise replay-scope note. `keydown` ignores events targeting `#map-seed-input`.
+- Pause panel displays actual `game.mapSeed` with `#pause-seed-status` copy button (clipboard with manual-select fallback) and concise scope note. Restart reuses current optional seed setting (same seed if filled, random if blank) and `restart-confirm` reflects it.
+- Limitations: initial-map reconstruction only (not full replay of player inputs, random combat, or AI replies). Seed setting is never sent to Gemini.
+- Tests:
+  - PowerShell: `node.exe --test tests/map-seed-input.test.cjs tests/tactical-diagnostics.test.cjs tests/session-export.test.cjs tests/commander-default.test.cjs`
+  - Git Bash: `node.exe --test tests/map-seed-input.test.cjs tests/tactical-diagnostics.test.cjs tests/session-export.test.cjs tests/commander-default.test.cjs`
+  - Result: 15 passed / 0 failed, 10053.5549ms. Covers blank/whitespace random, fixed seed determinism & restart reuse, seed `0` & `4294967295`, invalid inputs blocking start, pause seed display/copy fallback, JSON `metadata.mapSeed` export, and Commander context isolation.
+- Next: reload browser to use map seed input; no push, deployment, or real API calls.
+
 ## Manual checkpoint - WORKFLOW-01 (2026-12-19, prior HEAD 052b6c2)
 - User authorized AGENTS.md Token-efficient workflow, progress update and local commit; clean original feature/ai-commander, manual session.
 - Read instructions/latest checkpoint once; targeted specs on demand, reuse unchanged context, expand for dependencies/uncertainty. Centralize task details with short TASKS links; restrict other doc edits to actual contract changes.
