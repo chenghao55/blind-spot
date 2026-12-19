@@ -568,6 +568,8 @@
     .bind-btn { min-width:86px; padding:5px 10px; text-align:center; font:12px monospace; color:var(--blue); background:#162025; border:1px solid #43545b; }
     .bind-btn.listening { color:#0b171c; background:#a8c7ce; border-color:#a8c7ce; font-weight:bold; }
     .bind-status { font-size:12px; color:#8e9b9f; min-height:1.4em; margin:4px 0 0; }
+    #tutorial-tip { position:absolute; top:24px; left:50%; transform:translateX(-50%); max-width:min(680px, calc(100% - 340px)); padding:10px 18px; background:rgba(8,13,17,.92); border:1px solid var(--blue); color:var(--ink); font-size:calc(18px*var(--corner-scale, 1)); line-height:1.45; text-align:center; letter-spacing:.5px; pointer-events:none; }
+    #tutorial-tip b { color:var(--blue); font-family:monospace; }
   </style>
 </head>
 
@@ -582,6 +584,7 @@
       </div>
       <div class="badge gear" id="gear"></div>
     </div>
+    <div id="tutorial-tip" class="hidden" role="status"></div>
     <div id="toast" class="hidden" role="status"></div>
     <div id="prompt" class="hidden"></div>
     <div id="action" class="hidden"><span id="action-label"></span>
@@ -657,7 +660,7 @@
     const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
     const GAME_VERSION = 'v1.0.0';
     const TAU = Math.PI * 2, SIZE = CONFIG.grid * CONFIG.room, TOTAL_ROOMS = CONFIG.floors * CONFIG.grid ** 2;
-    const game = { mode: 'MENU', floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null, hitMarker: 0, hitKill: false, shake: 0 };
+    const game = { mode: 'MENU', tutorial: false, floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null, hitMarker: 0, hitKill: false, shake: 0 };
     const keys = new Set(), mouse = { x: 0, y: 0 }, camera = { x: 0, y: 0 };
     // External MP3 files are fetched and decoded after a user gesture. Audio is optional:
     // network, browser, or decode failures never block controls, timers, or combat.
@@ -1890,7 +1893,7 @@
         }
       } catch { /* unsupported environment */ }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button type="button" data-do="fullscreen">全螢幕</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
     function resume() { game.mode = 'PLAYING'; sound.unlock(); sound.startAmbience(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
@@ -1924,7 +1927,7 @@
           showPanel(renderControlsHTML());
           break;
         case 'fullscreen': toggleFullscreen(); break;
-        case 'copy-seed': copyMapSeed(); break; case 'export-session': exportCommanderSession(); break; case 'start': startGame(); break; case 'menu': menu(); break; case 'resume': resume(); break; case 'controls': controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; rebindingAction = null; showControls(); break; case 'back': rebindingAction = null; controlsReturn === 'MENU' ? menu() : pausePanel(); break; case 'restart-confirm': { confirmRestart = true; const parsed = parseMapSeedInput(configuredMapSeedRaw); const msg = parsed.ok && parsed.seed !== undefined ? `目前進度將消失，將使用種子碼 ${parsed.seed} 重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。` : '目前進度將消失，整棟大樓會重新隨機生成。'; showPanel(`<div class="eyebrow">CONFIRM RESTART</div><h2>放棄這次逃生？</h2><p class="lead">${msg}</p><div class="buttons"><button data-do="resume">取消，繼續遊戲</button><button data-do="start">確認重新開始</button></div>`); break; } } });
+        case 'copy-seed': copyMapSeed(); break; case 'export-session': exportCommanderSession(); break; case 'tutorial': startTutorial(); break; case 'start': startGame(); break; case 'menu': menu(); break; case 'resume': resume(); break; case 'controls': controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; rebindingAction = null; showControls(); break; case 'back': rebindingAction = null; controlsReturn === 'MENU' ? menu() : pausePanel(); break; case 'restart-confirm': { if (game.tutorial) { startTutorial(); break; } confirmRestart = true; const parsed = parseMapSeedInput(configuredMapSeedRaw); const msg = parsed.ok && parsed.seed !== undefined ? `目前進度將消失，將使用種子碼 ${parsed.seed} 重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。` : '目前進度將消失，整棟大樓會重新隨機生成。'; showPanel(`<div class="eyebrow">CONFIRM RESTART</div><h2>放棄這次逃生？</h2><p class="lead">${msg}</p><div class="buttons"><button data-do="resume">取消，繼續遊戲</button><button data-do="start">確認重新開始</button></div>`); break; } } });
     // 2. Connected building, physical walls, reserved indoor routes and validation.
     function makeFloor(number) {
       const f = { number, rooms: Array.from({ length: 25 }, (_, id) => ({ id, links: [] })), walls: [], doors: [], furniture: [], enemies: [], stairs: [], exit: null, discovered: new Set() };
@@ -2055,12 +2058,123 @@
       let state=seed;const old=mapRng;mapRng=()=>{let z=state+=0x6D2B79F5;z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61);return ((z^z>>>14)>>>0)/4294967296;};
       try{return {...buildBuildingContents(),seed};}finally{mapRng=old;}
     }
+    function makeTutorialFloor(number, count) {
+      const s = CONFIG.room, w = CONFIG.wall, dw = CONFIG.doorWidth, seg = (s - dw) / 2;
+      const f = { number, rooms: Array.from({ length: 25 }, (_, id) => ({ id, links: [] })), walls: [], doors: [], furniture: [], enemies: [], stairs: [], exit: null, discovered: new Set() };
+      for (let i = 0; i < count; i++) {
+        if (i > 0) f.rooms[i].links.push(i - 1);
+        if (i < count - 1) f.rooms[i].links.push(i + 1);
+      }
+      // Top & bottom outer walls for corridor
+      f.walls.push({ x: 0, y: -w / 2, w: count * s, h: w });
+      f.walls.push({ x: 0, y: s - w / 2, w: count * s, h: w });
+      // Left & right end walls
+      f.walls.push({ x: -w / 2, y: 0, w, h: s });
+      f.walls.push({ x: count * s - w / 2, y: 0, w, h: s });
+      // Split walls with closed doors between adjacent rooms
+      for (let i = 0; i < count - 1; i++) {
+        const x = (i + 1) * s;
+        f.walls.push({ x: x - w / 2, y: 0, w, h: seg });
+        f.walls.push({ x: x - w / 2, y: seg + dw, w, h: seg });
+        f.doors.push({ id: `${number}-d${i}-${i + 1}`, roomA: i, roomB: i + 1, x, y: s / 2, vertical: true, open: false, bounds: { x: x - w / 2, y: seg, w, h: dw } });
+      }
+      return f;
+    }
+    function buildTutorial() {
+      const f1 = makeTutorialFloor(1, 3);
+      const f2 = makeTutorialFloor(2, 5);
+      const f3 = makeTutorialFloor(3, 5);
+      const addFurn = (f, id, roomId, type, x, y, w, h, tutorialLoot = null) => {
+        f.furniture.push({ id, roomId, type, bounds: { x, y, w, h }, searchable: !!tutorialLoot, searched: false, tutorialLoot });
+      };
+      // 3F Room 0: spawn low HP (20), movement, vision cone & open door
+      addFurn(f3, 't3-desk0', 0, 'desk', 165, 68, 72, 42, null);
+      // 3F Room 1: 10 bandages, door to Room 2 unlocks once HP === 100
+      addFurn(f3, 't3-ward1', 1, 'wardrobe', 420, 46, 58, 48, 'medkit10');
+      const d12_3 = f3.doors.find(d => d.roomA === 1 && d.roomB === 2);
+      if (d12_3) d12_3.tutorialGate = 'fullHp';
+      // 3F Room 2: sprint (Shift) & sound radius practice
+      addFurn(f3, 't3-sofa2', 2, 'sofa', 710, 62, 80, 40, null);
+      // 3F Room 3: dash (Space) & occluded footstep cues behind furniture divider (walls block footsteps entirely)
+      addFurn(f3, 't3-shelf3', 3, 'shelf', 908, 92, 284, 24, null);
+      f3.enemies.push({ id: 't3-footstep', roomId: 3, x: 960, y: 60, radius: CONFIG.enemyRadius, hp: CONFIG.enemyHp, angle: 0, state: 'patrol', aim: 0, cooldown: 999, target: { x: 1155, y: 60 }, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0, tutorialFootstep: true });
+      // 3F Room 4 <-> 2F Room 0 stairs
+      f3.stairs.push({ id: 'tut-stairs-3-2', x: 1350, y: 150, roomId: 4, toFloor: 2, toPosition: { x: 75, y: 150 } });
+      f2.stairs.push({ id: 'tut-stairs-3-2', x: 75, y: 150, roomId: 0, toFloor: 3, toPosition: { x: 1350, y: 186 } });
+      // 2F Room 0: normal knife attack (stationary enemy facing player -> 2 normal hits = 70 >= 50 HP)
+      f2.enemies.push({ id: 't2-knife-dummy', roomId: 0, x: 205, y: 150, radius: CONFIG.enemyRadius, hp: CONFIG.enemyHp, angle: Math.PI, state: 'patrol', aim: 0, cooldown: 999, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0, tutorialDummy: true, tutorialShowVision: true });
+      // 2F Room 1: knife stealth kill (cover + patrolling guard; spotted -> reset to entrance)
+      addFurn(f2, 't2-sofa1', 1, 'sofa', 405, 128, 92, 44, null);
+      f2.enemies.push({ id: 't2-stealth', roomId: 1, x: 525, y: 110, radius: CONFIG.enemyRadius, hp: CONFIG.enemyHp, angle: -Math.PI / 2, state: 'patrol', aim: 0, cooldown: 0, target: { x: 525, y: 225 }, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0, tutorialStealth: true, tutorialResetX: 345, tutorialResetY: 150, tutorialPatrolX: 525 });
+      // 2F Room 2: empty pistol + 6 ammo -> learn reload (door unlocks once mag > 0)
+      addFurn(f2, 't2-pis2', 2, 'desk', 735, 48, 72, 42, 'emptyPistol');
+      addFurn(f2, 't2-ammo2', 2, 'desk', 735, 210, 72, 42, 'ammo6');
+      const d23_2 = f2.doors.find(d => d.roomA === 2 && d.roomB === 3);
+      if (d23_2) d23_2.tutorialGate = 'reloaded';
+      // 2F Room 3: shooting range with 6 stationary targets; emptying mag opens door to Room 4
+      const targetCoords = [[1075, 65], [1125, 65], [1150, 118], [1150, 182], [1125, 235], [1075, 235]];
+      targetCoords.forEach(([tx, ty], i) => {
+        f2.enemies.push({ id: `t2-target-${i}`, roomId: 3, x: tx, y: ty, radius: CONFIG.enemyRadius, hp: CONFIG.pistolDamage, angle: Math.PI, state: 'patrol', aim: 0, cooldown: 999, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0, tutorialDummy: true });
+      });
+      const d34_2 = f2.doors.find(d => d.roomA === 3 && d.roomB === 4);
+      if (d34_2) d34_2.tutorialGate = 'emptyMag';
+      // 2F Room 4 <-> 1F Room 0 stairs
+      f2.stairs.push({ id: 'tut-stairs-2-1', x: 1350, y: 150, roomId: 4, toFloor: 1, toPosition: { x: 75, y: 150 } });
+      f1.stairs.push({ id: 'tut-stairs-2-1', x: 75, y: 150, roomId: 0, toFloor: 2, toPosition: { x: 1350, y: 186 } });
+      // 1F Room 0: safe room to pick up 10 grenades
+      addFurn(f1, 't1-gren0', 0, 'desk', 165, 48, 72, 42, 'grenade10');
+      // 1F Room 1: grenade demo room with cover & summon zone (throw grenade in zone to summon dodging enemy)
+      addFurn(f1, 't1-sofa1', 1, 'sofa', 405, 128, 86, 44, null);
+      f1.tutorialSummonZone = { roomId: 1, x: 525, y: 150, radius: 52, spawnX: 545, spawnY: 150 };
+      // 1F Room 2: exit
+      f1.exit = { id: 'tut-exit', x: 750, y: 150, roomId: 2 };
+      return { floors: [f1, f2, f3], spawn: { x: 90, y: 150, roomId: 0 } };
+    }
+    function startTutorial() {
+      invalidateEnemyRoutes('RESTART'); sound.stopAll();
+      game.tutorial = true; game.mapSeed = null;
+      const { floors, spawn } = buildTutorial();
+      game.floors = floors; game.currentFloor = 3; game.runTime = 0;
+      game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null;
+      game.hitMarker = 0; game.hitKill = false; game.shake = 0;
+      game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: 0, hp: 20, mag: 0, reserveAmmo: 0, medkits: 0, grenades: 0, hasPistol: false, weapon: 'knife', lastWeapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
+      game.stats = { kills: 0, visitedRoomIds: new Set(['3:0']), lowestFloor: 3 };
+      keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden');
+      notice('你現在只有 20 HP，先開門前進尋找繃帶！');
+    }
+    function finishTutorial() {
+      invalidateEnemyRoutes('VICTORY'); sound.stopAll(); sound.stopAmbience();
+      game.tutorial = false; game.grenades = []; game.mode = 'VICTORY'; keys.clear(); $('hud').classList.add('hidden');
+      showPanel(`<div class="eyebrow">TUTORIAL COMPLETE / 教學完成</div><h2>準備好了。</h2><p class="lead">你已掌握回血、衝刺與突進、聲音提示、用刀與潛行、換彈射擊、下樓梯、手雷與 1F 出口。<br>正式遊戲為 3 層 × 25 房隨機大樓，死亡即遊戲結束。</p><div class="buttons"><button class="primary" data-do="start">開始正式遊戲 ↗</button><button type="button" data-do="tutorial">重玩教學</button><button type="button" data-do="menu">回主選單</button></div>`);
+    }
+    function tutorialTipText() {
+      if (!game.tutorial || !game.player) return '';
+      const k = act => formatKey(keybinds[act]);
+      const p = game.player, r = roomAt(p.x, p.y);
+      if (game.currentFloor === 3) {
+        if (r === 0) return `教學 1/13｜低血量（${Math.ceil(p.hp)} HP）！用 <b>${k('up')}${k('left')}${k('down')}${k('right')}</b> 移動，到門邊按 <b>${k('interact')}</b> 開門`;
+        if (r === 1) return p.hp < CONFIG.hp ? `教學 2/13｜搜衣櫥拿 10 個繃帶，按 <b>${k('heal')}</b> 把血回滿（${Math.ceil(p.hp)}/${CONFIG.hp}）後開門` : `教學 2/13｜血已回滿！按 <b>${k('interact')}</b> 開右側門`;
+        if (r === 2) return `教學 3/13｜按住 <b>${k('sprint')}</b> 衝刺（1.7× 速度）會發出聲響並無法攻擊／包紮；普通走路安靜無聲`;
+        if (r === 3) return `教學 4/13｜傢俱後敵人移動會顯示<b>白色腳步聲弧線</b>（牆與關門會隔音）；按 <b>${k('dash')}</b> 突進可快速位移（有冷卻且會發聲）`;
+        return `教學 5/13｜靠近樓梯 <b>↓</b> 按 <b>${k('interact')}</b> 下樓前往 2F`;
+      }
+      if (game.currentFloor === 2) {
+        if (r === 0) return `教學 6/13｜敵人視野內<b>兩刀致命</b>`;
+        if (r === 1) return `教學 7/13｜潛行刺殺：繞到守衛視野外用刀偷襲<b>一擊必殺</b>（被看見會重置回門口）`;
+        if (r === 2) return (!p.hasPistol || p.mag === 0) ? `教學 8/13｜搜空槍與子彈，按 <b>${k('switchWeapon')}</b> 切槍、<b>${k('reload')}</b> 換彈後才能開門` : `教學 8/13｜換彈完成！按 <b>${k('interact')}</b> 開門進入射擊靶場`;
+        if (r === 3) return p.mag > 0 ? `教學 9/13｜射擊 6 個靜止目標（注意手槍有開火散佈），打空彈匣自動開門（剩餘 ${p.mag}/${CONFIG.magSize} 發）` : `教學 9/13｜彈匣已空，門已打開！進入下一間`;
+        return `教學 10/13｜靠近樓梯 <b>↓</b> 按 <b>${k('interact')}</b> 下樓前往 1F`;
+      }
+      if (r === 0) return `教學 11/13｜先搜書桌拿 10 顆手雷（按 <b>${k('grenade')}</b> 掏出），再開門進入演示房`;
+      if (r === 1) return `教學 12/13｜把手雷（<b>${k('grenade')}</b>）投入圓圈可召喚敵人；敵人會閃避、撞牆會反彈，掩體可阻擋傷害且隨距離遞減（會自傷）`;
+      return `教學 13/13｜靠近綠色 <b>EXIT</b> 按 <b>${k('interact')}</b> 完成教學`;
+    }
     function startGame(explicitSeed) {
       if (explicitSeed === undefined && game.mode === 'MENU') syncMapSeedInput();
       const parsed = parseMapSeedInput(explicitSeed === undefined ? configuredMapSeedRaw : explicitSeed);
       if (!parsed.ok) { showMapSeedError(parsed.error); return false; }
       showMapSeedError('');
-      invalidateEnemyRoutes('RESTART'); sound.stopAll();
+      invalidateEnemyRoutes('RESTART'); sound.stopAll(); game.tutorial = false;
       const { floors, spawn, seed } = buildBuilding(parsed.seed); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null; game.hitMarker = 0; game.hitKill = false; game.shake = 0;
       game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, grenades: 0, hasPistol: false, weapon: 'knife', lastWeapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
       game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
@@ -2087,6 +2201,13 @@
     }
     function loot(o) {
       if (o.searched) return; o.searched = true; const p = game.player;
+      if (o.tutorialLoot) {
+        if (o.tutorialLoot === 'medkit10') { p.medkits += 10; notice('找到 10 份繃帶 — 按 ' + formatKey(keybinds.heal) + ' 把血回滿'); }
+        else if (o.tutorialLoot === 'ammo6') { p.reserveAmmo += 6; notice('找到 6 發子彈 — 按 ' + formatKey(keybinds.reload) + ' 換彈'); }
+        else if (o.tutorialLoot === 'emptyPistol') { p.hasPistol = true; p.mag = 0; notice('找到空手槍（0/6）— 拿子彈後按 ' + formatKey(keybinds.switchWeapon) + ' 切槍、' + formatKey(keybinds.reload) + ' 換彈'); }
+        else if (o.tutorialLoot === 'grenade10') { p.grenades += 10; notice('找到 10 顆手雷 — 按 ' + formatKey(keybinds.grenade) + ' 掏出，左鍵投擲'); }
+        return;
+      }
       const pistolWeight = p.hasPistol ? 0 : CONFIG.pistolChance;
       const r = Math.random() * (CONFIG.ammoChance + CONFIG.medChance + pistolWeight + CONFIG.grenadeChance + CONFIG.emptyChance);
       if (r < CONFIG.ammoChance) { const n = int(CONFIG.ammoMin, CONFIG.ammoMax); p.reserveAmmo += n; notice(`找到 ${n} 發子彈`); }
@@ -2098,6 +2219,9 @@
     function interact() {
       const candidate = interactionCandidates()[0]; if (!candidate) return; const o = candidate.obj;
       if (candidate.type === 'door') {
+        if (!o.open && o.tutorialGate === 'fullHp' && game.player.hp < CONFIG.hp) { notice('先用繃帶把血量回滿再前進！'); return; }
+        if (!o.open && o.tutorialGate === 'reloaded' && (!game.player.hasPistol || game.player.mag <= 0)) { notice('先拿到空槍與子彈並完成換彈！'); return; }
+        if (!o.open && o.tutorialGate === 'emptyMag' && game.player.mag > 0) { notice('先把彈匣打空才能開門！'); return; }
         if (o.open && [game.player, ...floorNow().enemies.filter(e => e.hp > 0)].some(a => overlapsCircle(a, a.radius, o.bounds))) { notice('門口有人，無法關門'); return; } o.open = !o.open;
       } else if (candidate.type === 'search') loot(o);
       else if (candidate.type === 'stairs') {
@@ -2105,8 +2229,8 @@
         const landings = [o.toPosition, ...[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(a => ({ x: anchor.x + Math.cos(a) * 28, y: anchor.y + Math.sin(a) * 28 }))];
         const landing = landings.find(q => canStand(q, game.player.radius, boxes, destination.enemies));
         if (!landing) { notice('樓梯另一端有人擋路'); return; }
-        invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.grenades = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
-      } else if (candidate.type === 'exit') finish(true);
+        invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.grenades = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); if (!game.tutorial) openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
+      } else if (candidate.type === 'exit') { if (game.tutorial) finishTutorial(); else finish(true); }
     }
     // 4. Actual visibility polygon: uniform rays plus exact blocker corner rays.
     function visibility(p, boxes) {
@@ -2217,6 +2341,13 @@
           hurtPlayer(dmg);
         }
       }
+      if (game.tutorial && f.tutorialSummonZone) {
+        const z = f.tutorialSummonZone;
+        if (distance(g, z) <= z.radius && !f.enemies.some(e => e.roomId === z.roomId && e.hp > 0)) {
+          f.enemies.push({ id: `t1-dodge-${Date.now()}`, roomId: z.roomId, x: z.spawnX, y: z.spawnY, radius: CONFIG.enemyRadius, hp: CONFIG.enemyHp, angle: Math.PI, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 });
+          notice('已召喚敵人！再丟一顆手雷觀察閃避');
+        }
+      }
     }
     function updateGrenades(dt, f, boxes) {
       const remaining = [];
@@ -2249,6 +2380,10 @@
       if (p.weapon === 'pistol') {
         if (p.pistolTimer > 0) return;
         if (!p.mag) { notice('彈匣已空 — 按 R 換彈'); return; } p.mag--; p.pistolTimer = CONFIG.pistolCooldown; p.flash = CONFIG.flashLife;
+        if (game.tutorial && game.currentFloor === 2 && roomAt(p.x, p.y) === 3 && p.mag === 0) {
+          const gateDoor = floorNow().doors.find(d => d.tutorialGate === 'emptyMag');
+          if (gateDoor && !gateDoor.open) { gateDoor.open = true; notice('彈匣已空，門已自動打開！進入下一間'); }
+        }
         sound.play('shot', CONFIG.shotVolume);
         emitPlayerSound('GUNFIRE');
         const hit = cast(p, p.facing + rand(-CONFIG.pistolSpread, CONFIG.pistolSpread), SIZE * 1.5, boxes, enemies);
@@ -2269,7 +2404,7 @@
         }
       }
     }
-    function hurtPlayer(amount) { const p = game.player; p.hp = Math.max(0, p.hp - amount); p.hurt = .28; game.shake = Math.max(game.shake, .18); sound.play('hit', CONFIG.hitVolume); if (p.hp === 0) finish(false); }
+    function hurtPlayer(amount) { const p = game.player; p.hp = Math.max(0, p.hp - amount); p.hurt = .28; game.shake = Math.max(game.shake, .18); sound.play('hit', CONFIG.hitVolume); if (p.hp === 0) { if (game.tutorial) { p.hp = CONFIG.hp; p.x = 90; p.y = 150; p.facing = 0; game.grenades = []; cancelAction(); notice(`已重置到 ${game.currentFloor}F 入口，再試一次！`); } else finish(false); } }
     function updateAction(dt) {
       const p = game.player, a = p.action; if (!a) return; a.elapsed += dt; if (a.elapsed < a.duration) return;
       if (a.type === 'reload') { const count = Math.min(CONFIG.magSize - p.mag, p.reserveAmmo); p.mag += count; p.reserveAmmo -= count; }
@@ -2484,6 +2619,7 @@
         if (e.visualSensor) e.visualSensor.sample(boxes);
         if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; }
         e.flash = Math.max(0, e.flash - dt); e.hurt = Math.max(0, (e.hurt || 0) - dt); e.cooldown = Math.max(0, e.cooldown - dt);
+        if (e.tutorialDummy) continue;
         e.dashCooldown = Math.max(0, (e.dashCooldown || 0) - dt);
         if (e.dash) {
           const step = Math.min(dt, e.dash.remaining), speed = CONFIG.dashDistance / CONFIG.dashDuration;
@@ -2521,6 +2657,15 @@
         const strictReactions = e.visualSensor?.drives(e.taskExecution);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) ||
           (!strictReactions && e.alerted && lineClear(e, p, boxes));
+        if (sees && e.tutorialStealth) {
+          const px_ = e.tutorialPatrolX || 1125;
+          p.x = e.tutorialResetX; p.y = e.tutorialResetY; p.facing = 0;
+          e.x = px_; e.y = 110; e.angle = -Math.PI / 2; e.aim = 0; e.alerted = false; e.state = 'patrol';
+          e.target = { x: px_, y: 225 };
+          cancelAction(); p.dash = null; p.sprinting = false;
+          notice('被發現了！留在守衛視野外，繞背用刀偷襲');
+          continue;
+        }
         if (sees) {
           if (e.taskExecution) e.taskExecution.interrupt(inEnemyVision(e, p, boxes));
           e.alerted = true; e.state = 'aim'; e.target = null; e.lastSeen = { x: p.x, y: p.y }; e.lostSight = CONFIG.enemyAlertGrace;
@@ -2561,7 +2706,7 @@
             routeEnemy(f, e, e.roomId).tick(dt); continue;
           }
           if (!e.target || distance(e, e.target) < 8) { let target = null; for (let i = 0; i < 12; i++) { const q = { x: c.x + rand(-110, 110), y: c.y + rand(-110, 110) }; if (canStand(q, e.radius, boxes) && lineClear(e, q, boxes)) { target = q; break; } } e.target = target; }
-          if (e.target) { const targetAngle = Math.atan2(e.target.y - e.y, e.target.x - e.x); e.angle = turnTowards(e.angle, targetAngle, CONFIG.enemyTurnSpeed * dt); const before = { x: e.x, y: e.y }; moveActor(e, Math.cos(e.angle) * CONFIG.enemySpeed * dt, Math.sin(e.angle) * CONFIG.enemySpeed * dt, boxes, [p, ...f.enemies], bounds); const travelled = distance(before, e); guardFootsteps(e, travelled, boxes); if (travelled < .02) e.target = null; }
+          if (e.target) { const targetAngle = Math.atan2(e.target.y - e.y, e.target.x - e.x); e.angle = turnTowards(e.angle, targetAngle, CONFIG.enemyTurnSpeed * dt); const before = { x: e.x, y: e.y }; moveActor(e, Math.cos(e.angle) * CONFIG.enemySpeed * dt, Math.sin(e.angle) * CONFIG.enemySpeed * dt, boxes, [p, ...f.enemies], bounds); const travelled = distance(before, e); guardFootsteps(e, travelled, boxes); if (travelled < .02 || ((e.tutorialStealth || e.tutorialFootstep) && distance(e, e.target) < 8)) { if (e.tutorialStealth) e.target = { x: e.tutorialPatrolX || 525, y: e.y < 160 ? 225 : 85 }; else if (e.tutorialFootstep) e.target = { x: e.x < 1050 ? 1155 : 945, y: 60 }; else e.target = null; } }
         }
       }
     }
@@ -2881,6 +3026,17 @@
         ctx.beginPath(); ctx.moveTo(st.x - 16, st.y - 17); ctx.lineTo(st.x - 16, st.y + 17); ctx.moveTo(st.x + 16, st.y - 17); ctx.lineTo(st.x + 16, st.y + 17); ctx.stroke();
         ctx.fillStyle = '#d4e8ef'; ctx.font = `${CONFIG.stairFont}px monospace`; ctx.textAlign = 'center'; ctx.fillText(st.toFloor > game.currentFloor ? '↑' : '↓', st.x, st.y + 8);
       }
+      if (f.tutorialSummonZone) {
+        const z = f.tutorialSummonZone;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(128,189,207,.75)'; ctx.fillStyle = 'rgba(128,189,207,.10)';
+        ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(z.x, z.y, z.radius, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(195,224,232,.9)'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('投雷召喚敵人', z.x, z.y + 4);
+        ctx.restore();
+      }
       if (f.exit) { const o = f.exit; drawRect({ x: o.x - 25, y: o.y - 10, w: 50, h: 20 }, '#315a45', '#81bb8e'); ctx.fillStyle = '#c3e8c6'; ctx.font = `${CONFIG.exitFont}px monospace`; ctx.textAlign = 'center'; ctx.fillText('EXIT', o.x, o.y + 5); }
       for (const w of f.walls) drawRect(w, CONFIG.colors.wall);
       for (const d of f.doors) {
@@ -2893,6 +3049,27 @@
         }
       }
       for (const o of f.furniture) drawFurniture(o);
+      if (game.tutorial) {
+        const range = CONFIG.room * CONFIG.enemyViewRooms, half = CONFIG.enemyViewAngle / 2, rays = 40;
+        for (const e of f.enemies) {
+          if (e.hp <= 0 || !e.tutorialShowVision) continue;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(e.x, e.y);
+          for (let i = 0; i <= rays; i++) {
+            const a = e.angle - half + (CONFIG.enemyViewAngle * i) / rays;
+            const hit = cast(e, a, range, boxes, []);
+            ctx.lineTo(hit.x, hit.y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(220, 96, 86, 0.22)';
+          ctx.strokeStyle = 'rgba(220, 96, 86, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       for (const e of f.enemies) drawActor(e);
       if (game.mode === 'PLAYING' && p.weapon === 'grenade' && p.grenades > 0) {
         const wm = { x: camera.x + (mouse.x - width / 2) / zoom, y: camera.y + (mouse.y - height / 2) / zoom };
@@ -3016,6 +3193,7 @@
       $('gear').innerHTML += `<br><span class="small">SPACE 突進 · ${p.dash ? '突進中' : p.dashCooldown > 0 ? `${p.dashCooldown.toFixed(1)}s` : '就緒'}</span>`;
       const it = game.interactable; $('prompt').classList.toggle('hidden', !it || game.mode !== 'PLAYING'); if (it) $('prompt').textContent = it.label;
       $('toast').classList.toggle('hidden', !game.toast); if (game.toast) $('toast').textContent = game.toast.text;
+      const tip = $('tutorial-tip'); if (tip) { const txt = game.tutorial ? tutorialTipText() : ''; tip.innerHTML = txt; tip.classList.toggle('hidden', !txt); }
       $('action').classList.toggle('hidden', !p.action); if (p.action) { $('action-label').textContent = p.action.type === 'reload' ? '換彈中 RELOADING' : '包紮中 BANDAGING'; $('action-fill').style.width = `${p.action.elapsed / p.action.duration * 100}%`; }
     }
     function resize() { width = window.innerWidth; height = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); const zoom = viewZoom(), menuScale = Math.min(1.5, Math.max(1, zoom / 1.5)); document.documentElement.style.setProperty('--hud-scale', Math.max(1, zoom / 1.25)); document.documentElement.style.setProperty('--corner-scale', Math.min(1.3, Math.max(1, zoom / 1.75))); document.documentElement.style.setProperty('--menu-scale', menuScale); document.documentElement.style.setProperty('--manual-scale', Math.min(menuScale, Math.max(.8, (height - 64) / 770))); if (game.player) resetCamera(); }
