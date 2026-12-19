@@ -104,13 +104,13 @@
 
 ## 開發方式
 
-本作品為 Vibe Coding 專案：先透過 **ChatGPT** 討論遊戲構想、拆解玩法並撰寫規格，再使用 **Codex** 協助實作，經由實際遊玩測試與迭代調整地圖規模、戰鬥節奏、家具配置、潛行、視野提示與 UI。
+本作品為 Vibe Coding 專案：先透過 **ChatGPT** 討論遊戲構想、拆解玩法並撰寫規格，再使用 **Codex** 與 **Antigravity** 協助實作、WebGL 過場、遠端部署與測試，經由實際遊玩迭代調整地圖規模、戰鬥節奏、家具配置、潛行、視野提示、音效與 UI。
 
 ## 音效素材與授權
 
-開槍、換彈與揮刀音效來自 [Pixabay Sound Effects](https://pixabay.com/sound-effects/)，依照 [Pixabay Content License](https://pixabay.com/service/license-summary/) 使用。音效素材相關權利歸其原始權利人所有。
+遊戲內所有音效與背景音樂（開槍、換彈、揮刀、`grenade.mp3`、`hit.mp3`、`bandage.mp3`、`ambience.mp3`、`heart_beat.mp3`、`bgm.mp3`、`switch.mp3`）皆取自 [Pixabay Sound Effects](https://pixabay.com/sound-effects/)，依照 [Pixabay Content License](https://pixabay.com/service/license-summary/) 使用。音效素材相關權利歸其原始權利人所有。
 
-> 此處的 Pixabay 授權說明僅適用於原始的開槍、換彈與揮刀音效，不代表整個專案採用相同授權。新增音效（`grenade.mp3`、`hit.mp3`、`bandage.mp3`、`ambience.mp3`、`heart_beat.mp3`、`bgm.mp3`、`switch.mp3`）於公開散布前請另行核對授權條款。
+> 此處的 Pixabay 授權說明僅適用於音效與背景音樂素材，不代表整個專案採用相同授權。
 
 
 ## AI Commander 模式、限流與遠端部署
