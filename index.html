@@ -1744,9 +1744,25 @@
         status.textContent = `無法自動複製，請手動選取：${text}`;
       }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">按鍵設定 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function toggleFullscreen() {
+      try {
+        if (document.fullscreenElement) {
+          globalThis.navigator?.keyboard?.unlock?.();
+          document.exitFullscreen?.()?.catch?.(() => {});
+        } else {
+          const el = document.documentElement;
+          const req = el?.requestFullscreen?.();
+          if (req?.then) {
+            req.then(() => {
+              try { globalThis.navigator?.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyT', 'KeyN', 'Escape'])?.catch?.(() => {}); } catch { /* unsupported */ }
+            }).catch(() => {});
+          }
+        }
+      } catch { /* unsupported environment */ }
+    }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
-    function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
+    function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button type="button" data-do="fullscreen">全螢幕</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
     function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
     function showControls() { if (controlsReturn !== 'MENU' && controlsReturn !== 'PAUSED') controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } rebindingAction = null; showPanel(renderControlsHTML()); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
@@ -1777,6 +1793,7 @@
           try { globalThis.localStorage?.removeItem(KEYBIND_STORAGE_KEY); } catch { /* ignore */ }
           showPanel(renderControlsHTML());
           break;
+        case 'fullscreen': toggleFullscreen(); break;
         case 'copy-seed': copyMapSeed(); break; case 'export-session': exportCommanderSession(); break; case 'start': startGame(); break; case 'menu': menu(); break; case 'resume': resume(); break; case 'controls': controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; rebindingAction = null; showControls(); break; case 'back': rebindingAction = null; controlsReturn === 'MENU' ? menu() : pausePanel(); break; case 'restart-confirm': { confirmRestart = true; const parsed = parseMapSeedInput(configuredMapSeedRaw); const msg = parsed.ok && parsed.seed !== undefined ? `目前進度將消失，將使用種子碼 ${parsed.seed} 重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。` : '目前進度將消失，整棟大樓會重新隨機生成。'; showPanel(`<div class="eyebrow">CONFIRM RESTART</div><h2>放棄這次逃生？</h2><p class="lead">${msg}</p><div class="buttons"><button data-do="resume">取消，繼續遊戲</button><button data-do="start">確認重新開始</button></div>`); break; } } });
     // 2. Connected building, physical walls, reserved indoor routes and validation.
     function makeFloor(number) {
@@ -2825,6 +2842,9 @@
         } else {
           const aLabel = KEYBIND_ACTIONS.find(([a]) => a === act)?.[1] || act;
           rebindStatus = `「${aLabel}」已設為 ${formatKey(e.code)}。`;
+        }
+        if (/^(Control|Alt|Meta)/.test(e.code)) {
+          rebindStatus += ' ⚠️ 可能觸發瀏覽器快捷鍵（如 Ctrl+W），建議改用 Shift / Q / C。';
         }
         rebindingAction = null;
         saveKeybinds();
