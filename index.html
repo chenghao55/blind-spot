@@ -652,7 +652,7 @@
         furniture: '#686868', furnitureEdge: '#c8c8c8', furnitureDetail: '#a6a6a6'
       }),
       roomFont: 16, stairFont: 26, exitFont: 14, minimapSize: 180,
-      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, ambienceVolume: .22, heartbeatVolume: .48, maxEffectVoices: 8,
+      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, ambienceVolume: .62, heartbeatVolume: .48, bgmVolume: .35, maxEffectVoices: 8,
       footstepStride: 26, hearingRooms: 1.2, footstepOcclusionStrength: .5,
       footstepHintLife: .7, footstepHintRadius: 62, footstepHintSectors: 8, footstepHintArc: 24 * Math.PI / 180
     });
@@ -676,7 +676,44 @@
       heartbeat: './assets/audio/heart_beat.mp3'
     });
     const sound = {
-      context: null, buffers: new Map(), voices: new Set(), reload: null, loading: null, ambienceSource: null, ambienceGain: null, heartbeatSource: null, heartbeatGain: null,
+      context: null, buffers: new Map(), voices: new Set(), reload: null, loading: null, ambienceSource: null, ambienceGain: null, heartbeatSource: null, heartbeatGain: null, bgm: null, bgmFade: null,
+      ensureBgm() {
+        if (this.bgm || typeof Audio !== 'function') return this.bgm;
+        try {
+          const el = new Audio('./assets/audio/bgm.mp3');
+          el.loop = true; el.preload = 'auto'; el.volume = 0;
+          this.bgm = el;
+        } catch { }
+        return this.bgm;
+      },
+      fadeBgmTo(target, durationMs, onDone) {
+        if (this.bgmFade) { clearInterval(this.bgmFade); this.bgmFade = null; }
+        const el = this.bgm; if (!el) return;
+        const start = Number.isFinite(el.volume) ? el.volume : 0;
+        const steps = Math.max(1, Math.round(durationMs / 40));
+        let i = 0;
+        this.bgmFade = setInterval(() => {
+          i++;
+          const t = Math.min(1, i / steps);
+          try { el.volume = Math.max(0, Math.min(1, start + (target - start) * t)); } catch { }
+          if (t >= 1) { clearInterval(this.bgmFade); this.bgmFade = null; if (typeof onDone === 'function') onDone(); }
+        }, 40);
+      },
+      syncBgm() {
+        const shouldPlay = game.mode !== 'PLAYING';
+        if (shouldPlay) {
+          const el = this.ensureBgm();
+          if (!el) return;
+          if (el.paused) {
+            try { el.volume = 0; const p = el.play(); if (p && typeof p.catch === 'function') p.catch(() => { }); } catch { }
+            this.fadeBgmTo(CONFIG.bgmVolume, 1200);
+          } else if (Math.abs(el.volume - CONFIG.bgmVolume) > 0.01 && !this.bgmFade) {
+            this.fadeBgmTo(CONFIG.bgmVolume, 800);
+          }
+        } else if (this.bgm && !this.bgm.paused) {
+          this.fadeBgmTo(0, 600, () => { try { this.bgm.pause(); } catch { } });
+        }
+      },
       load() {
         if (this.loading) return this.loading;
         this.loading = Promise.all(Object.entries(AUDIO_FILES).map(async ([name, url]) => {
@@ -1894,13 +1931,13 @@
         }
       } catch { /* unsupported environment */ }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.cutscene = null; game.arrivalFade = 0; game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
-    function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.cutscene = null; game.arrivalFade = 0; game.grenades = []; game.mode = 'MENU'; sound.syncBgm(); $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); sound.syncBgm(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button type="button" data-do="fullscreen">全螢幕</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
-    function resume() { game.mode = 'PLAYING'; sound.unlock(); sound.startAmbience(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
+    function resume() { game.mode = 'PLAYING'; sound.syncBgm(); sound.unlock(); sound.startAmbience(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
     function showControls() { if (controlsReturn !== 'MENU' && controlsReturn !== 'PAUSED') controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } rebindingAction = null; showPanel(renderControlsHTML()); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
-    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); sound.stopAmbience(); game.grenades = []; game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
+    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); sound.stopAmbience(); game.grenades = []; game.mode = won ? 'VICTORY' : 'GAME_OVER'; sound.syncBgm(); keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
     function exportCommanderSession() {
       if (!['GAME_OVER','VICTORY'].includes(game.mode)) return;
       const result=BlindSpotSettlement.downloadSession(commanderSession?.log);
@@ -2145,7 +2182,7 @@
     }
     function finishTutorial() {
       invalidateEnemyRoutes('VICTORY'); sound.stopAll(); sound.stopAmbience();
-      game.tutorial = false; game.grenades = []; game.mode = 'VICTORY'; keys.clear(); $('hud').classList.add('hidden');
+      game.tutorial = false; game.grenades = []; game.mode = 'VICTORY'; sound.syncBgm(); keys.clear(); $('hud').classList.add('hidden');
       showPanel(`<div class="eyebrow">TUTORIAL COMPLETE / 教學完成</div><h2>準備好了。</h2><p class="lead">你已掌握回血、衝刺與突進、聲音提示、用刀與潛行、換彈射擊、下樓梯、手雷與 1F 出口。<br>正式遊戲為 3 層 × 25 房隨機大樓，死亡即遊戲結束。</p><div class="buttons"><button class="primary" data-do="start">開始正式遊戲 ↗</button><button type="button" data-do="tutorial">重玩教學</button><button type="button" data-do="menu">回主選單</button></div>`);
     }
     function tutorialTipText() {
@@ -3323,6 +3360,7 @@
     function frame(now) { commanderFloor?.poll(); const dt = Math.max(0, Math.min((now - lastTime) / 1000, CONFIG.maxFrame)); lastTime = now; if (game.mode === 'PLAYING') update(dt); if (!game.cutscene) commanderFloor?.scheduler.tick(); refreshCommanderStatus(); render(); requestAnimationFrame(frame); }
     // Read-only developer entry point, run from the browser console. No assets or test files needed.
     window.BLIND_SPOT = { CONFIG, validate: () => validateBuilding(game.floors), testGeneration(count = 100) { let rooms = 0; for (let i = 0; i < count; i++) { const b = buildBuilding(); const errors = validateBuilding(b.floors, b.spawn); if (errors.length) throw new Error(errors.join(';')); rooms += b.floors.reduce((sum, f) => sum + f.rooms.length, 0); } return { runs: count, rooms, passed: true }; } };
+    window.addEventListener('pointerdown', () => sound.syncBgm(), { passive: true });
     $('hud-version').textContent = GAME_VERSION; resize(); mouse.x = width / 2; mouse.y = height / 2 - 150; menu(); requestAnimationFrame(frame);
   </script>
 </body>
