@@ -850,17 +850,17 @@
       return CONFIG.enemyChaseSpeed;
     }
     function enemyGeometryNavigation(f, enemy, target, inside, bounds, plan, arrival = BlindSpotLocalNavigation.DEFAULTS.arrival) {
-      const legal = p => inside(p) && canStand(p, enemy.radius, blockers(f));
+      const r = enemy.radius;
+      const roomBoxes = blockers(f).filter(box =>
+        box.x < bounds.x + bounds.w + r && box.x + box.w > bounds.x - r &&
+        box.y < bounds.y + bounds.h + r && box.y + box.h > bounds.y - r);
+      const legal = p => inside(p) && canStand(p, r, roomBoxes);
       const clear = (a, b) => {
         if (!legal(a) || !legal(b)) return false;
         const len = distance(a, b);
         if (len === 0) return true;
-        const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, r = enemy.radius;
-        // Expanded rectangles conservatively sweep the full NPC radius;
-        // when an endpoint sits in an expanded box's sharp corner pocket
-        // (circle is legal via canStand), verify the exact circle sweep along the segment.
-        const boxesNow = blockers(f);
-        return boxesNow.every(box => {
+        const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+        return roomBoxes.every(box => {
           const exp = { x: box.x - r, y: box.y - r, w: box.w + r * 2, h: box.h + r * 2 };
           if (rectHit(a, dir, exp, len) === null) return true;
           const inPocket = (p => p.x >= exp.x && p.x <= exp.x + exp.w && p.y >= exp.y && p.y <= exp.y + exp.h);
@@ -994,15 +994,68 @@
       }
       const origin = { x: roomId % CONFIG.grid * CONFIG.room, y: Math.floor(roomId / CONFIG.grid) * CONFIG.room };
       const probe = { ...enemy, x: entry.x, y: entry.y };
-      const reachable = p => localEnemyNavigation(f, roomId, probe,
-        { x: origin.x + p.x, y: origin.y + p.y }).getResult().status !== 'FAILED';
+      const r = enemy.radius;
+      const roomMinX = origin.x + r, roomMaxX = origin.x + CONFIG.room - r;
+      const roomMinY = origin.y + r, roomMaxY = origin.y + CONFIG.room - r;
+      // Only obstacles overlapping this room (expanded by radius) can affect points inside it.
+      const boxes = blockers(f).filter(b =>
+        b.x < origin.x + CONFIG.room + r && b.x + b.w > origin.x - r &&
+        b.y < origin.y + CONFIG.room + r && b.y + b.h > origin.y - r);
+      const localLegal = p => p.x >= roomMinX && p.x <= roomMaxX && p.y >= roomMinY && p.y <= roomMaxY && canStand(p, r, boxes);
+      const localClear = (a, b) => {
+        if (!localLegal(a) || !localLegal(b)) return false;
+        const len = distance(a, b);
+        if (len === 0) return true;
+        const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+        return boxes.every(box => {
+          const exp = { x: box.x - r, y: box.y - r, w: box.w + r * 2, h: box.h + r * 2 };
+          if (rectHit(a, dir, exp, len) === null) return true;
+          const inPocket = p => p.x >= exp.x && p.x <= exp.x + exp.w && p.y >= exp.y && p.y <= exp.y + exp.h;
+          if (!inPocket(a) && !inPocket(b)) return false;
+          const steps = Math.max(1, Math.ceil(len / 2));
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            if (boxDistance({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, box) < r) return false;
+          }
+          return boxDistance(a, box) >= r && boxDistance(b, box) >= r;
+        });
+      };
+      // One single BFS over the 21x21 room grid instead of up to 2,205 separate BFS calls.
+      const grid = Array.from({ length: 441 }, (_, i) => ({ x: i % 21 * 15, y: Math.floor(i / 21) * 15 }));
+      const nodes = grid.map(p => ({ x: origin.x + p.x, y: origin.y + p.y }));
+      const validNode = nodes.map(localLegal);
+      const reachableNode = new Uint8Array(441);
+      if (localLegal(probe)) {
+        const queue = [];
+        for (let i = 0; i < 441; i++) {
+          if (validNode[i] && localClear(probe, nodes[i])) { reachableNode[i] = 1; queue.push(i); }
+        }
+        for (let head = 0; head < queue.length; head++) {
+          const i = queue[head], col = i % 21, row = Math.floor(i / 21);
+          for (const next of [col > 0 ? i - 1 : -1, col < 20 ? i + 1 : -1, row > 0 ? i - 21 : -1, row < 20 ? i + 21 : -1]) {
+            if (next < 0 || !validNode[next] || reachableNode[next]) continue;
+            if (localClear(nodes[i], nodes[next])) { reachableNode[next] = 1; queue.push(next); }
+          }
+        }
+      }
+      const reachable = p => {
+        const world = { x: origin.x + p.x, y: origin.y + p.y };
+        if (!localLegal(world)) return false;
+        if (localClear(probe, world)) return true;
+        for (let i = 0; i < 441; i++) if (reachableNode[i] && localClear(nodes[i], world)) return true;
+        return false;
+      };
       const desired = [{ x: 36, y: 36 }, { x: 264, y: 36 }, { x: 264, y: 264 },
         { x: 36, y: 264 }, { x: 150, y: 150 }];
-      const grid = Array.from({ length: 441 }, (_, i) => ({ x: i % 21 * 15, y: Math.floor(i / 21) * 15 }));
       const searchPoints = [], adjustments = [];
       for (const [index, point] of desired.entries()) {
-        const selected = reachable(point) ? point : grid.filter(p => distance(p, point) <= 60)
-          .sort((a, b) => distance(a, point) - distance(b, point) || a.y - b.y || a.x - b.x).find(reachable);
+        let selected = reachable(point) ? point : null;
+        if (!selected) {
+          const near = [];
+          for (let i = 0; i < 441; i++) if (reachableNode[i] && distance(grid[i], point) <= 60) near.push(grid[i]);
+          near.sort((a, b) => distance(a, point) - distance(b, point) || a.y - b.y || a.x - b.x);
+          selected = near[0] || null;
+        }
         if (!selected) { if (allowPartial) continue; return null; }
         searchPoints.push({ ...selected });
         if (distance(point, selected) > 0) adjustments.push({ index, from: { ...point }, to: { ...selected } });
