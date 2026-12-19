@@ -30,8 +30,10 @@ function createCommanderServer({provider=createMockProvider(),providerName,readT
   const allowedHosts=[`127.0.0.1:${req.socket.localPort}`,`localhost:${req.socket.localPort}`,...(req.socket.localPort===80?['127.0.0.1','localhost']:[]),...(pubUrl?[pubUrl.host,pubUrl.hostname]:[])];
   if(!allowedHosts.includes(host))return error(421,'INVALID_HOST');
   const allowedOrigins=[`http://${host}`,...(pubUrl?[pubUrl.origin]:[])];
+  const isApiRoute=req.url==='/api/commander/decide';
+  const allowCrossSiteNav=Boolean(pubUrl)&&!isApiRoute&&['GET','HEAD'].includes(req.method);
   if(req.headers.origin!==undefined&&!allowedOrigins.includes(req.headers.origin)||
-     req.headers['sec-fetch-site']&& !['same-origin','none'].includes(req.headers['sec-fetch-site']))return error(403,'ORIGIN_REJECTED');
+     (!allowCrossSiteNav&&req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site'])))return error(403,'ORIGIN_REJECTED');
   if(req.url!=='/api/commander/decide'){
    const asset=getPublicAsset(req.url);if(!asset)return error(404,'NOT_FOUND');
    if(!['GET','HEAD'].includes(req.method))return reply(405,{error:{code:'METHOD_NOT_ALLOWED'}},{Allow:'GET, HEAD'});
