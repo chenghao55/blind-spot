@@ -5,6 +5,36 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - DIAG-01 (2026-12-19, prior HEAD 112e168)
+- User authorized original-project first-stage tactical records: map seed/version, enemy positions, command progress and terminal causes, existing JSON export, offline testing/progress/local commit. Started clean on feature/ai-commander outside Supervisor; reused M0 audit/current contracts.
+- Added isolated mulberry32-v1 building seed and manually versioned buildVersion blind-spot-tactical-1. Same seed reproduces the initial building independent of ambient random draws; finally restores RNG. Gameplay RNG remains ordinary random outside building generation. This is not full battle replay; no player input stream/provider replay.
+- Additive schemaVersion1 metadata survives floor transitions, bounded record eviction and closure. TACTICAL_STATE captures own-enemy room-local position, normalized task identity/status, whitelisted execution phase/navigation/reason/elapsed and SEARCH counts once per simulation second plus state changes. TASK_ENDED records active-task lifecycle cancellations; replacements, death and executor terminal progress retain causes by taskId. Not model context/hidden player telemetry.
+- Existing5000-record/8MiB budget and explicit dropped count apply; historical logs cannot acquire missing data. New metadata is included in byte accounting. TACTICAL_DIAGNOSTICS.md details format, coordinate units, sampling and limitations.
+- PowerShell: `node.exe --test tests/tactical-diagnostics.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+Git Bash: `node.exe --test tests/tactical-diagnostics.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+17 passed/0 failed,8883.7326ms after final runtime changes.
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+Full run:251 tests,248 passed/3 failed,208844.6577ms. New diagnostics and existing export/security/calibration tests passed. Three failures were test-only assumptions exposed by different generated buildings: NPC facing was not fixed in the vision report fixture, and Canvas stub lacked quadraticCurveTo in two full-session scenarios. Set explicit facing and add the missing no-op drawing method; preserve all original assertions.
+
+PowerShell: `node.exe --test --test-name-pattern='typed reports capture actual tasks|full session' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='typed reports capture actual tasks|full session' tests/baseline.test.cjs`
+
+Final corrected regression:4 passed/0 failed,27447.9737ms (vision report and three full-session/lifecycle scenarios). Runtime unchanged after full run; no claim of a second clean251-test run. Earlier new tests caught metadata missing from snapshot; fixed before these final results. One exploratory full run was interrupted to add explicit lifecycle task termination; not counted as a completed run.
+
+PowerShell: `node.exe tools/measure-commander.cjs --write`
+
+Git Bash: `node.exe tools/measure-commander.cjs --write`
+
+Exit0; regenerated offline calibration was byte-identical and full-suite reproduction passed. All upstream calls synthetic or loopback only.
+- Reviewed runtime/test/doc diff and checkpointed TASKS/PROGRESS for local commit. No real credentials/API, provider/env settings, old live ledgers, paid activation, push or deployment changed. Next: refresh browser/start a fresh game, export JSON after play and inspect tactical results; M12.4/M13 remain separately gated.
+
 ## Manual checkpoint - COOLDOWN-01 (2026-12-19, prior HEAD 968aace)
 User authorized original-project frontend cooldown synchronization, offline tests/progress/local commit. Started clean on feature/ai-commander outside Supervisor; reused audit and current contracts.
 

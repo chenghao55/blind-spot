@@ -31,6 +31,17 @@
       task={taskId:s.task.taskId,order:normalizeOrder(s.task.order,s.enemyId),status:s.task.status};}
     return {enemyId:s.enemyId,hp:s.hp,alive:s.alive,behavior:s.behavior,task};
   }
+  function tactical(d,enemies){
+    if(!enemies.has(d.enemyId)||!id(d.position?.roomId)||!Number.isFinite(d.position.x)||!Number.isFinite(d.position.y))throw TypeError('position');
+    let task=null;if(d.task){if(!longId(d.task.taskId)||!statuses.includes(d.task.status))throw TypeError('task');const p=d.task.progress||{},progress={};
+      for(const k of ['phase','reason','result','navigation'])if(p[k]!=null){if(!code(p[k]))throw TypeError('progress');progress[k]=p[k];}
+      for(const k of ['elapsed','observationElapsed','patrolIndex'])if(p[k]!==undefined){if(!time(p[k]))throw TypeError('progress');progress[k]=p[k];}
+      for(const k of ['visitedPoints','searchPoints'])if(Array.isArray(p[k]))progress[k==='visitedPoints'?'visitedCount':'searchPointCount']=Math.min(5,p[k].length);
+      task={taskId:d.task.taskId,order:normalizeOrder(d.task.order,d.enemyId),status:d.task.status,progress};}
+    if(d.terminationReason!==null&&!code(d.terminationReason))throw TypeError('reason');let endedTask=null;
+    if(d.endedTask){if(!longId(d.endedTask.taskId)||!code(d.endedTask.reason))throw TypeError('ended');endedTask={taskId:d.endedTask.taskId,reason:d.endedTask.reason};}
+    return {enemyId:d.enemyId,position:{roomId:d.position.roomId,x:d.position.x,y:d.position.y},task,terminationReason:d.terminationReason,endedTask};
+  }
   function diagnostic(input,enemies,sessionId,floorEpoch) {
     if(!longId(input.recordId)||!time(input.timestamp))throw TypeError('diagnostic');
     const d=input.data;let data;
@@ -64,6 +75,10 @@
         }
         data={requestId:request(),decisionId:request(),ok:d.ok,code:d.code,durationMs:d.durationMs,decision,outcomes,usage};break;
       }
+      case 'TASK_ENDED':
+        if(!enemies.has(d.enemyId)||!longId(d.taskId)||d.status!=='CANCELLED'||!['FLOOR_CHANGED','MENU','RESTART','VICTORY','GAME_OVER'].includes(d.reason))throw TypeError('task ended');
+        data={enemyId:d.enemyId,taskId:d.taskId,status:d.status,reason:d.reason};break;
+      case 'TACTICAL_STATE': data=tactical(d,enemies);break;
       case 'AGENT_STATE': data={previous:d.previous===null?null:agentState(d.previous,enemies),current:agentState(d.current,enemies)};if(data.previous&&data.previous.enemyId!==data.current.enemyId)throw TypeError('state identity');break;
       case 'RETRY_STATE':
         if(d.kind!==null&&!code(d.kind)||!Number.isSafeInteger(d.failures)||d.failures<0||typeof d.suspended!=='boolean'||d.retryAt!==null&&!time(d.retryAt))throw TypeError('retry');
@@ -90,14 +105,16 @@
     }
     return size;
   }
-  function createSessionLog({ sessionId, maxRecords = 5000, maxBytes = 8 * 1024 * 1024, startedAt = new Date().toISOString() }) {
+  function createSessionLog({ sessionId, maxRecords = 5000, maxBytes = 8 * 1024 * 1024, startedAt = new Date().toISOString(), metadata }) {
     if (!id(sessionId) || !Number.isSafeInteger(maxRecords) || maxRecords < 1 || maxRecords > 5000 ||
         !Number.isSafeInteger(maxBytes) || maxBytes < 1024 || maxBytes > 8 * 1024 * 1024) throw TypeError('log config');
     if(typeof startedAt!=='string'||startedAt.length!==24||!Number.isFinite(Date.parse(startedAt))||new Date(startedAt).toISOString()!==startedAt)throw TypeError('log time');
+    let meta;
+    if(metadata!==undefined){if(metadata.buildVersion!=='blind-spot-tactical-1'||metadata.mapGenerator!=='mulberry32-v1'||!Number.isInteger(metadata.mapSeed)||metadata.mapSeed<0||metadata.mapSeed>4294967295||metadata.sampleIntervalMs!==1000||metadata.replay!==false)throw TypeError('metadata');meta={buildVersion:metadata.buildVersion,mapGenerator:metadata.mapGenerator,mapSeed:metadata.mapSeed,sampleIntervalMs:1000,replay:false};}
     const floors = [], records = [], seen = new Set();
     let current = null, enemies = new Set(), closed = false, accepted = 0, dropped = 0, recordBytes = 0, result = null;
     // Reserve envelope/counters and future closure metadata. Floor metadata is never evicted.
-    let usedBytes = bytes({ schemaVersion: 1, sessionId, startedAt, floors: [], records: [], diagnostics: [] }) + 256;
+    let usedBytes = bytes({ schemaVersion: 1, sessionId, startedAt, floors: [], records: [], diagnostics: [], ...(meta?{metadata:meta}:{}) }) + 256;
     const key = r => JSON.stringify([r.floorEpoch, r.eventId]);
     function evict() {
       const old = records.shift(); usedBytes -= old.size; recordBytes -= old.size; seen.delete(old.report?key(old.report):JSON.stringify(['diagnostic',old.diagnostic.floorEpoch,old.diagnostic.recordId])); dropped++;
@@ -143,7 +160,7 @@
         if(clean.timestamp<current.startedAt)return 'INVALID_DIAGNOSTIC';
         return append(clean,true);
       },
-      snapshot: () => structuredClone({ schemaVersion: 1, sessionId, startedAt, floors,
+      snapshot: () => structuredClone({ schemaVersion: 1, sessionId, startedAt, ...(meta?{metadata:meta}:{}), floors,
         records: records.filter(r=>r.report).map(r=>r.report), diagnostics:records.filter(r=>r.diagnostic).map(r=>r.diagnostic), accepted, dropped, closed, result }),
       close(reason='STOPPED') { if(closed)return;closed = true;result=['STOPPED','MENU','RESTART','VICTORY','GAME_OVER'].includes(reason)?reason:'STOPPED';enemies.clear(); }
     });

@@ -15,7 +15,7 @@ function boot(seed = 20261218, options = {}) {
   const context2d = Object.fromEntries([
     'setTransform', 'fillRect', 'strokeRect', 'save', 'restore', 'translate',
     'scale', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'clip',
-    'stroke', 'fill', 'arc', 'fillText', 'clearRect', 'rect', 'setLineDash'
+    'stroke', 'fill', 'arc', 'quadraticCurveTo', 'fillText', 'clearRect', 'rect', 'setLineDash'
   ].map(name => [name, () => {}]));
   context2d.createRadialGradient = () => ({ addColorStop() {} });
   const elements = new Map(), windowEvents = new Map(), documentEvents = new Map();

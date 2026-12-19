@@ -688,7 +688,9 @@
       pause() { this.context?.suspend().catch(() => { }); }
     };
     let width = 0, height = 0, dpr = 1, lastTime = 0, controlsReturn = 'MENU', confirmRestart = false;
-    const rand = (a, b) => a + Math.random() * (b - a), int = (a, b) => Math.floor(rand(a, b + 1));
+    let mapRng=null;
+    const mapRandom=()=>mapRng?mapRng():Math.random();
+    const rand = (a, b) => a + mapRandom() * (b - a), int = (a, b) => Math.floor(rand(a, b + 1));
     const pick = a => a[int(0, a.length - 1)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1019,13 +1021,15 @@
     function closeCommanderFloor(reason = 'FLOOR_CHANGED') {
       if (!commanderFloor) return;
       const current = commanderFloor;
-      current.pump(); current.scheduler.dispose(); current.cancel('STALE_SCOPE'); current.record('FLOOR_ENDED',{reason});
+      current.pump();
+      for(const e of floorNow().enemies){const t=e.taskExecution?.getTask();if(t&&['ASSIGNED','EXECUTING','INTERRUPTED'].includes(t.status))current.record('TASK_ENDED',{enemyId:e.id,taskId:t.taskId,status:'CANCELLED',reason});}
+      current.scheduler.dispose(); current.cancel('STALE_SCOPE'); current.record('FLOOR_ENDED',{reason});
       current.memory.dispose(); current.requests.dispose(); current.priority.dispose(); commanderFloor = null;
     }
     function newCommanderSession() {
       commanderSession?.log.close('RESTART');
       commanderSession = { sessionId: `commander-${++commanderSessionSerial}`,
-        log: BlindSpotSessionLog.createSessionLog({ sessionId: `commander-${commanderSessionSerial}` }) };
+        log: BlindSpotSessionLog.createSessionLog({ metadata:{buildVersion:"blind-spot-tactical-1",mapSeed:game.mapSeed,mapGenerator:"mulberry32-v1",sampleIntervalMs:1000,replay:false}, sessionId: `commander-${commanderSessionSerial}` }) };
       openCommanderFloor();
     }
     function openCommanderFloor() {
@@ -1045,15 +1049,18 @@
         enemyIds: f.enemies.map(e => e.id), startedAt: game.runTime * 1000 });
       const log = commanderSession.log;
       let diagnosticSerial = 0, lastRetry = null;
-      const states = new Map();
+      const states = new Map();const tacticalTasks=new Map();let lastTacticalAt=-Infinity;
       const record = (kind,data) => log.appendDiagnostic({recordId:`diagnostic-${++diagnosticSerial}`, ...scope,
         timestamp:game.runTime*1000,kind,data});
       const retryState = status => { const next=JSON.stringify(status);if(next!==lastRetry){record('RETRY_STATE',status);lastRetry=next;} };
       const captureStates = agents => {
+        const at=game.runTime*1000,sample=at-lastTacticalAt>=1000;if(sample)lastTacticalAt=at;
         for(const e of agents){const state={enemyId:e.enemyId,hp:e.hp,alive:e.alive,behavior:e.behavior,
           task:e.task?{taskId:e.task.taskId,order:e.task.order,status:e.task.status}:null};
           const previous=states.get(e.enemyId)||null;
-          if(JSON.stringify(previous)!==JSON.stringify(state)){record('AGENT_STATE',{previous,current:state});states.set(e.enemyId,state);}
+          const changed=JSON.stringify(previous)!==JSON.stringify(state);
+          if(changed){record('AGENT_STATE',{previous,current:state});states.set(e.enemyId,state);}
+          if(sample||changed){const old=tacticalTasks.get(e.enemyId);record('TACTICAL_STATE',{enemyId:e.enemyId,position:e.position,task:e.task,terminationReason:!e.alive?'DEAD':e.task&&['COMPLETED','FAILED','CANCELLED'].includes(e.task.status)?(e.task.progress?.reason||e.task.status):null,endedTask:old&&old.taskId!==e.task?.taskId&&['ASSIGNED','EXECUTING','INTERRUPTED'].includes(old.status)?{taskId:old.taskId,reason:'REPLACED'}:null});tacticalTasks.set(e.enemyId,e.task?{taskId:e.task.taskId,status:e.task.status}:null);}
         }
       };
       let pending = null, feedback = [], traces = [], dropped = 0;
@@ -1590,7 +1597,7 @@
       const neighbors = id => [id % 5 > 0 ? id - 1 : -1, id % 5 < 4 ? id + 1 : -1, id >= 5 ? id - 5 : -1, id < 20 ? id + 5 : -1].filter(x => x >= 0);
       const connect = (a, b) => { const key = [a, b].sort((x, y) => x - y).join(':'); if (edges.has(key)) return; edges.add(key); f.rooms[a].links.push(b); f.rooms[b].links.push(a); };
       while (stack.length) { const a = stack[stack.length - 1], options = neighbors(a).filter(b => !seen.has(b)); if (!options.length) { stack.pop(); continue; } const b = pick(options); connect(a, b); seen.add(b); stack.push(b); }
-      for (let a = 0; a < 25; a++)for (const b of neighbors(a)) if (a < b && Math.random() < CONFIG.extraDoorChance) connect(a, b);
+      for (let a = 0; a < 25; a++)for (const b of neighbors(a)) if (a < b && mapRandom() < CONFIG.extraDoorChance) connect(a, b);
       const s = CONFIG.room, w = CONFIG.wall, gap = CONFIG.doorWidth;
       f.walls.push({ x: 0, y: 0, w: SIZE, h: w }, { x: 0, y: SIZE - w, w: SIZE, h: w }, { x: 0, y: 0, w, h: SIZE }, { x: SIZE - w, y: 0, w, h: SIZE });
       for (let row = 0; row < 5; row++)for (let col = 0; col < 5; col++) {
@@ -1622,12 +1629,12 @@
       for (const room of f.rooms) {
         const c = center(room.id), anchors = roomAnchors(f, room.id), doors = roomDoors(f, room.id), margin = CONFIG.furnitureWallMargin;
         for (let i = 0, n = int(CONFIG.furnitureMin, CONFIG.furnitureMax); i < n; i++) {
-          const type = pick(Math.random() < CONFIG.searchableFurnitureChance ? searchableTypes : solidTypes);
+          const type = pick(mapRandom() < CONFIG.searchableFurnitureChance ? searchableTypes : solidTypes);
           for (let attempt = 0; attempt < CONFIG.furniturePlacementAttempts; attempt++) {
             let w = type === 'sofa' ? rand(80, 110) : type === 'shelf' ? rand(72, 112) : type === 'desk' ? rand(58, 78) : rand(42, 58);
             let h = type === 'wardrobe' ? rand(48, 68) : rand(34, 48);
             let x, y;
-            if (i === 0 && attempt < 12 && doors.length && Math.random() < CONFIG.doorwayCoverChance) {
+            if (i === 0 && attempt < 12 && doors.length && mapRandom() < CONFIG.doorwayCoverChance) {
               // A screen offset from an entry interrupts its direct sightline. Passage around
               // both ends remains subject to the same physical connectivity test as all furniture.
               const d = pick(doors), vertical = d.vertical;
@@ -1635,7 +1642,7 @@
               x = d.x + (vertical ? Math.sign(c.x - d.x) * rand(70, 110) : rand(-32, 32));
               y = d.y + (vertical ? rand(-32, 32) : Math.sign(c.y - d.y) * rand(70, 110));
             } else {
-              if (Math.random() < .5) [w, h] = [h, w];
+              if (mapRandom() < .5) [w, h] = [h, w];
               x = c.x + rand(-s / 2 + margin + w / 2, s / 2 - margin - w / 2);
               y = c.y + rand(-s / 2 + margin + h / 2, s / 2 - margin - h / 2);
             }
@@ -1676,7 +1683,7 @@
       for (const f of floors) if (f.enemies.some(e => safeArrivalRoom(f, e.roomId))) errors.push(`F${f.number}: unsafe stair arrival room`);
       return errors;
     }
-    function buildBuilding() {
+    function buildBuildingContents() {
       const floors = Array.from({ length: CONFIG.floors }, (_, i) => makeFloor(i + 1));
       for (let lower = 1; lower < CONFIG.floors; lower++) {
         const a = floors[lower - 1], b = floors[lower], ra = int(0, 24), rb = int(0, 24), id = `stairs-${lower}`;
@@ -1692,7 +1699,7 @@
         placeFurniture(f);
         const geometry = blockers(f);
         for (const r of f.rooms) {
-          if ((f.number === CONFIG.floors && r.id === spawnRoom) || safeArrivalRoom(f, r.id)) continue; if (Math.random() > CONFIG.enemyChance) continue;
+          if ((f.number === CONFIG.floors && r.id === spawnRoom) || safeArrivalRoom(f, r.id)) continue; if (mapRandom() > CONFIG.enemyChance) continue;
           const c = center(r.id), entries = roomDoors(f, r.id).map(d => doorApproach(d, r.id)), anchors = roomAnchors(f, r.id);
           let position = null, best = -1;
           for (let i = 0; i < CONFIG.enemySpawnSamples; i++) {
@@ -1708,9 +1715,14 @@
       const errors = validateBuilding(floors, spawn); if (errors.length) throw new Error(errors.join(', '));
       return { floors, spawn };
     }
+    function buildBuilding(seed = Math.floor(Math.random()*4294967296)) {
+      if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw TypeError('map seed');
+      let state=seed;const old=mapRng;mapRng=()=>{let z=state+=0x6D2B79F5;z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61);return ((z^z>>>14)>>>0)/4294967296;};
+      try{return {...buildBuildingContents(),seed};}finally{mapRng=old;}
+    }
     function startGame() {
       invalidateEnemyRoutes('RESTART'); sound.stopAll();
-      const { floors, spawn } = buildBuilding(); game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.footsteps = []; game.toast = null; game.interactable = null;
+      const { floors, spawn, seed } = buildBuilding(); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.footsteps = []; game.toast = null; game.interactable = null;
       game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, hasPistol: false, weapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
       game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
       if (commanderConfigured) newCommanderSession();

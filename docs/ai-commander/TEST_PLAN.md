@@ -894,3 +894,28 @@ PowerShell: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.t
 Git Bash: `node.exe --test --test-name-pattern='browser HTTP' tests/baseline.test.cjs`
 
 3 passed/0 failed,3990.3997ms. Synthetic upstream/loopback only; no full-suite rerun. New shipped-game test verifies pending observation retention, fresh snapshot, boundary admission, no RATE_LIMIT trace and mode/new-game cooldown continuity. Updated existing HTTP outage and timeout fixtures to advance beyond the new cooldown; initial old-time fixture failed as expected, final reruns pass.
+
+## DIAG-01 tactical diagnostic verification
+PowerShell: `node.exe --test tests/tactical-diagnostics.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+Git Bash: `node.exe --test tests/tactical-diagnostics.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+17 passed/0 failed,8883.7326ms after final runtime changes.
+
+PowerShell: `node.exe --test tests/*.test.cjs`
+
+Git Bash: `node.exe --test tests/*.test.cjs`
+
+Full run:251 tests,248 passed/3 failed,208844.6577ms. New diagnostics and existing export/security/calibration tests passed. Three failures were test-only assumptions exposed by different generated buildings: NPC facing was not fixed in the vision report fixture, and Canvas stub lacked quadraticCurveTo in two full-session scenarios. Set explicit facing and add the missing no-op drawing method; preserve all original assertions.
+
+PowerShell: `node.exe --test --test-name-pattern='typed reports capture actual tasks|full session' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='typed reports capture actual tasks|full session' tests/baseline.test.cjs`
+
+Final corrected regression:4 passed/0 failed,27447.9737ms (vision report and three full-session/lifecycle scenarios). Runtime unchanged after full run; no claim of a second clean251-test run. Earlier new tests caught metadata missing from snapshot; fixed before these final results. One exploratory full run was interrupted to add explicit lifecycle task termination; not counted as a completed run.
+
+PowerShell: `node.exe tools/measure-commander.cjs --write`
+
+Git Bash: `node.exe tools/measure-commander.cjs --write`
+
+Exit0; regenerated offline calibration was byte-identical and full-suite reproduction passed. All upstream calls synthetic or loopback only.

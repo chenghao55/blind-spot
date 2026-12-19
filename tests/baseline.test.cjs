@@ -2158,7 +2158,7 @@ test('typed reports capture actual tasks, sensors and lethal damage before dispo
     if(reports.filter(r=>r.payload.type==='TASK_COMPLETED').length!==1) return 'completion';
     ex.assign({enemyId:e.id,type:'MOVE',target:{roomId:'6',position:{x:0,y:0}}}); ex.tick(.04);
     if(bus.takeReports()[0]?.payload.type!=='TASK_FAILED') return 'failure';
-    const vision=enableEnemyVision(f,e,scope);
+    const vision=enableEnemyVision(f,e,scope);e.angle=0;
     Object.assign(game.player,{x:e.x+40,y:e.y}); vision.sample(blockers(f));
     const sight=bus.takeReports()[0];
     if(sight?.payload.type!=='PLAYER_SPOTTED' || bus.publish(sight)!=='DUPLICATE') return 'vision';

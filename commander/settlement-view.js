@@ -51,7 +51,7 @@
           !['VICTORY','GAME_OVER','MENU','RESTART','STOPPED'].includes(snapshot.result))
         return {ok:false,code:'SERIALIZATION_FAILED'};
       const {schemaVersion,sessionId,startedAt,floors,records,diagnostics,accepted,dropped,closed,result}=snapshot;
-      const json=JSON.stringify({schemaVersion,sessionId,startedAt,floors,records,diagnostics,accepted,dropped,closed,result})+'\n';
+      const json=JSON.stringify({schemaVersion,sessionId,startedAt,...(snapshot.metadata?{metadata:snapshot.metadata}:{}),floors,records,diagnostics,accepted,dropped,closed,result})+'\n';
       const stamp=startedAt.replace(/[^0-9TZ]/g,'').slice(0,20);
       const safeId=sessionId.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,64);
       return {ok:true,filename:`blind-spot-${stamp}-${safeId}.json`,json};
