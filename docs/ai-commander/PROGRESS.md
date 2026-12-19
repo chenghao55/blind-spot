@@ -5,6 +5,20 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - D1-UNKNOWN-CLUE (2026-12-19, prior HEAD 1a9db4d)
+- Offline investigation of 5 `UNKNOWN_CLUE` rejections in `C:/Users/ASAUS/Downloads/blind-spot-20261219T103723351Z-commander-9.json` (`diagnostic-510`, `floor-12`, request `119`, enemies `3-e13`, `3-e14`, `3-e2`, `3-e3`, `3-e5`). No API calls, no `.env.local` use, no push/deploy.
+- Root cause: at `REQUEST_STARTED` (`32616.2ms`), all 20 clues sent in request `119` had `detectedAt` `18910–19193ms` (ages `13.42–13.71s < 15s`, `expired: false`). Response arrived at `34532.9ms` (`durationMs: 1957`), when all 20 clues were aged `15.34–15.62s >= 15s`. Because `index.html:1105` pre-filtered `&& !c.expired` in the shared `getClue` lookup, `order-validator.js` received `null` and reported `UNKNOWN_CLUE` instead of reaching line 71 (`EXPIRED_CLUE`).
+- Limitation: `diagnostic-510` stripped raw rejected `clueId` fields (`invalid: true`), so per-order `clueId` attribution cannot be retroactively proven from the historical JSON alone.
+- Fix (`index.html`): keep strict unexpired `getClue` for `enableEnemyTasks` (zero relaxation of TTL or information boundaries) and pass `getClueRecord` (unfiltered by `expired`) only to `createFloorDecisionRequests` so `order-validator.js` classifies expired clues accurately as `EXPIRED_CLUE` while still rejecting them and leaving truly missing clues as `UNKNOWN_CLUE`.
+- Tests (offline synthetic pipeline, no `.env.local`/network):
+  - PowerShell: `node.exe --test tests/order-validator.test.cjs tests/commander-default.test.cjs tests/commander-timeout.test.cjs`
+  - Git Bash: `node.exe --test tests/order-validator.test.cjs tests/commander-default.test.cjs tests/commander-timeout.test.cjs`
+  - Result: 14 passed / 0 failed (prior run before new test fix).
+  - PowerShell: `node.exe --test tests/unknown-clue.test.cjs`
+  - Git Bash: `node.exe --test tests/unknown-clue.test.cjs`
+  - Result: 1 passed / 0 failed, `1541.3445ms`.
+- Next unblocked D1 task: inspect `INVALID_TARGET` / `LOCAL_TARGET` offline and clarify UI distinction between backend Mock/Gemini, connection, waiting, cooldown, budget exhaustion, and failure.
+
 ## Manual checkpoint - DEMO-HANDOFF (2026-12-19, prior HEAD a767758)
 - User requests Demo roadmap and transfer of coding work to Antigravity to reserve this chat for video work. Documentation only; no game/config/API changes.
 - DEMO_HANDOFF.md centralizes current evidence, D1 bug/diagnostics → D2 fixed-seed playtests → D3 usability → D4 verified package; separates offline gameplay/scripted showcase from live Gemini, and marks human/live/deployment gates.

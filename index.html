@@ -1103,13 +1103,14 @@
       const scope = { sessionId: commanderSession.sessionId, floorEpoch: `floor-${++commanderFloorSerial}` };
       const bus = enableFloorReports(f, scope);
       const getClue = id => current.memory.snapshot().clues.find(c => c.clueId === id && !c.expired) || null;
+      const getClueRecord = id => current.memory.snapshot().clues.find(c => c.clueId === id) || null;
       for (const e of f.enemies) if (e.hp > 0) {
         enableEnemyTasks(f, e, scope, getClue);
         enableEnemyVision(f, e, scope); enableEnemyHearing(f, e, scope);
       }
       const memory = createFloorCurrentState(f, scope);
       const priority = BlindSpotEventPriority.createEventPriority(memory.snapshotForPriority());
-      const requests = createFloorDecisionRequests(f, scope, getClue);
+      const requests = createFloorDecisionRequests(f, scope, getClueRecord);
       commanderSession.log.beginFloor({ ...scope, floorId: String(f.number),
         enemyIds: f.enemies.map(e => e.id), startedAt: game.runTime * 1000 });
       const log = commanderSession.log;
