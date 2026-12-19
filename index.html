@@ -562,6 +562,12 @@
     .seed-box span { color:#8e9b9f; }
     .seed-box code { color:var(--blue); font:14px monospace; user-select:all; }
     .seed-box button { padding:6px 12px; font-size:12px; }
+    .bind-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px 16px; margin:14px 0 10px; }
+    .bind-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; background:#0d1418; border:1px solid #303b40; font-size:13px; }
+    .bind-row span { color:#b3bfc2; }
+    .bind-btn { min-width:86px; padding:5px 10px; text-align:center; font:12px monospace; color:var(--blue); background:#162025; border:1px solid #43545b; }
+    .bind-btn.listening { color:#0b171c; background:#a8c7ce; border-color:#a8c7ce; font-weight:bold; }
+    .bind-status { font-size:12px; color:#8e9b9f; min-height:1.4em; margin:4px 0 0; }
   </style>
 </head>
 
@@ -628,7 +634,7 @@
       magSize: 6, startingAmmo: 0, pistolPickupAmmo: 6, pistolDamage: 25, pistolCooldown: .2, pistolSpread: 2 * Math.PI / 180,
       reloadTime: 1.5, healTime: 2, healAmount: 30, knifeDamage: 35, knifeRange: 45,
       knifeArc: 70 * Math.PI / 180, knifeCooldown: .35, knifeStealthKill: true, ammoChance: .35, medChance: .20, pistolChance: .10, grenadeChance: .10, emptyChance: .25,
-      grenadeFuse: 1.6, grenadeRange: 240, grenadeSpeed: 360, grenadeFriction: 2.6, grenadeBounce: .55, grenadeRadius: 5, grenadeBlastRadius: 130, grenadeDamage: 100,
+      grenadeFuse: 2.2, grenadeRange: 260, grenadeSpeed: 380, grenadeFriction: 2.6, grenadeBounce: .55, grenadeRadius: 5, grenadeBlastRadius: 260, grenadeDamage: 140,
       ammoMin: 1, ammoMax: 2, furnitureMin: 2, furnitureMax: 4, searchableFurnitureChance: .25,
       furniturePlacementAttempts: 50, furnitureGap: 26, furnitureWallMargin: 26,
       furnitureAnchorClearance: 20, doorwayCoverChance: .8, enemySpawnSamples: 48,
@@ -906,7 +912,7 @@
     }
     // Validate five search destinations against the room's reachable geometry.
     // Probe controllers only plan; they never tick or move the real actor.
-    function enemySearchPlan(f, enemy, roomId) {
+    function enemySearchPlan(f, enemy, roomId, allowPartial = false) {
       const path = BlindSpotRoomGraph.createRoomGraph(f.rooms).findPath(roomAt(enemy.x, enemy.y), roomId);
       if (!path) return null;
       let entry = enemy;
@@ -932,12 +938,14 @@
       for (const [index, point] of desired.entries()) {
         const selected = reachable(point) ? point : grid.filter(p => distance(p, point) <= 60)
           .sort((a, b) => distance(a, point) - distance(b, point) || a.y - b.y || a.x - b.x).find(reachable);
-        if (!selected) return null;
+        if (!selected) { if (allowPartial) continue; return null; }
         searchPoints.push({ ...selected });
         if (distance(point, selected) > 0) adjustments.push({ index, from: { ...point }, to: { ...selected } });
       }
+      if (!searchPoints.length) return null;
       return { roomId: String(roomId), searchPoints, adjustments, visitedPoints: [], detected: false };
     }
+    function enemyPatrolPlan(f, enemy, roomId) { return enemySearchPlan(f, enemy, roomId, true); }
     // Opt-in command adapter. Caller supplies trusted lifecycle scope; M6 will
     // validate external orders before dispatch. Ordinary NPCs remain unchanged.
     let reportSerial = 0;
@@ -1019,8 +1027,11 @@
             if (!planned(portalEnemyNavigation(probeFloor, probe, door, landing))) return unreachable('PORTAL_CROSSING');
             Object.assign(probe, landing);
           }
-          if (order.type === 'SEARCH' || order.type === 'PATROL') {
+          if (order.type === 'SEARCH') {
             return enemySearchPlan(probeFloor, probe, destination) ? null : unreachable('SEARCH_PLAN');
+          }
+          if (order.type === 'PATROL') {
+            return enemyPatrolPlan(probeFloor, probe, destination) ? null : unreachable('PATROL_PLAN');
           }
           const c = center(destination), target = Object.hasOwn(position, 'x')
             ? { x: c.x - CONFIG.room / 2 + position.x, y: c.y - CONFIG.room / 2 + position.y } : c;
@@ -1550,7 +1561,7 @@
               progress.destinationRoom = reachable[0];
             }
             if (!progress.points) {
-              const plan = enemySearchPlan(f, enemy, progress.destinationRoom);
+              const plan = enemyPatrolPlan(f, enemy, progress.destinationRoom);
               if (!plan) { failPatrol('UNREACHABLE_PATROL_POINTS'); return true; }
               progress.points = plan.searchPoints; progress.adjustments = plan.adjustments;
             }
@@ -1628,7 +1639,60 @@
     }
     // 1. Shell, menus, loop and HUD.
     function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; refreshCommanderStatus(); }
-    const controlsHTML = `<div class="manual"><div class="eyebrow">FIELD MANUAL / 操作說明</div><h2>看清，再前進。</h2><div class="controls"><b>W A S D</b><span>移動；Shift 衝刺，中斷換彈與包紮</span><b>Space</b><span>朝移動方向突進；中斷換彈與包紮，突進中不能攻擊</span><b>滑鼠 / 左鍵</b><span>瞄準 / 單擊攻擊（按住不連射）</span><b>E</b><span>操作最近的門、搜尋家具、使用樓梯或逃出</span><b>R / F</b><span>換彈 1.5 秒 / 繃帶治療 2 秒，可正常走路</span><b>V / G</b><span>切換刀／手槍；按 G 掏出手雷（左鍵投擲，會自傷且會彈牆）</span><b>Esc</b><span>暫停 / 恢復</span></div><p class="note">從 ${CONFIG.floors}F 尋找下樓梯，到 1F 綠色出口旁按 E。擊殺不是通關條件。開局房間與每次下樓抵達的房間不生成敵人。<br>主畫面視野之外完全黑暗；家具、牆壁與關門會擋住視線及子彈。守衛不會離開原房。<br>小地圖記錄目前樓層已走過的房間，以及親眼看見的門、樓梯與出口。<br>初始持刀；搜尋書桌與衣櫥可找到手槍、彈藥、繃帶或手雷。每件只能搜一次，也可能沒有物資。<br>近戰從敵人視野外命中可一擊必殺。<br>角色周圍的短弧提示視野外腳步的大致方位；守衛移動才出現，家具會減弱提示，牆壁與關門會隔絕。<br>繃帶完成包紮才消耗；衝刺會中斷包紮。</p><div class="buttons"><button data-do="back">返回 Back</button></div></div>`;
+    const KEYBIND_STORAGE_KEY = 'blind-spot-keybinds-v1';
+    const DEFAULT_KEYS = Object.freeze({
+      up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+      sprint: 'ShiftLeft', dash: 'Space', interact: 'KeyE',
+      reload: 'KeyR', heal: 'KeyF', switchWeapon: 'KeyV', grenade: 'KeyG'
+    });
+    const KEYBIND_ACTIONS = Object.freeze([
+      ['up', '向上移動'], ['down', '向下移動'], ['left', '向左移動'], ['right', '向右移動'],
+      ['sprint', '衝刺（按住）'], ['dash', '突進'], ['interact', '互動 / 門 / 搜尋 / 樓梯'],
+      ['reload', '換彈'], ['heal', '繃帶包紮'], ['switchWeapon', '切換刀／手槍'], ['grenade', '掏出手雷']
+    ]);
+    function loadKeybinds() {
+      const binds = { ...DEFAULT_KEYS };
+      try {
+        const raw = globalThis.localStorage?.getItem(KEYBIND_STORAGE_KEY);
+        if (!raw) return binds;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const key of Object.keys(DEFAULT_KEYS)) {
+            if (typeof parsed[key] === 'string' && parsed[key] && parsed[key] !== 'Escape') binds[key] = parsed[key];
+          }
+        }
+      } catch { /* ignore storage errors */ }
+      return binds;
+    }
+    const keybinds = loadKeybinds();
+    let rebindingAction = null;
+    let rebindStatus = '點擊右側按鍵按鈕，再按下新的按鍵（Esc 取消）。衝突按鍵會自動交換。';
+    function saveKeybinds() {
+      try { globalThis.localStorage?.setItem(KEYBIND_STORAGE_KEY, JSON.stringify(keybinds)); } catch { /* ignore */ }
+    }
+    function formatKey(code) {
+      if (!code) return '—';
+      if (code.startsWith('Key')) return code.slice(3);
+      if (code.startsWith('Digit')) return code.slice(5);
+      if (code === 'ShiftLeft') return 'L-Shift';
+      if (code === 'ShiftRight') return 'R-Shift';
+      if (code === 'ControlLeft') return 'L-Ctrl';
+      if (code === 'ControlRight') return 'R-Ctrl';
+      if (code === 'AltLeft') return 'L-Alt';
+      if (code === 'AltRight') return 'R-Alt';
+      if (code === 'ArrowUp') return '↑';
+      if (code === 'ArrowDown') return '↓';
+      if (code === 'ArrowLeft') return '←';
+      if (code === 'ArrowRight') return '→';
+      return code;
+    }
+    function renderControlsHTML() {
+      const rows = KEYBIND_ACTIONS.map(([act, label]) => {
+        const listening = rebindingAction === act;
+        return `<div class="bind-row"><span>${label}</span><button type="button" class="bind-btn${listening ? ' listening' : ''}" data-bind="${act}">${listening ? '請按鍵…' : formatKey(keybinds[act])}</button></div>`;
+      }).join('');
+      return `<div class="manual"><div class="eyebrow">KEYBINDINGS / 按鍵設定</div><h2>按鍵配置</h2><div class="bind-grid">${rows}</div><p id="bind-status" class="bind-status">${rebindStatus}</p><p class="note">滑鼠移動／左鍵：瞄準／攻擊（手雷投擲）；Esc：暫停／恢復（改鍵時取消）。<br>設定自動儲存在本機瀏覽器。從 ${CONFIG.floors}F 尋找樓梯到 1F 出口；視野外全黑，手雷會彈牆且會自傷。</p><div class="buttons"><button type="button" data-do="reset-keys">恢復預設</button><button type="button" data-do="back">返回 Back</button></div></div>`;
+    }
     const MAX_MAP_SEED = 4294967295;
     let configuredMapSeedRaw = '';
     const escapeAttr = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1662,11 +1726,11 @@
         status.textContent = `無法自動複製，請手動選取：${text}`;
       }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">操作說明 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">按鍵設定 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
-    function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">操作說明 Controls</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
+    function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
     function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
-    function showControls() { controlsReturn = game.mode; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } showPanel(controlsHTML); }
+    function showControls() { if (controlsReturn !== 'MENU' && controlsReturn !== 'PAUSED') controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } rebindingAction = null; showPanel(renderControlsHTML()); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
     function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); game.grenades = []; game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
     function exportCommanderSession() {
@@ -1677,7 +1741,25 @@
         : '無法下載 AI 日誌，請重試或檢查瀏覽器下載支援。';
     }
     $('screen').addEventListener('input', e => { if (e.target?.id === 'map-seed-input') { configuredMapSeedRaw = e.target.value; showMapSeedError(''); } });
-    $('screen').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; switch (b.dataset.do) { case 'copy-seed': copyMapSeed(); break; case 'export-session': exportCommanderSession(); break; case 'start': startGame(); break; case 'menu': menu(); break; case 'resume': resume(); break; case 'controls': showControls(); break; case 'back': controlsReturn === 'MENU' ? menu() : pausePanel(); break; case 'restart-confirm': { confirmRestart = true; const parsed = parseMapSeedInput(configuredMapSeedRaw); const msg = parsed.ok && parsed.seed !== undefined ? `目前進度將消失，將使用種子碼 ${parsed.seed} 重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。` : '目前進度將消失，整棟大樓會重新隨機生成。'; showPanel(`<div class="eyebrow">CONFIRM RESTART</div><h2>放棄這次逃生？</h2><p class="lead">${msg}</p><div class="buttons"><button data-do="resume">取消，繼續遊戲</button><button data-do="start">確認重新開始</button></div>`); break; } } });
+    $('screen').addEventListener('click', e => {
+      const bindBtn = e.target.closest?.('[data-bind]');
+      if (bindBtn?.dataset?.bind) {
+        rebindingAction = bindBtn.dataset.bind;
+        const label = KEYBIND_ACTIONS.find(([a]) => a === rebindingAction)?.[1] || rebindingAction;
+        rebindStatus = `正在設定「${label}」：請按下新的按鍵（Esc 取消）。`;
+        showPanel(renderControlsHTML());
+        return;
+      }
+      const b = e.target.closest('[data-do]'); if (!b) return;
+      switch (b.dataset.do) {
+        case 'reset-keys':
+          Object.assign(keybinds, DEFAULT_KEYS);
+          rebindingAction = null;
+          rebindStatus = '已恢復預設按鍵配置。';
+          try { globalThis.localStorage?.removeItem(KEYBIND_STORAGE_KEY); } catch { /* ignore */ }
+          showPanel(renderControlsHTML());
+          break;
+        case 'copy-seed': copyMapSeed(); break; case 'export-session': exportCommanderSession(); break; case 'start': startGame(); break; case 'menu': menu(); break; case 'resume': resume(); break; case 'controls': controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; rebindingAction = null; showControls(); break; case 'back': rebindingAction = null; controlsReturn === 'MENU' ? menu() : pausePanel(); break; case 'restart-confirm': { confirmRestart = true; const parsed = parseMapSeedInput(configuredMapSeedRaw); const msg = parsed.ok && parsed.seed !== undefined ? `目前進度將消失，將使用種子碼 ${parsed.seed} 重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。` : '目前進度將消失，整棟大樓會重新隨機生成。'; showPanel(`<div class="eyebrow">CONFIRM RESTART</div><h2>放棄這次逃生？</h2><p class="lead">${msg}</p><div class="buttons"><button data-do="resume">取消，繼續遊戲</button><button data-do="start">確認重新開始</button></div>`); break; } } });
     // 2. Connected building, physical walls, reserved indoor routes and validation.
     function makeFloor(number) {
       const f = { number, rooms: Array.from({ length: 25 }, (_, id) => ({ id, links: [] })), walls: [], doors: [], furniture: [], enemies: [], stairs: [], exit: null, discovered: new Set() };
@@ -2257,11 +2339,13 @@
       }
     }
     function movementInput() {
-      const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')), y = Number(keys.has('KeyS')) - Number(keys.has('KeyW')), length = Math.hypot(x, y);
+      const x = Number(keys.has(keybinds.right)) - Number(keys.has(keybinds.left));
+      const y = Number(keys.has(keybinds.down)) - Number(keys.has(keybinds.up));
+      const length = Math.hypot(x, y);
       return length ? { x: x / length, y: y / length } : { x: 0, y: 0 };
     }
     function moving() { const direction = movementInput(); return direction.x !== 0 || direction.y !== 0; }
-    function sprintHeld() { return keys.has('ShiftLeft') || keys.has('ShiftRight'); }
+    function sprintHeld() { return keys.has(keybinds.sprint) || (keybinds.sprint === 'ShiftLeft' && keys.has('ShiftRight')); }
     function startDash() {
       const p = game.player; if (p.dash || p.dashCooldown > 0) return;
       const direction = movementInput(); if (!direction.x && !direction.y) { notice('按住移動方向，再按 Space 突進'); return; }
@@ -2704,10 +2788,42 @@
     window.addEventListener('resize', resize);
     window.addEventListener('keydown', e => {
       if (e.target?.id === 'map-seed-input') return;
-      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'KeyG', 'Escape', 'Space'].includes(e.code)) e.preventDefault();
+      if (rebindingAction) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.code === 'Escape') {
+          rebindingAction = null;
+          rebindStatus = '已取消改鍵。';
+          showPanel(renderControlsHTML());
+          return;
+        }
+        const act = rebindingAction, prev = keybinds[act];
+        const conflict = Object.keys(keybinds).find(k => k !== act && keybinds[k] === e.code);
+        keybinds[act] = e.code;
+        if (conflict) {
+          keybinds[conflict] = prev;
+          const cLabel = KEYBIND_ACTIONS.find(([a]) => a === conflict)?.[1] || conflict;
+          rebindStatus = `已設為 ${formatKey(e.code)}（已與「${cLabel}」交換為 ${formatKey(prev)}）。`;
+        } else {
+          const aLabel = KEYBIND_ACTIONS.find(([a]) => a === act)?.[1] || act;
+          rebindStatus = `「${aLabel}」已設為 ${formatKey(e.code)}。`;
+        }
+        rebindingAction = null;
+        saveKeybinds();
+        showPanel(renderControlsHTML());
+        return;
+      }
+      const boundCodes = new Set([...Object.values(keybinds), 'Escape']);
+      if (keybinds.sprint === 'ShiftLeft') boundCodes.add('ShiftRight');
+      if (boundCodes.has(e.code)) e.preventDefault();
       if (e.code === 'Escape' && !e.repeat) { if (game.mode === 'PLAYING') pause(); else if (game.mode === 'PAUSED') resume(); return; }
       if (game.mode !== 'PLAYING') return; keys.add(e.code); if (e.repeat) return;
-      switch (e.code) { case 'Space': startDash(); break; case 'KeyE': interact(); break; case 'KeyR': beginAction('reload'); break; case 'KeyF': beginAction('heal'); break; case 'KeyV': switchWeapon(game.player.weapon === 'knife' ? 'pistol' : 'knife'); break; case 'KeyG': switchWeapon(game.player.weapon === 'grenade' ? (game.player.lastWeapon || 'knife') : 'grenade'); break; }
+      if (e.code === keybinds.dash) startDash();
+      else if (e.code === keybinds.interact) interact();
+      else if (e.code === keybinds.reload) beginAction('reload');
+      else if (e.code === keybinds.heal) beginAction('heal');
+      else if (e.code === keybinds.switchWeapon) switchWeapon(game.player.weapon === 'knife' ? 'pistol' : 'knife');
+      else if (e.code === keybinds.grenade) switchWeapon(game.player.weapon === 'grenade' ? (game.player.lastWeapon || 'knife') : 'grenade');
     });
     window.addEventListener('keyup', e => keys.delete(e.code)); window.addEventListener('blur', () => { keys.clear(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }); canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; attack(); } }); canvas.addEventListener('contextmenu', e => e.preventDefault());

@@ -67,15 +67,15 @@ test('detonation damages nearby enemies and player (self-damage), blocked by fur
   run(`
     const f = floorNow();
     const p = game.player;
-    const eOpen = { id: 'e-open', roomId: 0, x: p.x + 40, y: p.y, radius: CONFIG.enemyRadius, hp: 50, angle: 0, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 };
-    const eBlocked = { id: 'e-blocked', roomId: 0, x: p.x + 90, y: p.y, radius: CONFIG.enemyRadius, hp: 50, angle: 0, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 };
-    const furniture = { x: p.x + 60, y: p.y - 20, w: 16, h: 40 };
+    const eOpen = { id: 'e-open', roomId: 0, x: p.x + 115, y: p.y, radius: CONFIG.enemyRadius, hp: 50, angle: 0, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 };
+    const eBlocked = { id: 'e-blocked', roomId: 0, x: p.x + 170, y: p.y, radius: CONFIG.enemyRadius, hp: 50, angle: 0, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 };
+    const furniture = { x: p.x + 135, y: p.y - 20, w: 16, h: 40 };
     f.enemies.push(eOpen, eBlocked);
     let heardCount = 0;
     for (const e of f.enemies) {
-      e.hearingSensor = { hear(type) { if (type === 'GUNFIRE') heardCount++; return true; } };
+      e.hearingSensor = { hear(type) { if (type === 'GUNFIRE') heardCount++; return true; }, takeReports() { return []; }, dispose() {} };
     }
-    const g = { x: p.x + 15, y: p.y, vx: 0, vy: 0, fuse: 0.01, maxFuse: 1.6, radius: CONFIG.grenadeRadius };
+    const g = { x: p.x + 90, y: p.y, vx: 0, vy: 0, fuse: 0.01, maxFuse: 2.2, radius: CONFIG.grenadeRadius };
     game.grenades = [g];
     updateGrenades(0.05, f, [furniture]);
     render();
