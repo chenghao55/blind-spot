@@ -648,7 +648,7 @@
         furniture: '#686868', furnitureEdge: '#c8c8c8', furnitureDetail: '#a6a6a6'
       }),
       roomFont: 16, stairFont: 26, exitFont: 14, minimapSize: 180,
-      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, maxEffectVoices: 8,
+      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, ambienceVolume: .22, heartbeatVolume: .48, maxEffectVoices: 8,
       footstepStride: 26, hearingRooms: 1.2, footstepOcclusionStrength: .5,
       footstepHintLife: .7, footstepHintRadius: 62, footstepHintSectors: 8, footstepHintArc: 24 * Math.PI / 180
     });
@@ -667,17 +667,67 @@
       knife: './assets/audio/knife.mp3',
       grenade: './assets/audio/grenade.mp3',
       hit: './assets/audio/hit.mp3',
-      bandage: './assets/audio/bandage.mp3'
+      bandage: './assets/audio/bandage.mp3',
+      ambience: './assets/audio/ambience.mp3',
+      heartbeat: './assets/audio/heart_beat.mp3'
     });
     const sound = {
-      context: null, buffers: new Map(), voices: new Set(), reload: null, loading: null,
+      context: null, buffers: new Map(), voices: new Set(), reload: null, loading: null, ambienceSource: null, ambienceGain: null, heartbeatSource: null, heartbeatGain: null,
       load() {
         if (this.loading) return this.loading;
         this.loading = Promise.all(Object.entries(AUDIO_FILES).map(async ([name, url]) => {
           const response = await fetch(url, { cache: 'no-cache' }); if (!response.ok) throw new Error(`${response.status} ${url}`);
           const buffer = await this.context.decodeAudioData(await response.arrayBuffer()); this.buffers.set(name, buffer);
-        })).catch(error => console.warn('Optional audio failed to load:', error));
+        })).then(() => { if (game.mode === 'PLAYING') this.startAmbience(); })
+          .catch(error => console.warn('Optional audio failed to load:', error));
         return this.loading;
+      },
+      startAmbience() {
+        const buffer = this.buffers.get('ambience');
+        if (!buffer || this.ambienceSource || !this.context) return;
+        try {
+          const source = this.context.createBufferSource(), gain = this.context.createGain();
+          source.buffer = buffer; source.loop = true;
+          const now = this.context.currentTime;
+          if (typeof gain.gain.setValueAtTime === 'function' && typeof gain.gain.linearRampToValueAtTime === 'function' && Number.isFinite(now)) {
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(CONFIG.ambienceVolume, now + 1.2);
+          } else {
+            gain.gain.value = CONFIG.ambienceVolume;
+          }
+          source.connect(gain); gain.connect(this.context.destination);
+          source.onended = () => { if (this.ambienceSource === source) { this.ambienceSource = null; this.ambienceGain = null; } source.disconnect(); gain.disconnect(); };
+          this.ambienceSource = source; this.ambienceGain = gain;
+          source.start();
+        } catch {/* Optional ambience must never block gameplay. */ }
+      },
+      stopAmbience() {
+        if (this.ambienceSource) { try { this.ambienceSource.stop(); } catch { } this.ambienceSource = null; this.ambienceGain = null; }
+        if (this.heartbeatSource) { try { this.heartbeatSource.stop(); } catch { } this.heartbeatSource = null; this.heartbeatGain = null; }
+      },
+      setTension(level) {
+        const clamped = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
+        if (clamped > .01 && !this.heartbeatSource && this.context && this.buffers.has('heartbeat')) {
+          try {
+            const source = this.context.createBufferSource(), gain = this.context.createGain();
+            source.buffer = this.buffers.get('heartbeat'); source.loop = true;
+            gain.gain.value = 0;
+            source.connect(gain); gain.connect(this.context.destination);
+            source.onended = () => { if (this.heartbeatSource === source) { this.heartbeatSource = null; this.heartbeatGain = null; } source.disconnect(); gain.disconnect(); };
+            this.heartbeatSource = source; this.heartbeatGain = gain;
+            source.start();
+          } catch {/* Optional heartbeat must never block gameplay. */ }
+        }
+        if (!this.heartbeatGain || !this.context) return;
+        try {
+          const target = clamped * CONFIG.heartbeatVolume;
+          const now = this.context.currentTime;
+          if (typeof this.heartbeatGain.gain.setTargetAtTime === 'function' && Number.isFinite(now)) {
+            this.heartbeatGain.gain.setTargetAtTime(target, now, .35);
+          } else {
+            this.heartbeatGain.gain.value = target;
+          }
+        } catch { }
       },
       unlock() {
         try {
@@ -1776,13 +1826,13 @@
         }
       } catch { /* unsupported environment */ }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button type="button" data-do="fullscreen">全螢幕</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
-    function resume() { game.mode = 'PLAYING'; sound.unlock(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
+    function resume() { game.mode = 'PLAYING'; sound.unlock(); sound.startAmbience(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
     function showControls() { if (controlsReturn !== 'MENU' && controlsReturn !== 'PAUSED') controlsReturn = game.mode === 'MENU' ? 'MENU' : 'PAUSED'; if (game.mode === 'PLAYING') { pause(); controlsReturn = 'PAUSED'; } rebindingAction = null; showPanel(renderControlsHTML()); }
     function formatTime(t) { return `${Math.floor(t / 60).toString().padStart(2, '0')}:${Math.floor(t % 60).toString().padStart(2, '0')}`; }
-    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); game.grenades = []; game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
+    function finish(won) { invalidateEnemyRoutes(won?'VICTORY':'GAME_OVER'); commanderSession?.log.close(won?'VICTORY':'GAME_OVER'); sound.stopAll(); sound.stopAmbience(); game.grenades = []; game.mode = won ? 'VICTORY' : 'GAME_OVER'; keys.clear(); $('hud').classList.add('hidden'); const p = game.player; showPanel(`<div class="eyebrow">${won ? 'YOU MADE IT OUT / 逃出生天' : 'RUN TERMINATED / 永久死亡'}</div><h2>${won ? 'ESCAPED' : 'GAME OVER'}</h2><p class="lead">${won ? '門外，是新的空氣。你活著離開了。' : '黑暗吞沒了你的足跡。下一次，會是另一棟大樓。'}</p><div class="stats"><div>存活時間<strong>${formatTime(game.runTime)}</strong></div><div>擊殺數<strong>${game.stats.kills}</strong></div>${won ? `<div>進入過的房間<strong>${game.stats.visitedRoomIds.size} / ${TOTAL_ROOMS}</strong></div><div>剩餘 HP<strong>${Math.ceil(p.hp)}</strong></div>` : `<div>到達最低樓層<strong>${game.stats.lowestFloor}F</strong></div>`}</div>${BlindSpotSettlement.renderSettlement(commanderSession?.log.snapshot())}<div class="buttons"><button class="primary" data-do="start">全新開始 Restart ↗</button><button data-do="menu">主選單</button></div>`); }
     function exportCommanderSession() {
       if (!['GAME_OVER','VICTORY'].includes(game.mode)) return;
       const result=BlindSpotSettlement.downloadSession(commanderSession?.log);
@@ -2431,6 +2481,10 @@
       game.effects = game.effects.filter(e => (e.time -= dt) > 0); game.footsteps = game.footsteps.filter(h => (h.time -= dt) > 0); if (game.toast && (game.toast.time -= dt) <= 0) game.toast = null;
       updateGrenades(dt, f, boxes); if (game.mode !== 'PLAYING') return;
       updateEnemies(dt, boxes); if (game.mode === 'PLAYING') commanderFloor?.pump(); game.interactable = interactionCandidates()[0] || null; discoverMap(boxes);
+      if (game.mode === 'PLAYING') {
+        const lowHp = p.hp < 35 ? 1 - p.hp / 35 : 0;
+        sound.setTension(lowHp);
+      }
     }
     // The map remembers visited rooms and landmarks actually seen through the same
     // geometry as the main view. It never reads or displays enemy positions.
@@ -2803,13 +2857,16 @@
       }
       drawActor(p, true); ctx.restore(); drawFootstepHints();
       // Subtle screen-space damage vignette and low-HP pulse
-      const hurtAlpha = p.hurt > 0 ? (p.hurt / .28) * .38 : 0;
-      const lowAlpha = p.hp > 0 && p.hp < 35 ? (.10 + .06 * Math.sin(game.runTime * 5)) * (1 - p.hp / 35) : 0;
-      const vigAlpha = Math.max(hurtAlpha, lowAlpha);
+      const hurtAlpha = p.hurt > 0 ? (p.hurt / .28) * .48 : 0;
+      const lowRatio = p.hp > 0 && p.hp < 35 ? 1 - p.hp / 35 : 0;
+      const lowPulse = .5 + .5 * Math.sin(game.runTime * 6.5);
+      const lowAlpha = lowRatio > 0 ? (.26 + .28 * lowRatio) + (.12 + .10 * lowRatio) * lowPulse : 0;
+      const vigAlpha = Math.min(.78, Math.max(hurtAlpha, lowAlpha));
       if (vigAlpha > .01) {
-        const vig = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .22, width / 2, height / 2, Math.max(width, height) * .72);
+        const vig = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .18, width / 2, height / 2, Math.max(width, height) * .68);
         vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, `rgba(170,38,38,${vigAlpha.toFixed(3)})`);
+        vig.addColorStop(.55, `rgba(140,20,20,${(vigAlpha * .25).toFixed(3)})`);
+        vig.addColorStop(1, `rgba(195,28,28,${vigAlpha.toFixed(3)})`);
         ctx.fillStyle = vig; ctx.fillRect(0, 0, width, height);
       }
       // Crosshair X hitmarker on confirmed hit/kill
