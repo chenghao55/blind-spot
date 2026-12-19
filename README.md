@@ -4,7 +4,10 @@
 
 **BLIND SPOT** 是一款以方向性視野、環境遮蔽與有限資源為核心的 **2D 俯視角 Roguelike 生存逃脫射擊遊戲**。玩家從一棟隨機生成大樓的三樓出發，必須探索未知房間、搜尋補給、避開或擊敗守衛，最後抵達一樓出口。
 
-🎮 **[立即遊玩（GitHub Pages）](https://chenghao55.github.io/blind-spot/)**
+🎮 **立即遊玩**：
+- **線上完整版（含 AI 指揮官伺服器，Render）**：[https://blind-spot-4rc0.onrender.com](https://blind-spot-4rc0.onrender.com)  
+  （免費方案閒置 15 分鐘會休眠，首次開啟若等待 30–50 秒喚醒屬正常現象。）
+- **純離線版（GitHub Pages）**：[https://chenghao55.github.io/blind-spot/](https://chenghao55.github.io/blind-spot/)
 
 > 建議使用桌面瀏覽器，透過鍵盤與滑鼠遊玩。
 
@@ -110,13 +113,14 @@
 > 此處的 Pixabay 授權說明僅適用於原始的開槍、換彈與揮刀音效，不代表整個專案採用相同授權。新增音效（`grenade.mp3`、`hit.mp3`、`bandage.mp3`、`ambience.mp3`、`heart_beat.mp3`、`bgm.mp3`、`switch.mp3`）於公開散布前請另行核對授權條款。
 
 
-## AI Commander 本機模式與測試
+## AI Commander 模式、限流與遠端部署
 
-直接開啟 `index.html` 或未啟動後端時，遊戲預設為 **「關閉（離線本地行為）」**（不需要模型、後端或 API 金鑰，仍保留 NPC 本地追擊、開門與聽覺反應）。
+直接開啟 `index.html` 或 GitHub Pages 時，遊戲預設為 **「關閉（離線本地行為）」**（不需要模型、後端或 API 金鑰，仍保留 NPC 本地追擊、開門與聽覺反應）。
 
-啟動本機伺服器後，從 `http://127.0.0.1:8787/` 開啟遊戲，可在主選單（「開始遊戲」上方）或暫停畫面切換 **「關閉」／「開啟」**：
+從 **線上版（[https://blind-spot-4rc0.onrender.com](https://blind-spot-4rc0.onrender.com)）** 或本機伺服器（`http://127.0.0.1:8787/`）開啟遊戲時，可在主選單（「開始遊戲」上方）或暫停畫面切換 **「關閉」／「開啟」**，或點擊 **`?`** 查看 AI 指揮官說明：
 - 狀態列會明確區分：**`關閉（離線本地行為）`**、**`開啟 · 連線中`**、**`開啟 · 後端 Mock`**、**`開啟 · 後端 Gemini`**、**`等待決策`**、**`冷卻 Xs`**、**`本局預算已用完`** 與 **`失敗待重試`**。
-- 伺服器端設定（預設 Mock、Gemini 需自行配置本機 `.env.local` 與金鑰，切勿打包或提交）詳見 `server/README.md`。
+- **遠端限流保護**：公開伺服器預設啟用三層限流（單一 IP `10s` 冷卻／每小時 `30` 次、全站每小時 `120` 次／每天 `500` 次、單局 `45` 次）；超限會回 `429`／`BUDGET_EXHAUSTED` 並自動退回本地行為。持有 `COMMANDER_BYPASS_CODE` 者可在介面輸入 **「通行碼（選填）」** 解除限流。
+- **遠端部署（Render）**：repo 已附 `render.yaml`（預設 `COMMANDER_PROVIDER=mock`），支援 `PORT`、`COMMANDER_HOST=0.0.0.0`、`COMMANDER_PUBLIC_ORIGIN` 與 `COMMANDER_TRUST_PROXY=true`。伺服器端金鑰請僅設於平台環境變數或本機 `.env.local`（切勿打包或提交），詳見 `server/README.md`。
 
 PowerShell:
 ```powershell
