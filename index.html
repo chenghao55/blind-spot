@@ -638,7 +638,7 @@
       ammoMin: 1, ammoMax: 2, furnitureMin: 2, furnitureMax: 4, searchableFurnitureChance: .25,
       furniturePlacementAttempts: 50, furnitureGap: 26, furnitureWallMargin: 26,
       furnitureAnchorClearance: 20, doorwayCoverChance: .8, enemySpawnSamples: 48,
-      safeStairArrivalRooms: true, enemyChance: .43, enemyRadius: 11, enemyHp: 50, enemySpeed: 43, enemyChaseSpeed: 95,
+      safeStairArrivalRooms: true, enemyChance: .43, enemyRadius: 11, enemyHp: 50, enemySpeed: 43, enemyChaseSpeed: 95, enemySearchSpeed: 120,
       enemyViewAngle: 120 * Math.PI / 180, enemyViewRooms: 1, enemyAimTime: .5,
       enemyTurnSpeed: 300 * Math.PI / 180, enemyHitTurnSpeed: 600 * Math.PI / 180, enemyAimTolerance: 10 * Math.PI / 180, enemyAlertGrace: .4,
       enemyInterval: 1.5, enemySpread: 6 * Math.PI / 180, enemyDamage: 30,
@@ -792,7 +792,11 @@
       if (!exec?.getBehavior) return CONFIG.enemySpeed;
       const beh = exec.getBehavior();
       if (beh === 'FALLBACK_PATROL') return CONFIG.enemySpeed;
-      if (beh === 'ASSIGNED_TASK' && exec.getTask?.()?.order?.type === 'PATROL') return CONFIG.enemySpeed;
+      if (beh === 'ASSIGNED_TASK') {
+        const type = exec.getTask?.()?.order?.type;
+        if (type === 'PATROL') return CONFIG.enemySpeed;
+        if (type === 'SEARCH') return CONFIG.enemySearchSpeed;
+      }
       return CONFIG.enemyChaseSpeed;
     }
     function enemyGeometryNavigation(f, enemy, target, inside, bounds, plan, arrival = BlindSpotLocalNavigation.DEFAULTS.arrival) {
@@ -1317,7 +1321,7 @@
       const tasks = BlindSpotTaskController.createTaskController({ ...scope, enemyId: enemy.id });
       if (enemy.taskExecution) enemy.taskExecution.dispose();
       const epoch = navigationEpoch;
-      let disposed = false, route = null, searchDetected = false;
+      let disposed = false, route = null, searchDetected = false, guardScan = null;
       let behavior = 'FALLBACK_PATROL', fallbackRoom = null, fallbackWait = 0;
       let lastObservation = null, visualActive = false, reaction = null, soundReaction = null;
       const reactionLimits = COMMANDER_TUNING.reactionLimits;
@@ -1637,6 +1641,18 @@
             route = routeEnemy(f, enemy, roomId, destination);
           }
           const result = route.tick(dt);
+          if (result.status === 'ARRIVED' && task.order.type === 'GUARD') {
+            if (!guardScan || guardScan.taskId !== task.taskId) guardScan = { taskId: task.taskId, base: enemy.angle, dir: 1, pause: 0 };
+            if (guardScan.pause > 0) {
+              guardScan.pause = Math.max(0, guardScan.pause - dt);
+            } else {
+              const aim = guardScan.base + (guardScan.dir > 0 ? Math.PI : 0);
+              enemy.angle = turnTowards(enemy.angle, aim, CONFIG.enemyTurnSpeed * dt);
+              if (Math.abs(angleDiff(enemy.angle, aim)) < .01) { guardScan.dir = -guardScan.dir; guardScan.pause = .5; }
+            }
+          } else if (guardScan && guardScan.taskId !== task.taskId) {
+            guardScan = null;
+          }
           tasks.setProgress(task.taskId, { phase: result.status === 'ARRIVED' ? 'HOLDING' : 'NAVIGATING',
             navigation: result.status, reason: result.reason });
           if (result.status === 'FAILED' || (result.status === 'ARRIVED' && task.order.type === 'MOVE')) {
