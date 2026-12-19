@@ -1,0 +1,1119 @@
+{
+  "schemaVersion": 1,
+  "source": "blind-spot-20261219T074109282Z-commander-2.json",
+  "sourceSha256": "b9083831c21a975669f5d3346a2e119af4fe8cf52e6ab6ff0a5b3dd3b9067a3d",
+  "mapSeed": 3527692509,
+  "generator": "mulberry32-v1",
+  "cases": [
+    {
+      "requestId": "[\"commander-2\",\"floor-3\",6]",
+      "enemyId": "2-e10",
+      "orderIndex": 2,
+      "responseAt": 49189.70000000022,
+      "label": "request_snapshot",
+      "sampledAt": 46739.7000000001,
+      "position": {
+        "roomId": "10",
+        "x": 108.0786929742068,
+        "y": 166.97709300865313
+      },
+      "originalOrderRetained": false,
+      "legalStart": true,
+      "checks": [
+        {
+          "room": 0,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 1,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 2,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 3,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 4,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 5,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 6,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 7,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 8,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 9,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 10,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 11,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 12,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 13,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 14,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 15,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 16,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 17,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 18,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 19,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 20,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 21,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 22,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 23,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 24,
+          "code": "ACCEPTED",
+          "stage": null
+        }
+      ],
+      "sourceRoomFurniture": [
+        {
+          "id": "2-f10-0",
+          "type": "desk",
+          "bounds": {
+            "x": 198.4286592756398,
+            "y": 748.2486380445771,
+            "w": 34.20366386976093,
+            "h": 63.34040118101984
+          }
+        },
+        {
+          "id": "2-f10-1",
+          "type": "sofa",
+          "bounds": {
+            "x": 220.59192722009774,
+            "y": 629.735109178863,
+            "w": 45.091197583824396,
+            "h": 80.35437182756141
+          }
+        },
+        {
+          "id": "2-f10-2",
+          "type": "shelf",
+          "bounds": {
+            "x": 34.74267722501541,
+            "y": 736.0213600876325,
+            "w": 39.63405270408839,
+            "h": 75.09712278656662
+          }
+        },
+        {
+          "id": "2-f10-3",
+          "type": "shelf",
+          "bounds": {
+            "x": 85.40593654412932,
+            "y": 626.0850357218551,
+            "w": 45.99051116965711,
+            "h": 82.91410017572343
+          }
+        }
+      ]
+    },
+    {
+      "requestId": "[\"commander-2\",\"floor-3\",6]",
+      "enemyId": "2-e10",
+      "orderIndex": 2,
+      "responseAt": 49189.70000000022,
+      "label": "last_sample_before_response",
+      "sampledAt": 48889.60000000021,
+      "position": {
+        "roomId": "10",
+        "x": 125.78618041558607,
+        "y": 224.97146632328918
+      },
+      "originalOrderRetained": false,
+      "legalStart": true,
+      "checks": [
+        {
+          "room": 0,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 1,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 2,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 3,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 4,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 5,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 6,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 7,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 8,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 9,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 10,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 11,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 12,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 13,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 14,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 15,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 16,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 17,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 18,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 19,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 20,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 21,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 22,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 23,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 24,
+          "code": "ACCEPTED",
+          "stage": null
+        }
+      ],
+      "sourceRoomFurniture": [
+        {
+          "id": "2-f10-0",
+          "type": "desk",
+          "bounds": {
+            "x": 198.4286592756398,
+            "y": 748.2486380445771,
+            "w": 34.20366386976093,
+            "h": 63.34040118101984
+          }
+        },
+        {
+          "id": "2-f10-1",
+          "type": "sofa",
+          "bounds": {
+            "x": 220.59192722009774,
+            "y": 629.735109178863,
+            "w": 45.091197583824396,
+            "h": 80.35437182756141
+          }
+        },
+        {
+          "id": "2-f10-2",
+          "type": "shelf",
+          "bounds": {
+            "x": 34.74267722501541,
+            "y": 736.0213600876325,
+            "w": 39.63405270408839,
+            "h": 75.09712278656662
+          }
+        },
+        {
+          "id": "2-f10-3",
+          "type": "shelf",
+          "bounds": {
+            "x": 85.40593654412932,
+            "y": 626.0850357218551,
+            "w": 45.99051116965711,
+            "h": 82.91410017572343
+          }
+        }
+      ]
+    },
+    {
+      "requestId": "[\"commander-2\",\"floor-3\",7]",
+      "enemyId": "2-e10",
+      "orderIndex": 0,
+      "responseAt": 60296.400000000714,
+      "label": "request_snapshot",
+      "sampledAt": 58996.30000000067,
+      "position": {
+        "roomId": "10",
+        "x": 185.46588092505084,
+        "y": 131.06313668151643
+      },
+      "originalOrderRetained": false,
+      "legalStart": true,
+      "checks": [
+        {
+          "room": 0,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 1,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 2,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 3,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 4,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 5,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 6,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 7,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 8,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 9,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 10,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 11,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 12,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 13,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 14,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 15,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 16,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 17,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 18,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 19,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 20,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 21,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 22,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 23,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 24,
+          "code": "ACCEPTED",
+          "stage": null
+        }
+      ],
+      "sourceRoomFurniture": [
+        {
+          "id": "2-f10-0",
+          "type": "desk",
+          "bounds": {
+            "x": 198.4286592756398,
+            "y": 748.2486380445771,
+            "w": 34.20366386976093,
+            "h": 63.34040118101984
+          }
+        },
+        {
+          "id": "2-f10-1",
+          "type": "sofa",
+          "bounds": {
+            "x": 220.59192722009774,
+            "y": 629.735109178863,
+            "w": 45.091197583824396,
+            "h": 80.35437182756141
+          }
+        },
+        {
+          "id": "2-f10-2",
+          "type": "shelf",
+          "bounds": {
+            "x": 34.74267722501541,
+            "y": 736.0213600876325,
+            "w": 39.63405270408839,
+            "h": 75.09712278656662
+          }
+        },
+        {
+          "id": "2-f10-3",
+          "type": "shelf",
+          "bounds": {
+            "x": 85.40593654412932,
+            "y": 626.0850357218551,
+            "w": 45.99051116965711,
+            "h": 82.91410017572343
+          }
+        }
+      ]
+    },
+    {
+      "requestId": "[\"commander-2\",\"floor-3\",7]",
+      "enemyId": "2-e10",
+      "orderIndex": 0,
+      "responseAt": 60296.400000000714,
+      "label": "last_sample_before_response",
+      "sampledAt": 59913.1000000007,
+      "position": {
+        "roomId": "10",
+        "x": 197.45364738599866,
+        "y": 93.5075901266107
+      },
+      "originalOrderRetained": false,
+      "legalStart": true,
+      "checks": [
+        {
+          "room": 0,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 1,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 2,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 3,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 4,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 5,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 6,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 7,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 8,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 9,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 10,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 11,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 12,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 13,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 14,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 15,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 16,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 17,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 18,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 19,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 20,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 21,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 22,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 23,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 24,
+          "code": "ACCEPTED",
+          "stage": null
+        }
+      ],
+      "sourceRoomFurniture": [
+        {
+          "id": "2-f10-0",
+          "type": "desk",
+          "bounds": {
+            "x": 198.4286592756398,
+            "y": 748.2486380445771,
+            "w": 34.20366386976093,
+            "h": 63.34040118101984
+          }
+        },
+        {
+          "id": "2-f10-1",
+          "type": "sofa",
+          "bounds": {
+            "x": 220.59192722009774,
+            "y": 629.735109178863,
+            "w": 45.091197583824396,
+            "h": 80.35437182756141
+          }
+        },
+        {
+          "id": "2-f10-2",
+          "type": "shelf",
+          "bounds": {
+            "x": 34.74267722501541,
+            "y": 736.0213600876325,
+            "w": 39.63405270408839,
+            "h": 75.09712278656662
+          }
+        },
+        {
+          "id": "2-f10-3",
+          "type": "shelf",
+          "bounds": {
+            "x": 85.40593654412932,
+            "y": 626.0850357218551,
+            "w": 45.99051116965711,
+            "h": 82.91410017572343
+          }
+        }
+      ]
+    },
+    {
+      "requestId": "[\"commander-2\",\"floor-3\",8]",
+      "enemyId": "2-e10",
+      "orderIndex": 0,
+      "responseAt": 71363.100000002,
+      "label": "request_snapshot",
+      "sampledAt": 70329.80000000181,
+      "position": {
+        "roomId": "10",
+        "x": 92.99054966656558,
+        "y": 223.25007992609585
+      },
+      "originalOrderRetained": false,
+      "legalStart": true,
+      "checks": [
+        {
+          "room": 0,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 1,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 2,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 3,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 4,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 5,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 6,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 7,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 8,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 9,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 10,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 11,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 12,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 13,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 14,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 15,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 16,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 17,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 18,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 19,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 20,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 21,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 22,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 23,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 24,
+          "code": "ACCEPTED",
+          "stage": null
+        }
+      ],
+      "sourceRoomFurniture": [
+        {
+          "id": "2-f10-0",
+          "type": "desk",
+          "bounds": {
+            "x": 198.4286592756398,
+            "y": 748.2486380445771,
+            "w": 34.20366386976093,
+            "h": 63.34040118101984
+          }
+        },
+        {
+          "id": "2-f10-1",
+          "type": "sofa",
+          "bounds": {
+            "x": 220.59192722009774,
+            "y": 629.735109178863,
+            "w": 45.091197583824396,
+            "h": 80.35437182756141
+          }
+        },
+        {
+          "id": "2-f10-2",
+          "type": "shelf",
+          "bounds": {
+            "x": 34.74267722501541,
+            "y": 736.0213600876325,
+            "w": 39.63405270408839,
+            "h": 75.09712278656662
+          }
+        },
+        {
+          "id": "2-f10-3",
+          "type": "shelf",
+          "bounds": {
+            "x": 85.40593654412932,
+            "y": 626.0850357218551,
+            "w": 45.99051116965711,
+            "h": 82.91410017572343
+          }
+        }
+      ]
+    },
+    {
+      "requestId": "[\"commander-2\",\"floor-3\",8]",
+      "enemyId": "2-e10",
+      "orderIndex": 0,
+      "responseAt": 71363.100000002,
+      "label": "last_sample_before_response",
+      "sampledAt": 70979.90000000194,
+      "position": {
+        "roomId": "10",
+        "x": 65.03761560244489,
+        "y": 222.97373648595135
+      },
+      "originalOrderRetained": false,
+      "legalStart": true,
+      "checks": [
+        {
+          "room": 0,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 1,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 2,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 3,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 4,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 5,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 6,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 7,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 8,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 9,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 10,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 11,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 12,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 13,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 14,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 15,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 16,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 17,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 18,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 19,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 20,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 21,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 22,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 23,
+          "code": "ACCEPTED",
+          "stage": null
+        },
+        {
+          "room": 24,
+          "code": "ACCEPTED",
+          "stage": null
+        }
+      ],
+      "sourceRoomFurniture": [
+        {
+          "id": "2-f10-0",
+          "type": "desk",
+          "bounds": {
+            "x": 198.4286592756398,
+            "y": 748.2486380445771,
+            "w": 34.20366386976093,
+            "h": 63.34040118101984
+          }
+        },
+        {
+          "id": "2-f10-1",
+          "type": "sofa",
+          "bounds": {
+            "x": 220.59192722009774,
+            "y": 629.735109178863,
+            "w": 45.091197583824396,
+            "h": 80.35437182756141
+          }
+        },
+        {
+          "id": "2-f10-2",
+          "type": "shelf",
+          "bounds": {
+            "x": 34.74267722501541,
+            "y": 736.0213600876325,
+            "w": 39.63405270408839,
+            "h": 75.09712278656662
+          }
+        },
+        {
+          "id": "2-f10-3",
+          "type": "shelf",
+          "bounds": {
+            "x": 85.40593654412932,
+            "y": 626.0850357218551,
+            "w": 45.99051116965711,
+            "h": 82.91410017572343
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Original rejected orders/target coordinates were stripped from this historical export; exact three causes cannot be recovered.",
+    "Response-time positions are last prior 1-second samples, not exact validation coordinates.",
+    "Hypothetical MOVE-to-room-center probes are not the original orders or a complete replay.",
+    "Original static furniture is retained; validator uses open-door copies as in gameplay. Dynamic game state is not replayed."
+  ]
+}

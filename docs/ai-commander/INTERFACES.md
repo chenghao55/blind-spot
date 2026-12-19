@@ -896,3 +896,6 @@ COOLDOWN-01 (2026-12-19): HTTP game admission now shares commanderHttpReadyAt ac
 
 ## DIAG-01 first-stage tactical telemetry (2026-12-19)
 User authorized isolated map seed/version metadata, enemy-position/task-progress samples and terminal causes in existing JSON export. See TACTICAL_DIAGNOSTICS.md for exact whitelist, coordinates, lifecycle, retention and limits. Seeded map generation is isolated to building creation; gameplay randomness/model inputs unchanged. New diagnostic types TACTICAL_STATE/TASK_ENDED share current scope/capacity safeguards. No full replay/API calls or invented historical metadata.
+
+## UNREACHABLE-01 additive diagnostics
+Trusted checkTarget may return {code,geometry:{stage,sourcePosition}} instead of a code string. validateDecision preserves the fixed code and geometry on the rejected outcome; dispatcher forwards it. SessionLog whitelists nine stages and finite room-local source coordinates for known-enemy UNREACHABLE_TARGET. These staged rejected orders may retain canonical in-map MOVE/GUARD/SEARCH/PATROL with invalid:true. Unknown shapes/stages/enemies and clue-ID orders remain redacted. Existing schemaVersion1, model context and rejection semantics unchanged. See UNREACHABLE_INVESTIGATION.md.

@@ -931,16 +931,17 @@
           if (order.type === 'IDLE') return null;
           const enemy = f.enemies.find(e => e.id === identity.enemyId);
           const graph = BlindSpotRoomGraph.createRoomGraph(f.rooms), start = roomAt(enemy.x, enemy.y);
+          const unreachable = stage => ({code:'UNREACHABLE_TARGET',geometry:{stage,sourcePosition:{roomId:String(start),x:enemy.x-center(start).x+150,y:enemy.y-center(start).y+150}}});
           let destination = Number(position.roomId);
           if (order.type === 'PATROL') {
             const allowed = graph.getRoomsWithinRadius(destination, order.target.radius);
             const reachable = allowed.filter(id => graph.getDistance(start, id) !== null);
             reachable.sort((a, b) => graph.getDistance(start, a) - graph.getDistance(start, b) || a - b);
-            if (!reachable.length) return 'UNREACHABLE_TARGET';
+            if (!reachable.length) return unreachable('PATROL_GRAPH');
             destination = reachable[0];
           }
           const path = graph.findPath(start, destination);
-          if (!path) return 'UNREACHABLE_TARGET';
+          if (!path) return unreachable('ROOM_GRAPH');
           // Doors are traversable structural links. Probes may plan through open
           // copies, but never tick a controller, mutate a live door or install a route.
           const probeFloor = { ...f, doors: f.doors.map(d => ({ ...d, open: true })) };
@@ -950,23 +951,23 @@
           if (Math.abs(probe.x - startCenter.x) > CONFIG.room / 2 - probe.radius ||
               Math.abs(probe.y - startCenter.y) > CONFIG.room / 2 - probe.radius) {
             const door = roomDoors(probeFloor, start).find(d => distance(probe, d) <= 32.01);
-            if (!door) return 'UNREACHABLE_TARGET';
+            if (!door) return unreachable('START_PORTAL_MISSING');
             const approach = doorApproach(door, start);
-            if (!planned(portalEnemyNavigation(probeFloor, probe, door, approach))) return 'UNREACHABLE_TARGET';
+            if (!planned(portalEnemyNavigation(probeFloor, probe, door, approach))) return unreachable('START_PORTAL');
             Object.assign(probe, approach);
           }
           for (let i = 0; i < path.length - 1; i++) {
             const from = path[i], to = path[i + 1];
             const door = roomDoors(probeFloor, from).find(d => d.roomA === to || d.roomB === to);
-            if (!door) return 'UNREACHABLE_TARGET';
+            if (!door) return unreachable('DOOR_MISSING');
             const approach = doorApproach(door, from), landing = doorApproach(door, to);
-            if (!planned(localEnemyNavigation(probeFloor, from, probe, approach, .001))) return 'UNREACHABLE_TARGET';
+            if (!planned(localEnemyNavigation(probeFloor, from, probe, approach, .001))) return unreachable('LOCAL_APPROACH');
             Object.assign(probe, approach);
-            if (!planned(portalEnemyNavigation(probeFloor, probe, door, landing))) return 'UNREACHABLE_TARGET';
+            if (!planned(portalEnemyNavigation(probeFloor, probe, door, landing))) return unreachable('PORTAL_CROSSING');
             Object.assign(probe, landing);
           }
           if (order.type === 'SEARCH' || order.type === 'PATROL') {
-            return enemySearchPlan(probeFloor, probe, destination) ? null : 'UNREACHABLE_TARGET';
+            return enemySearchPlan(probeFloor, probe, destination) ? null : unreachable('SEARCH_PLAN');
           }
           const c = center(destination), target = Object.hasOwn(position, 'x')
             ? { x: c.x - CONFIG.room / 2 + position.x, y: c.y - CONFIG.room / 2 + position.y } : c;
@@ -974,7 +975,7 @@
           if (!canStand(target, enemy.radius, blockers(probeFloor)) ||
               Math.abs(target.x - c.x) > CONFIG.room / 2 - enemy.radius ||
               Math.abs(target.y - c.y) > CONFIG.room / 2 - enemy.radius) return 'INVALID_TARGET';
-          return planned(localEnemyNavigation(probeFloor, destination, probe, target)) ? null : 'UNREACHABLE_TARGET';
+          return planned(localEnemyNavigation(probeFloor, destination, probe, target)) ? null : unreachable('LOCAL_TARGET');
         }
       };
       return Object.freeze({ validate: input => BlindSpotOrderValidator.validateDecision(input, live) });

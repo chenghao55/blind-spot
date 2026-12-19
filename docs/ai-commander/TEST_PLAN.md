@@ -919,3 +919,16 @@ PowerShell: `node.exe tools/measure-commander.cjs --write`
 Git Bash: `node.exe tools/measure-commander.cjs --write`
 
 Exit0; regenerated offline calibration was byte-identical and full-suite reproduction passed. All upstream calls synthetic or loopback only.
+
+## UNREACHABLE-01 investigation tests
+PowerShell: `node.exe --test tests/unreachable-diagnostics.test.cjs tests/order-validator.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+Git Bash: `node.exe --test tests/unreachable-diagnostics.test.cjs tests/order-validator.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+21 passed/0 failed,1158.303ms.
+
+PowerShell: `node.exe --test --test-name-pattern='order validator|order dispatcher' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='order validator|order dispatcher' tests/baseline.test.cjs`
+
+6 passed/0 failed,7321.9132ms. New tests preserve sanitized room10 order/stage/source, reject extra fields/unknown stages, and reproduce legal centers plus an intentionally missing-door stage without assignment or door mutation. Existing six-command/clue/geometry/partial-dispatch checks retain their original assertions. No full-suite rerun or exact replay claim. Offline investigation tool additionally reproduced150/150 accepted hypothetical center probes.

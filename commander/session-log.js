@@ -56,14 +56,17 @@
         if(typeof d.ok!=='boolean'||!time(d.durationMs)||!Array.isArray(d.outcomes)||d.outcomes.length>128||!code(d.code))throw TypeError('outcome');
         const outcomes=d.outcomes.map(o=>{
           if(!Number.isSafeInteger(o.index)||o.index<0||o.index>=128||!['APPLIED','UNCHANGED','REJECTED'].includes(o.status)||o.code!==undefined&&!code(o.code))throw TypeError('order outcome');
-          return {index:o.index,status:o.status,...(enemies.has(o.enemyId)?{enemyId:o.enemyId}:{}),
+          let geometry;
+          const g=o.geometry,p=g?.sourcePosition;
+          if(o.status==='REJECTED'&&enemies.has(o.enemyId)&&o.code==='UNREACHABLE_TARGET'&&['PATROL_GRAPH','ROOM_GRAPH','START_PORTAL_MISSING','START_PORTAL','DOOR_MISSING','LOCAL_APPROACH','PORTAL_CROSSING','SEARCH_PLAN','LOCAL_TARGET'].includes(g?.stage)&&typeof p?.roomId==='string'&&/^(0|[1-9]\d*)$/.test(p.roomId)&&[p.x,p.y].every(Number.isFinite))geometry={stage:g.stage,sourcePosition:{roomId:p.roomId,x:p.x,y:p.y}};
+          return {index:o.index,status:o.status,...(geometry?{geometry}:{}),...(enemies.has(o.enemyId)?{enemyId:o.enemyId}:{}),
             ...(longId(o.taskId)?{taskId:o.taskId}:{}),...(o.code===undefined?{}:{code:o.code})};
         });
         const parsed=parseDecision(d.decision);let decision=null;
         if(parsed.ok){decision={tacticalIntent:parsed.decision.tacticalIntent,orders:parsed.decision.orders.map((o,index)=>{
           const outcome=outcomes.find(v=>v.index===index),known=enemies.has(o?.enemyId);
-          if(known&&outcome&&['APPLIED','UNCHANGED'].includes(outcome.status)){
-            try{return {index,order:normalizeOrder(o,o.enemyId)};}catch{}
+          if(known&&outcome&&(['APPLIED','UNCHANGED'].includes(outcome.status)||outcome.status==='REJECTED'&&outcome.geometry)){
+            try{const clean=normalizeOrder(o,o.enemyId);if(outcome.status==='REJECTED'&&(!['MOVE','GUARD','SEARCH','PATROL'].includes(clean.type)||Number(clean.target.roomId)>24))throw TypeError('rejected target');return {index,...(outcome.status==='REJECTED'?{invalid:true}:{}),order:clean};}catch{}
           }
           return {index,invalid:true,...(known?{enemyId:o.enemyId}:{})};
         })};}

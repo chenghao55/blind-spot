@@ -14,3 +14,6 @@ Completed/failed/cancelled task snapshots have terminationReason; dead enemies u
 All data stays in the existing local SessionLog/JSON export path; no additional model input, player hidden state, raw errors, headers or credentials. Records share the existing5000-record/8MiB retention budget; oldest records may be evicted and dropped counts explicitly report loss. Metadata is reserved in the byte budget and survives record eviction, floors and closure. No database, replay engine or real API calls.
 
 Refresh the browser and start a new game to collect this version; old sessions cannot acquire missing diagnostic history retrospectively.
+
+## UNREACHABLE-01 supplement
+Geometry-rejected commands now retain a fixed validation stage and exact own-enemy source position. Canonical staged MOVE/GUARD/SEARCH/PATROL may retain their rejected order with invalid:true; raw invalid fields stay redacted. Older logs lack this evidence permanently. See UNREACHABLE_INVESTIGATION.md for source limitations and stage list.

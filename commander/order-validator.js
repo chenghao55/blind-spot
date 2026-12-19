@@ -45,7 +45,7 @@
     }
     for (const [index, order] of orders.entries()) {
       const enemyId = object(order) && id(order.enemyId) ? order.enemyId : undefined;
-      const reject = code => rejected.push({ index, ...(enemyId === undefined ? {} : { enemyId }), code });
+      const reject = (code,geometry) => rejected.push({ index, ...(enemyId === undefined ? {} : { enemyId }), code, ...(geometry?{geometry}:{}) });
       if (enemyId !== undefined && counts.get(enemyId) > 1) { reject('DUPLICATE_ENEMY'); continue; }
       if (!exact(order, ['enemyId', 'type', 'target']) || enemyId === undefined) { reject('INVALID_ORDER'); continue; }
       if (!types.includes(order.type)) { reject('INVALID_TYPE'); continue; }
@@ -79,7 +79,7 @@
         reject('INVALID_TARGET'); continue;
       }
       const code = live.checkTarget(normalized, enemy, position);
-      if (code) { reject(code); continue; }
+      if (code) { reject(typeof code==='string'?code:code.code,typeof code==='object'?code.geometry:undefined); continue; }
       accepted.push({ index, order: normalized });
     }
     return { ok: true, tacticalIntent, accepted, rejected };

@@ -121,3 +121,7 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## DIAG-01 tactical diagnostic verification
 - [x] DIAG-01 first-stage tactical diagnostics: seeded/versioned building identity, bounded enemy-position/task-progress samples and terminal causes in existing JSON export. Three new tests cover regeneration, redaction/copy/retention/export and actual-game task completion/replacement/lifecycle; relevant17/17 and corrected full-session4/4 pass. Initial full251 run248/3 with test-only fixture fixes documented in PROGRESS. No replay or real API.
+
+## UNREACHABLE-01 bounded investigation
+- [x] Reconstruct seed3527692509 and inspect three rejections; document150 accepted hypothetical center probes and original target loss. Fix diagnostic preservation;21/21 unit/export and6/6 actual-game regressions pass. See UNREACHABLE_INVESTIGATION.md.
+- [ ] Exact attribution of historical three outcomes: BLOCKED_EVIDENCE_MISSING. Raw rejected command types/targets and exact response-time positions cannot be recovered; no claim of confirmed AI/furniture/navigation cause.

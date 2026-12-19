@@ -5,6 +5,25 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - UNREACHABLE-01 (2026-12-19, prior HEAD a6137cd)
+- User authorized original-project investigation of three UNREACHABLE_TARGET outcomes, necessary fixes, offline tests/progress/local commit. Clean feature/ai-commander outside Supervisor; current seven docs/instructions reviewed and M0 audit reused.
+- All three concern2-e10 on game floor2, requests6/7/8, indexes2/0/0. Exact historical causes blocked by unrecoverable evidence loss: rejected commands/targets were stripped; response-time position is only sampled. Do not infer raw orders from TacticalIntent prose.
+- tools/investigate-unreachable.cjs reconstructs recorded seed and samples without network/credentials. Six source positions are legal;150 hypothetical MOVE-to-center probes all accepted with original furniture. Findings/limitations/source hash in UNREACHABLE_INVESTIGATION.md and measurements/unreachable-01.json. This does not determine whether the original target was AI-selected badly, furniture-blocked or navigator-limited.
+- Fixed diagnostic loss, not movement: fixed-stage validation/source position retained, narrowly normalized known-enemy staged geometry-rejected orders preserved as invalid:true. Nine stages; arbitrary malformed/unknown/raw fields stay redacted. Existing accept/reject codes/conditions and context/feedback unchanged.
+- PowerShell: `node.exe --test tests/unreachable-diagnostics.test.cjs tests/order-validator.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+Git Bash: `node.exe --test tests/unreachable-diagnostics.test.cjs tests/order-validator.test.cjs tests/session-log.test.cjs tests/session-export.test.cjs`
+
+21 passed/0 failed,1158.303ms.
+
+PowerShell: `node.exe --test --test-name-pattern='order validator|order dispatcher' tests/baseline.test.cjs`
+
+Git Bash: `node.exe --test --test-name-pattern='order validator|order dispatcher' tests/baseline.test.cjs`
+
+6 passed/0 failed,7321.9132ms. New tests preserve sanitized room10 order/stage/source, reject extra fields/unknown stages, and reproduce legal centers plus an intentionally missing-door stage without assignment or door mutation. Existing six-command/clue/geometry/partial-dispatch checks retain their original assertions. No full-suite rerun or exact replay claim. Offline investigation tool additionally reproduced150/150 accepted hypothetical center probes.
+- Reviewed diff/measurement and updated TASKS/PROGRESS for local commit. No real API/key use, env/provider settings, old live ledgers, paid activation, push or deployment changed.
+- Next: fresh diagnostic export is needed for exact per-order attribution; no automated live test allowance granted. Exact historical attribution remains BLOCKED_EVIDENCE_MISSING. Independent investigation and evidence-preservation patch complete; no navigation changes justified.
+
 ## Manual checkpoint - DIAG-01 (2026-12-19, prior HEAD 112e168)
 - User authorized original-project first-stage tactical records: map seed/version, enemy positions, command progress and terminal causes, existing JSON export, offline testing/progress/local commit. Started clean on feature/ai-commander outside Supervisor; reused M0 audit/current contracts.
 - Added isolated mulberry32-v1 building seed and manually versioned buildVersion blind-spot-tactical-1. Same seed reproduces the initial building independent of ambient random draws; finally restores RNG. Gameplay RNG remains ordinary random outside building generation. This is not full battle replay; no player input stream/provider replay.
