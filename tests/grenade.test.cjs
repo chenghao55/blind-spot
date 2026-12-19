@@ -131,9 +131,12 @@ test('enemy dives away from visible grenade and does not cheat-react through wal
     const beforeVis = { x: eVisible.x, y: eVisible.y };
     const beforeHid = { x: eHidden.x, y: eHidden.y };
     updateEnemies(0.04, [wall]);
+    const instantDash = !!eVisible.dash;
+    for (let i = 0; i < 26; i++) updateEnemies(0.04, [wall]);
     const startedDash = !!eVisible.dash;
     updateEnemies(0.04, [wall]);
     ({
+      instantDash,
       startedDash,
       visMoved: Math.hypot(eVisible.x - beforeVis.x, eVisible.y - beforeVis.y),
       visDistAfter: distance(eVisible, g),
@@ -142,7 +145,8 @@ test('enemy dives away from visible grenade and does not cheat-react through wal
       hidMoved: Math.hypot(eHidden.x - beforeHid.x, eHidden.y - beforeHid.y),
     })
   `);
-  assert.equal(res.startedDash, true, 'enemy seeing nearby grenade should dive/dash');
+  assert.equal(res.instantDash, false, 'enemy must have reaction delay before diving');
+  assert.equal(res.startedDash, true, 'enemy seeing nearby grenade should dive/dash after delay');
   assert.ok(res.visMoved > 10, 'diving enemy should move quickly');
   assert.ok(res.visDistAfter > res.visDistBefore, 'enemy should dive away from the grenade');
   assert.equal(res.hidDash, false, 'enemy behind wall must not cheat-react');

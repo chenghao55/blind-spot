@@ -634,7 +634,7 @@
       magSize: 6, startingAmmo: 0, pistolPickupAmmo: 6, pistolDamage: 25, pistolCooldown: .2, pistolSpread: 2 * Math.PI / 180,
       reloadTime: 1.5, healTime: 2, healAmount: 30, knifeDamage: 35, knifeRange: 45,
       knifeArc: 70 * Math.PI / 180, knifeCooldown: .35, knifeStealthKill: true, ammoChance: .35, medChance: .20, pistolChance: .10, grenadeChance: .10, emptyChance: .25,
-      grenadeFuse: 2.2, grenadeRange: 260, grenadeSpeed: 380, grenadeFriction: 2.6, grenadeBounce: .55, grenadeRadius: 5, grenadeBlastRadius: 260, grenadeDamage: 140,
+      grenadeFuse: 2.2, grenadeRange: 260, grenadeSpeed: 380, grenadeFriction: 2.6, grenadeBounce: .55, grenadeRadius: 5, grenadeBlastRadius: 260, grenadeDamage: 140, grenadeReactDelay: 1,
       ammoMin: 1, ammoMax: 2, furnitureMin: 2, furnitureMax: 4, searchableFurnitureChance: .25,
       furniturePlacementAttempts: 50, furnitureGap: 26, furnitureWallMargin: 26,
       furnitureAnchorClearance: 20, doorwayCoverChance: .8, enemySpawnSamples: 48,
@@ -857,10 +857,21 @@
         if (len === 0) return true;
         const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, r = enemy.radius;
         // Expanded rectangles conservatively sweep the full NPC radius;
-        // unlike center rays or point samples this cannot miss thin obstacles.
-        return blockers(f).every(box => rectHit(a, dir, {
-          x: box.x - r, y: box.y - r, w: box.w + r * 2, h: box.h + r * 2
-        }, len) === null);
+        // when an endpoint sits in an expanded box's sharp corner pocket
+        // (circle is legal via canStand), verify the exact circle sweep along the segment.
+        const boxesNow = blockers(f);
+        return boxesNow.every(box => {
+          const exp = { x: box.x - r, y: box.y - r, w: box.w + r * 2, h: box.h + r * 2 };
+          if (rectHit(a, dir, exp, len) === null) return true;
+          const inPocket = (p => p.x >= exp.x && p.x <= exp.x + exp.w && p.y >= exp.y && p.y <= exp.y + exp.h);
+          if (!inPocket(a) && !inPocket(b)) return false;
+          const steps = Math.max(1, Math.ceil(len / 2));
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            if (boxDistance({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, box) < r) return false;
+          }
+          return boxDistance(a, box) >= r && boxDistance(b, box) >= r;
+        });
       };
       return BlindSpotLocalNavigation.createLocalNavigation(enemy, target, {
         plan: (start, end) => plan(start, end, legal, clear), clear,
@@ -2433,21 +2444,26 @@
         }
         const threat = findThreatGrenade(e, boxes);
         if (threat) {
-          const dir = chooseGrenadeEvadeDir(e, threat, boxes, [p, ...f.enemies]);
-          if (dir) {
-            if (e.taskExecution) e.taskExecution.interrupt(false);
-            e.angle = turnTowards(e.angle, Math.atan2(dir.y, dir.x), CONFIG.enemyHitTurnSpeed * dt);
-            e.aim = 0; e.target = null;
-            if ((threat.fuse < 1.35 || distance(e, threat) < 170) && e.dashCooldown <= 0) {
-              e.dash = { x: dir.x, y: dir.y, remaining: CONFIG.dashDuration };
-              e.dashCooldown = 1.4;
-            } else {
-              const before = { x: e.x, y: e.y };
-              moveActor(e, dir.x * 115 * dt, dir.y * 115 * dt, boxes, [p, ...f.enemies]);
-              guardFootsteps(e, distance(before, e), boxes);
+          e.grenadeReactTimer = (e.grenadeReactTimer || 0) + dt;
+          if (e.grenadeReactTimer >= CONFIG.grenadeReactDelay) {
+            const dir = chooseGrenadeEvadeDir(e, threat, boxes, [p, ...f.enemies]);
+            if (dir) {
+              if (e.taskExecution) e.taskExecution.interrupt(false);
+              e.angle = turnTowards(e.angle, Math.atan2(dir.y, dir.x), CONFIG.enemyHitTurnSpeed * dt);
+              e.aim = 0; e.target = null;
+              if ((threat.fuse < 1.35 || distance(e, threat) < 170) && e.dashCooldown <= 0) {
+                e.dash = { x: dir.x, y: dir.y, remaining: CONFIG.dashDuration };
+                e.dashCooldown = 1.4;
+              } else {
+                const before = { x: e.x, y: e.y };
+                moveActor(e, dir.x * 115 * dt, dir.y * 115 * dt, boxes, [p, ...f.enemies]);
+                guardFootsteps(e, distance(before, e), boxes);
+              }
+              continue;
             }
-            continue;
           }
+        } else {
+          e.grenadeReactTimer = 0;
         }
         const strictReactions = e.visualSensor?.drives(e.taskExecution);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) ||
