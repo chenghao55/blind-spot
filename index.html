@@ -652,7 +652,7 @@
         furniture: '#686868', furnitureEdge: '#c8c8c8', furnitureDetail: '#a6a6a6'
       }),
       roomFont: 16, stairFont: 26, exitFont: 14, minimapSize: 180,
-      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, ambienceVolume: .62, heartbeatVolume: .48, bgmVolume: .35, maxEffectVoices: 8,
+      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, ambienceVolume: .62, heartbeatVolume: .48, bgmVolume: .35, switchVolume: .55, maxEffectVoices: 8,
       footstepStride: 26, hearingRooms: 1.2, footstepOcclusionStrength: .5,
       footstepHintLife: .7, footstepHintRadius: 62, footstepHintSectors: 8, footstepHintArc: 24 * Math.PI / 180
     });
@@ -673,7 +673,8 @@
       hit: './assets/audio/hit.mp3',
       bandage: './assets/audio/bandage.mp3',
       ambience: './assets/audio/ambience.mp3',
-      heartbeat: './assets/audio/heart_beat.mp3'
+      heartbeat: './assets/audio/heart_beat.mp3',
+      switch: './assets/audio/switch.mp3'
     });
     const sound = {
       context: null, buffers: new Map(), voices: new Set(), reload: null, loading: null, ambienceSource: null, ambienceGain: null, heartbeatSource: null, heartbeatGain: null, bgm: null, bgmFade: null,
@@ -719,9 +720,35 @@
         this.loading = Promise.all(Object.entries(AUDIO_FILES).map(async ([name, url]) => {
           const response = await fetch(url, { cache: 'no-cache' }); if (!response.ok) throw new Error(`${response.status} ${url}`);
           const buffer = await this.context.decodeAudioData(await response.arrayBuffer()); this.buffers.set(name, buffer);
+          if (name === 'switch') this.switchOffset = this.findOnset(buffer, 0.025);
         })).then(() => { if (game.mode === 'PLAYING') this.startAmbience(); })
           .catch(error => console.warn('Optional audio failed to load:', error));
         return this.loading;
+      },
+      setAmbienceBoost(mult = 1) {
+        if (!this.ambienceGain || !this.context) return;
+        try {
+          const target = Math.min(2.2, Math.max(0, CONFIG.ambienceVolume * mult));
+          const now = this.context.currentTime;
+          if (typeof this.ambienceGain.gain.setTargetAtTime === 'function' && Number.isFinite(now)) {
+            this.ambienceGain.gain.setTargetAtTime(target, now, 0.35);
+          } else {
+            this.ambienceGain.gain.value = target;
+          }
+        } catch { }
+      },
+      findOnset(buffer, threshold = 0.02) {
+        try {
+          let first = buffer.length;
+          for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+            const data = buffer.getChannelData(ch);
+            for (let i = 0; i < first; i++) {
+              if (Math.abs(data[i]) >= threshold) { first = i; break; }
+            }
+          }
+          if (first >= buffer.length) return 0;
+          return Math.max(0, first / buffer.sampleRate - 0.002);
+        } catch { return 0; }
       },
       startAmbience() {
         const buffer = this.buffers.get('ambience');
@@ -801,7 +828,9 @@
           }
           gain.connect(this.context.destination);
           source.onended = () => { this.voices.delete(source); if (this.reload === source) this.reload = null; source.disconnect(); filter?.disconnect(); gain.disconnect(); };
-          this.voices.add(source); if (actionSound) this.reload = source; source.start();
+          this.voices.add(source); if (actionSound) this.reload = source;
+          if (name === 'switch' && this.switchOffset > 0 && this.switchOffset < buffer.duration - 0.01) source.start(0, this.switchOffset);
+          else source.start();
         } catch {/* Decoding or playback failure has no gameplay effect. */ }
       },
       spatial(baseVolume, pos, f, boxes) {
@@ -2780,6 +2809,7 @@
       let timeline = null;
       try { timeline = fx ? fx.createTimeline({ direction, fromFloor, toFloor, seed: stairsCutsceneCount * 7919 + fromFloor * 131 + toFloor, figure: stairsCutsceneCount === 1 && direction === 'down' ? true : undefined }) : null; } catch { timeline = null; }
       game.cutscene = { type: direction === 'up' ? 'stairsUp' : 'stairsDown', t: 0, duration: timeline ? timeline.duration : STAIRS_FALLBACK_DURATION, fromFloor, toFloor, onDone, timeline };
+      sound.setAmbienceBoost(2.6);
       $('hud').classList.add('hidden');
       $('prompt').classList.add('hidden');
       $('toast').classList.add('hidden');
@@ -2789,6 +2819,7 @@
       const c = game.cutscene;
       if (!c) return;
       game.cutscene = null;
+      sound.setAmbienceBoost(1.0);
       game.arrivalFade = 0.7;
       if (game.mode === 'PLAYING') $('hud').classList.remove('hidden');
       if (typeof c.onDone === 'function') c.onDone();
@@ -3360,7 +3391,18 @@
     function frame(now) { commanderFloor?.poll(); const dt = Math.max(0, Math.min((now - lastTime) / 1000, CONFIG.maxFrame)); lastTime = now; if (game.mode === 'PLAYING') update(dt); if (!game.cutscene) commanderFloor?.scheduler.tick(); refreshCommanderStatus(); render(); requestAnimationFrame(frame); }
     // Read-only developer entry point, run from the browser console. No assets or test files needed.
     window.BLIND_SPOT = { CONFIG, validate: () => validateBuilding(game.floors), testGeneration(count = 100) { let rooms = 0; for (let i = 0; i < count; i++) { const b = buildBuilding(); const errors = validateBuilding(b.floors, b.spawn); if (errors.length) throw new Error(errors.join(';')); rooms += b.floors.reduce((sum, f) => sum + f.rooms.length, 0); } return { runs: count, rooms, passed: true }; } };
-    window.addEventListener('pointerdown', () => sound.syncBgm(), { passive: true });
+    let lastHoverBtn = null;
+    $('screen').addEventListener('pointerover', e => {
+      const btn = e.target?.closest?.('button');
+      if (!btn || btn.disabled || btn === lastHoverBtn) return;
+      lastHoverBtn = btn;
+      sound.unlock();
+      sound.play('switch', CONFIG.switchVolume);
+    });
+    $('screen').addEventListener('pointerout', e => {
+      if (lastHoverBtn && !lastHoverBtn.contains?.(e.relatedTarget)) lastHoverBtn = null;
+    });
+    window.addEventListener('pointerdown', () => { sound.unlock(); sound.syncBgm(); }, { passive: true });
     $('hud-version').textContent = GAME_VERSION; resize(); mouse.x = width / 2; mouse.y = height / 2 - 150; menu(); requestAnimationFrame(frame);
   </script>
 </body>
