@@ -114,8 +114,8 @@ test('3-floor 13-room tutorial covers 20 HP bandage gate, sprint/sound, dash/foo
   run("detonateGrenade({ x: 525, y: 150, radius: 5 }, floorNow(), blockers(floorNow()));");
   assert.ok(run('floorNow().enemies.filter(e => e.roomId === 1 && e.hp > 0).length <= 1'), 'summon zone must not stack multiple enemies');
 
-  // 1F Room 2 EXIT -> completion card -> normal 3-floor game
-  run("Object.assign(game.player, { x: 750, y: 150 }); interact();");
+  // 1F Room 2 EXIT -> exit cutscene -> completion card -> normal 3-floor game
+  run("Object.assign(game.player, { x: 750, y: 150 }); interact(); finishCutscene();");
   assert.equal(run('game.mode'), 'VICTORY');
   assert.equal(run('game.tutorial'), false);
   assert.match(run("$('panel').innerHTML"), /TUTORIAL COMPLETE/);

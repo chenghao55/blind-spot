@@ -571,6 +571,8 @@
     .bind-status { font-size:12px; color:#8e9b9f; min-height:1.4em; margin:4px 0 0; }
     #tutorial-tip { position:absolute; top:24px; left:50%; transform:translateX(-50%); max-width:min(680px, calc(100% - 340px)); padding:10px 18px; background:rgba(8,13,17,.92); border:1px solid var(--blue); color:var(--ink); font-size:calc(18px*var(--corner-scale, 1)); line-height:1.45; text-align:center; letter-spacing:.5px; pointer-events:none; }
     #tutorial-tip b { color:var(--blue); font-family:monospace; }
+    #white-fade { position:fixed; inset:0; z-index:20; background:rgb(255,248,232); pointer-events:none; opacity:0; transition:opacity 1.2s ease-out; }
+    #white-fade.active { opacity:1; transition:none; }
   </style>
 </head>
 
@@ -606,6 +608,7 @@
   <div id="screen" class="screen">
     <div id="panel" class="panel"></div>
   </div>
+  <div id="white-fade" aria-hidden="true"></div>
   <div id="commander-controls" aria-label="AI 指揮官模式">
     <span id="commander-status" role="status"></span>
     <button id="commander-local" type="button">關閉</button>
@@ -629,6 +632,7 @@
   <script src="commander/session-log.js"></script>
   <script src="commander/settlement-view.js"></script>
   <script src="assets/js/stairs-cutscene.js"></script>
+  <script src="assets/js/exit-cutscene.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -701,16 +705,16 @@
           if (t >= 1) { clearInterval(this.bgmFade); this.bgmFade = null; if (typeof onDone === 'function') onDone(); }
         }, 40);
       },
-      syncBgm() {
-        const shouldPlay = game.mode !== 'PLAYING';
+      syncBgm(fadeInMs = 1200) {
+        const shouldPlay = game.mode !== 'PLAYING' || game.cutscene?.type === 'exit';
         if (shouldPlay) {
           const el = this.ensureBgm();
           if (!el) return;
           if (el.paused) {
             try { el.volume = 0; const p = el.play(); if (p && typeof p.catch === 'function') p.catch(() => { }); } catch { }
-            this.fadeBgmTo(CONFIG.bgmVolume, 1200);
+            this.fadeBgmTo(CONFIG.bgmVolume, fadeInMs);
           } else if (Math.abs(el.volume - CONFIG.bgmVolume) > 0.01 && !this.bgmFade) {
-            this.fadeBgmTo(CONFIG.bgmVolume, 800);
+            this.fadeBgmTo(CONFIG.bgmVolume, fadeInMs);
           }
         } else if (this.bgm && !this.bgm.paused) {
           this.fadeBgmTo(0, 600, () => { try { this.bgm.pause(); } catch { } });
@@ -2305,7 +2309,10 @@
           invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.grenades = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); if (!game.tutorial) openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
         };
         startStairsCutscene(game.currentFloor, o.toFloor, completeTransition);
-      } else if (candidate.type === 'exit') { if (game.tutorial) finishTutorial(); else finish(true); }
+      } else if (candidate.type === 'exit') {
+        const done = () => { if (game.tutorial) finishTutorial(); else finish(true); };
+        startExitCutscene(done);
+      }
     }
     // 4. Actual visibility polygon: uniform rays plus exact blocker corner rays.
     function visibility(p, boxes) {
@@ -2824,10 +2831,69 @@
       const c = game.cutscene;
       if (!c) return;
       game.cutscene = null;
-      sound.setAmbienceBoost(1.0);
+      if (c.type === 'exit') {
+        const wf = $('white-fade');
+        if (wf && typeof wf.classList?.add === 'function') {
+          wf.classList.add('active');
+          setTimeout(() => { wf.classList.remove('active'); }, 40);
+        }
+      } else {
+        sound.setAmbienceBoost(1.0);
+      }
       game.arrivalFade = 0.7;
       if (game.mode === 'PLAYING') $('hud').classList.remove('hidden');
       if (typeof c.onDone === 'function') c.onDone();
+    }
+    const EXIT_FALLBACK_DURATION = 2.6;
+    let exitFx = null, exitFxFailed = false;
+    function exitFxModule() { return typeof BlindSpotExitFx !== 'undefined' ? BlindSpotExitFx : null; }
+    function startExitCutscene(onDone) {
+      keys.clear();
+      cancelAction();
+      if (game.player) { game.player.dash = null; game.player.sprinting = false; }
+      const fx = exitFxModule();
+      let timeline = null;
+      try { timeline = fx ? fx.createTimeline() : null; } catch { timeline = null; }
+      game.cutscene = { type: 'exit', t: 0, duration: timeline ? timeline.duration : EXIT_FALLBACK_DURATION, onDone, timeline };
+      sound.setAmbienceBoost(0);
+      sound.syncBgm(4500);
+      $('hud').classList.add('hidden');
+      $('prompt').classList.add('hidden');
+      $('toast').classList.add('hidden');
+      const tip = $('tutorial-tip'); if (tip) tip.classList.add('hidden');
+    }
+    function renderExitCutscene(c) {
+      const s = c.timeline ? c.timeline.sample(c.t) : null;
+      let drawn = false;
+      if (s && !exitFxFailed) {
+        if (!exitFx) { try { exitFx = exitFxModule()?.createRenderer() || null; } catch { exitFx = null; } if (!exitFx) exitFxFailed = true; }
+        if (exitFx) {
+          try { drawn = exitFx.render(s, width, height); } catch (error) { console.warn('Exit cutscene render failed:', error); exitFxFailed = true; drawn = false; }
+          if (drawn) { ctx.imageSmoothingEnabled = true; ctx.drawImage(exitFx.canvas, 0, 0, width, height); }
+        }
+      }
+      const rawP = clamp(c.t / c.duration, 0, 1);
+      if (!drawn) {
+        // 2D fallback: corridor fading into warm morning daylight.
+        ctx.fillStyle = '#070b0f'; ctx.fillRect(0, 0, width, height);
+        const bloom = clamp((rawP - 0.35) / 0.65, 0, 1);
+        const g = ctx.createRadialGradient(width / 2, height * 0.5, 4, width / 2, height * 0.5, Math.max(width, height) * (0.15 + bloom * 0.8));
+        g.addColorStop(0, `rgba(255,246,225,${(0.35 + bloom * 0.65).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, width, height);
+        if (bloom > 0.6) { ctx.fillStyle = `rgba(255,248,232,${((bloom - 0.6) / 0.4).toFixed(3)})`; ctx.fillRect(0, 0, width, height); }
+      }
+      const bar = Math.round(height * 0.075);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, bar); ctx.fillRect(0, height - bar, width, bar);
+      const capAlpha = clamp((c.t - 0.6) / 0.6, 0, 1) * (1 - clamp((rawP - 0.80) / 0.14, 0, 1));
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.font = '12px monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = `rgba(218,232,226,${(0.78 * capAlpha).toFixed(3)})`;
+      ctx.fillText('EXIT  ·  1F', 28, height - bar / 2);
+      ctx.textAlign = 'right'; ctx.fillStyle = `rgba(180,196,198,${(0.45 * (1 - clamp((rawP - 0.82) / 0.15, 0, 1))).toFixed(3)})`;
+      ctx.fillText('SPACE / CLICK  SKIP', width - 28, height - bar / 2);
+      ctx.restore();
     }
     function renderStairsCutscene(c) {
       const s = c.timeline ? c.timeline.sample(c.t) : null;
@@ -3152,7 +3218,7 @@
     }
     function render() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
-      if (game.cutscene) { renderStairsCutscene(game.cutscene); return; }
+      if (game.cutscene) { if (game.cutscene.type === 'exit') renderExitCutscene(game.cutscene); else renderStairsCutscene(game.cutscene); return; }
       if (!game.player || game.mode === 'MENU') return;
       const p = game.player, f = floorNow(), boxes = blockers(f), poly = visibility(p, boxes), zoom = viewZoom();
       const shakeAmt = game.shake > 0 ? game.shake * 22 : 0;
