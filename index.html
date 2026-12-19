@@ -2386,12 +2386,69 @@
       if (previous) { previous.time = CONFIG.footstepHintLife; previous.strength = cue.strength; }
       else game.footsteps.push({ ...cue, time: CONFIG.footstepHintLife });
     }
+    function findThreatGrenade(e, boxes) {
+      if (!game.grenades.length) return null;
+      let best = null, bestDist = Infinity;
+      for (const g of game.grenades) {
+        const d = distance(e, g);
+        if (d > CONFIG.grenadeBlastRadius || d >= bestDist) continue;
+        if (!lineClear(e, g, boxes)) continue;
+        if (d >= 75 && !inEnemyVision(e, g, boxes)) continue;
+        best = g; bestDist = d;
+      }
+      return best;
+    }
+    function chooseGrenadeEvadeDir(e, g, boxes, actors) {
+      const f = floorNow(), probeDist = 68;
+      let bestDir = null, bestScore = -Infinity;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU, dx = Math.cos(a), dy = Math.sin(a);
+        const mid = { x: e.x + dx * 22, y: e.y + dy * 22 };
+        if (!canStand(mid, e.radius, boxes, actors.filter(o => o !== e))) continue;
+        const far = { x: e.x + dx * probeDist, y: e.y + dy * probeDist };
+        const landing = canStand(far, e.radius, boxes, actors.filter(o => o !== e)) ? far : mid;
+        const shielded = !lineClear(g, landing, boxes);
+        const score = (shielded ? 1000 : 0) + distance(g, landing) + (landing === far ? 40 : 0);
+        if (score > bestScore) { bestScore = score; bestDir = { x: dx, y: dy }; }
+      }
+      return bestDir;
+    }
     function updateEnemies(dt, boxes) {
       const f = floorNow(), p = game.player;
       for (const e of f.enemies) {
         if (e.hp <= 0 && e.hearingSensor) e.hearingSensor.dispose();
         if (e.visualSensor) e.visualSensor.sample(boxes);
-        if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.hurt = Math.max(0, (e.hurt || 0) - dt); e.cooldown = Math.max(0, e.cooldown - dt);
+        if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; }
+        e.flash = Math.max(0, e.flash - dt); e.hurt = Math.max(0, (e.hurt || 0) - dt); e.cooldown = Math.max(0, e.cooldown - dt);
+        e.dashCooldown = Math.max(0, (e.dashCooldown || 0) - dt);
+        if (e.dash) {
+          const step = Math.min(dt, e.dash.remaining), speed = CONFIG.dashDistance / CONFIG.dashDuration;
+          const before = { x: e.x, y: e.y };
+          moveActor(e, e.dash.x * speed * step, e.dash.y * speed * step, boxes, [p, ...f.enemies]);
+          guardFootsteps(e, distance(before, e), boxes);
+          e.angle = Math.atan2(e.dash.y, e.dash.x);
+          e.dash.remaining -= step;
+          if (e.dash.remaining <= 0) e.dash = null;
+          continue;
+        }
+        const threat = findThreatGrenade(e, boxes);
+        if (threat) {
+          const dir = chooseGrenadeEvadeDir(e, threat, boxes, [p, ...f.enemies]);
+          if (dir) {
+            if (e.taskExecution) e.taskExecution.interrupt(false);
+            e.angle = turnTowards(e.angle, Math.atan2(dir.y, dir.x), CONFIG.enemyHitTurnSpeed * dt);
+            e.aim = 0; e.target = null;
+            if ((threat.fuse < 1.35 || distance(e, threat) < 170) && e.dashCooldown <= 0) {
+              e.dash = { x: dir.x, y: dir.y, remaining: CONFIG.dashDuration };
+              e.dashCooldown = 1.4;
+            } else {
+              const before = { x: e.x, y: e.y };
+              moveActor(e, dir.x * 115 * dt, dir.y * 115 * dt, boxes, [p, ...f.enemies]);
+              guardFootsteps(e, distance(before, e), boxes);
+            }
+            continue;
+          }
+        }
         const strictReactions = e.visualSensor?.drives(e.taskExecution);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) ||
           (!strictReactions && e.alerted && lineClear(e, p, boxes));

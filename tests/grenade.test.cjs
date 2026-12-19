@@ -114,3 +114,37 @@ test('player spatial audio attenuates grenade and gunshot volume and low-pass cu
   assert.ok(out.oneWall.volume > out.twoWalls.volume, 'two walls must dampen more than one wall');
   assert.ok(out.twoWalls.cutoff < out.oneWall.cutoff && out.oneWall.cutoff < 3000, 'walls must low-pass muffle audio');
 });
+
+test('enemy dives away from visible grenade and does not cheat-react through walls', () => {
+  const run = boot(606);
+  run("$('screen').dispatchClick('start');");
+  const res = run(`
+    const f = floorNow();
+    const p = game.player;
+    f.enemies = [];
+    const eVisible = { id: 'e-vis', roomId: 0, x: p.x + 200, y: p.y, radius: CONFIG.enemyRadius, hp: 50, angle: 0, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 };
+    const eHidden = { id: 'e-hid', roomId: 0, x: p.x + 200, y: p.y + 120, radius: CONFIG.enemyRadius, hp: 50, angle: 0, state: 'patrol', aim: 0, cooldown: 0, target: null, lastSeen: null, lostSight: 0, hitAlert: false, flash: 0, stepDistance: 0 };
+    f.enemies.push(eVisible, eHidden);
+    const wall = { x: p.x + 230, y: p.y + 20, w: 12, h: 140 };
+    const g = { x: p.x + 270, y: p.y, vx: 0, vy: 0, fuse: 1.0, maxFuse: 2.2, radius: CONFIG.grenadeRadius };
+    game.grenades = [g];
+    const beforeVis = { x: eVisible.x, y: eVisible.y };
+    const beforeHid = { x: eHidden.x, y: eHidden.y };
+    updateEnemies(0.04, [wall]);
+    const startedDash = !!eVisible.dash;
+    updateEnemies(0.04, [wall]);
+    ({
+      startedDash,
+      visMoved: Math.hypot(eVisible.x - beforeVis.x, eVisible.y - beforeVis.y),
+      visDistAfter: distance(eVisible, g),
+      visDistBefore: distance(beforeVis, g),
+      hidDash: !!eHidden.dash,
+      hidMoved: Math.hypot(eHidden.x - beforeHid.x, eHidden.y - beforeHid.y),
+    })
+  `);
+  assert.equal(res.startedDash, true, 'enemy seeing nearby grenade should dive/dash');
+  assert.ok(res.visMoved > 10, 'diving enemy should move quickly');
+  assert.ok(res.visDistAfter > res.visDistBefore, 'enemy should dive away from the grenade');
+  assert.equal(res.hidDash, false, 'enemy behind wall must not cheat-react');
+  assert.equal(res.hidMoved, 0, 'hidden enemy should not move from blocked grenade');
+});
