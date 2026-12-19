@@ -866,3 +866,18 @@ PowerShell: `node.exe --test tests/*.test.cjs`
 Git Bash: `node.exe --test tests/*.test.cjs`
 
 Exit0,244 passed/0 failed/0 skipped,213006.289ms. All upstream responses synthetic; loopback HTTP only. No real key use/API calls, live ledger changes, paid activation or native browser performance claim. Focused commands/results and corrected synthetic-roster setup recorded in PROGRESS.
+
+## PLAY-01 current gameplay limits
+PLAY-01 commands/results:
+
+PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/failure-policy.test.cjs tests/commander-timeout.test.cjs tests/http-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/gemini-latency.test.cjs tests/gemini-live-smoke.test.cjs`
+
+Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/failure-policy.test.cjs tests/commander-timeout.test.cjs tests/http-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/gemini-latency.test.cjs tests/gemini-live-smoke.test.cjs`
+
+64/64 pass,26794.4422ms.
+
+PowerShell: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs`
+
+Git Bash: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs`
+
+8/8 pass,8461.3426ms. Synthetic upstream only; no full-suite rerun. Session floors/count/cooldown, budget transport/pause/UI and retained playable simulation verified.

@@ -7,7 +7,7 @@
    let kind=input?.kind||input?.code;
    if(['INVALID_ENVELOPE','INVALID_RESPONSE'].includes(kind))kind='MALFORMED_RESPONSE';
    if(['INVALID_CONTEXT','CONTEXT_TOO_LARGE'].includes(kind))kind='CONFIG';
-   if(!transient.has(kind)&&!neutral.has(kind)&&!['AUTH','CONFIG'].includes(kind))kind='SERVER_ERROR';
+   if(!transient.has(kind)&&!neutral.has(kind)&&!['AUTH','CONFIG','BUDGET_EXHAUSTED'].includes(kind))kind='SERVER_ERROR';
    const delay=input?.retryAfterMs;
    return {kind,...(kind==='RATE_LIMIT'&&Number.isSafeInteger(delay)&&delay>=0?{retryAfterMs:delay}:{})};
   }catch{return {kind:'SERVER_ERROR'};}
@@ -22,7 +22,7 @@
     if(!Number.isFinite(at)||at<0||at>Number.MAX_SAFE_INTEGER)throw TypeError('failure wall time');
     const error=classifyFailure(input);if(neutral.has(error.kind))return;
     kind=error.kind;failures=Math.min(failures+1,maxRetries+1);
-    suspended=['AUTH','CONFIG'].includes(kind)||failures>maxRetries;
+    suspended=['AUTH','CONFIG','BUDGET_EXHAUSTED'].includes(kind)||failures>maxRetries;
     retryAt=suspended?null:Math.min(Number.MAX_SAFE_INTEGER,at+Math.max(Math.min(retryMaxMs,retryInitialMs*2**(failures-1)),error.retryAfterMs||0));
    },
    reset(){failures=0;retryAt=null;suspended=false;kind=null;},

@@ -67,3 +67,11 @@ test('shipped HTTP game keeps frames, player movement and local pursuit active w
  assert.equal(run('game.mode==="PLAYING"'),true);
  }finally{run('menu()');}
 });
+
+test('game displays exhausted session budget and suspends automatic inference while simulation continues',async()=>{
+ const run=boot();try{run("startGame();commanderProvider={decide:()=>Promise.reject({kind:'BUDGET_EXHAUSTED'})};frame(1000)");await flush();
+ assert.equal(run('window.BlindSpotCommander.inspect().scheduler.suspended'),true);
+ assert.equal(run("game.toast.text.includes('本局 Gemini 呼叫預算已用完')"),true);
+ run('update(.04)');assert.equal(run('game.mode'), 'PLAYING');
+ }finally{run('menu()');}
+});

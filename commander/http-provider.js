@@ -22,7 +22,7 @@
    try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));}catch{throw failure('MALFORMED_RESPONSE');}
   }
   function errorCode(status,body){
-   const allowed=['AUTH','CONFIG','NETWORK','RATE_LIMIT','TIMEOUT','MALFORMED_RESPONSE','SERVER_ERROR'];
+   const allowed=['AUTH','CONFIG','BUDGET_EXHAUSTED','NETWORK','RATE_LIMIT','TIMEOUT','MALFORMED_RESPONSE','SERVER_ERROR'];
    if(allowed.includes(body?.error?.code))return body.error.code;
    return [401,403].includes(status)?'AUTH':status===429?'RATE_LIMIT':[408,504].includes(status)?'TIMEOUT':
     [400,404,405,413,415,421].includes(status)?'CONFIG':status>=500?'SERVER_ERROR':'MALFORMED_RESPONSE';

@@ -108,3 +108,8 @@ no backend, credential or network. Existing internal/backend off/failure paths
 remain for testing and resilience; this supersedes prior opt-in UI assumptions.
 Neutral Mock does not prescribe tactics. Door/navigation, information boundaries,
 COMBAT-before-PURSUE semantics and model authorization limits stay unchanged.
+
+## PLAY-01 current gameplay limits
+PLAY-01 (2026-12-19): User authorized 10s Gemini outbound start spacing and30 attempts per game session, replacing60s/process3-or6 cap for normal gameplay. Counts are keyed by validated context.sessionId, shared across floors; attempts are reserved before fetch and include timeout/cancel/failure. One provider-wide in-flight request/spacing remains; server429 Retry-After/auth/config latches remain conservative. Budget exhaustion is BUDGET_EXHAUSTED, transported unchanged, immediately suspends scheduling and shows 本局 Gemini 呼叫預算已用完; active tasks/simulation continue. Existing30s deadlines unchanged. Default env/example remains Mock/live-disabled; existing ignored local max-request setting changed to30 without changing its user-selected provider/live flags. No real API or billing changes.
+
+Quota counters are in-memory per server process, with at most128 retained session IDs and no eviction; new IDs beyond capacity fail closed as budget-exhausted. Restarting server resets counters; browser reload can reuse session IDs, so this is trusted local game-session accounting, not a durable/account-wide quota. New Game in the same page creates a new session/budget; floor changes and transport reselection do not. Historical bounded diagnostic tools/ledgers retain their separate exhausted limits; no new diagnostic authorization. Backend now retains quota counters only, not tactical memory.

@@ -112,3 +112,6 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## TIMEOUT-01 — User-selected30s game wait (2026-12-19)
 - [x] Full Gemini/server/browser/request-gate/scheduler chain defaults to30s; game keeps frames/input/local reactions and existing tasks active while waiting. Four new fake-timer/fake-fetch/shipped-VM tests cover15s/20s success,30s timeout/late isolation and shorter overrides. Full offline suite244/244 passes. Offline calibration/specs/progress updated; no real API, live enablement or paid activation. Both real ledgers unchanged/exhausted. Refresh game and restart server to load defaults.
+
+## PLAY-01 current gameplay limits
+- [x] PLAY-01:10s Gemini start spacing,30 attempts/session across floors, explicit exhausted-budget status/UI and bounded counter storage. Related64/64 and game8/8 offline tests pass; no live API. See PROGRESS.

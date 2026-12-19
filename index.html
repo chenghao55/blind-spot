@@ -1142,7 +1142,7 @@
       current.scheduler = BlindSpotDecisionScheduler.createDecisionScheduler({
         wallNow: () => performance.now(), isActive: () => live() && commanderAutomatic && commanderMode === 'mock' && game.mode === 'PLAYING',
         canStart: () => !pending, getPending: priority.snapshot, start: () => current.decide(), cancel: current.cancel,
-        onFailure: status => { retryState(status);if (status.suspended) notice(`Commander 已暫停：${status.kind}`); }
+        onFailure: status => { retryState(status);if (status.suspended) notice(`Commander 已暫停：${status.kind === 'BUDGET_EXHAUSTED' ? '本局 Gemini 呼叫預算已用完' : status.kind}`); }
       });
       commanderFloor = current;captureStates(ownAgentSnapshots(f));retryState(current.scheduler.snapshot().failure);
       record('CONTROL',{mode:commanderMode,transport:commanderTransport,automatic:commanderAutomatic});

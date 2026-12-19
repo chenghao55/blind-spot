@@ -5,6 +5,22 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - PLAY-01 (2026-12-19, prior HEAD 7b6ba9d)
+PLAY-01 (2026-12-19): User authorized 10s Gemini outbound start spacing and30 attempts per game session, replacing60s/process3-or6 cap for normal gameplay. Counts are keyed by validated context.sessionId, shared across floors; attempts are reserved before fetch and include timeout/cancel/failure. One provider-wide in-flight request/spacing remains; server429 Retry-After/auth/config latches remain conservative. Budget exhaustion is BUDGET_EXHAUSTED, transported unchanged, immediately suspends scheduling and shows 本局 Gemini 呼叫預算已用完; active tasks/simulation continue. Existing30s deadlines unchanged. Default env/example remains Mock/live-disabled; existing ignored local max-request setting changed to30 without changing its user-selected provider/live flags. No real API or billing changes.
+
+Quota counters are in-memory per server process, with at most128 retained session IDs and no eviction; new IDs beyond capacity fail closed as budget-exhausted. Restarting server resets counters; browser reload can reuse session IDs, so this is trusted local game-session accounting, not a durable/account-wide quota. New Game in the same page creates a new session/budget; floor changes and transport reselection do not. Historical bounded diagnostic tools/ledgers retain their separate exhausted limits; no new diagnostic authorization. Backend now retains quota counters only, not tactical memory.
+
+- Tests (synthetic upstream only):
+  PowerShell: `node.exe --test tests/gemini-provider.test.cjs tests/failure-policy.test.cjs tests/commander-timeout.test.cjs tests/http-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/gemini-latency.test.cjs tests/gemini-live-smoke.test.cjs`
+  Git Bash: `node.exe --test tests/gemini-provider.test.cjs tests/failure-policy.test.cjs tests/commander-timeout.test.cjs tests/http-provider.test.cjs tests/server-provider.test.cjs tests/commander-server.test.cjs tests/gemini-latency.test.cjs tests/gemini-live-smoke.test.cjs`
+  Exit0,64 passed/0 failed,26794.4422ms. First run63/64: new test tried mutating frozen context; corrected fixture to structuredClone, no runtime workaround.
+  PowerShell: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs`
+  Git Bash: `node.exe --test tests/commander-timeout.test.cjs tests/commander-default.test.cjs`
+  Exit0,8 passed/0 failed,8461.3426ms, after final new UI test. No full-suite rerun claim.
+- Three added tests cover30 attempts across floors/new session,9999/10000ms boundary, immediate budget pause, Chinese game notice and simulation continuity; HTTP budget mapping also covered.
+- Diff reviewed; docs/tasks/progress updated for local commit. No real key use, upstream requests, paid activation, push or deployment. Reload game and restart the existing server manually to load new settings; server is not started here.
+- Next: user's bounded gameplay; new automated real diagnostics require separate allowance. M12.4 comparative benchmark/M13 remain unperformed.
+
 ## Manual checkpoint - TIMEOUT-01 (2026-12-19, prior HEAD fa6f110)
 - User explicitly requested original-project30s game Gemini wait, continuing simulation, no actual API, tests/progress/local commit. Clean feature/ai-commander, outside Supervisor; reused M0 audit/current contracts. No worktree, unrelated changes or new live allowance.
 - Gemini default/maximum30000ms; configured min(server budget,30000). Server default/config/.env.example, browser HTTP, request identity gate and scheduler now30000ms so former8s/10s layers cannot cancel earlier. Explicit shorter server budgets remain respected. Input/read/header protections, request frequency, backoff, caps, default Offline Mock/live-disabled unchanged.

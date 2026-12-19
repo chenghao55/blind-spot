@@ -20,7 +20,7 @@ test('factory rejects remote/cross-origin/userinfo/path/file endpoints and valid
  await assert.rejects(p.decide({text:'x'.repeat(131072)}),fail('CONFIG'));assert.equal(calls,0);
 });
 test('HTTP error mapping sanitizes raw messages and honors both body delay and Retry-After',async()=>{
- for(const [status,value,kind] of [[503,{error:{code:'AUTH',message:'private'}},'AUTH'],[503,{error:{code:'CONFIG'}},'CONFIG'],[404,{},'CONFIG'],[503,{},'SERVER_ERROR'],[504,{},'TIMEOUT'],[401,{},'AUTH']]){
+ for(const [status,value,kind] of [[503,{error:{code:'BUDGET_EXHAUSTED'}},'BUDGET_EXHAUSTED'],[503,{error:{code:'AUTH',message:'private'}},'AUTH'],[503,{error:{code:'CONFIG'}},'CONFIG'],[404,{},'CONFIG'],[503,{},'SERVER_ERROR'],[504,{},'TIMEOUT'],[401,{},'AUTH']]){
   const p=createHttpProvider({origin,fetchImpl:async()=>response(value,status)});await assert.rejects(p.decide({}),fail(kind));
  }
  for(const [header,body,expected] of [['4',3500,4000],['Thu, 01 Jan 1970 00:00:05 GMT',2000,4000],['invalid',7000,7000]]){

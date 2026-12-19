@@ -29,3 +29,10 @@ test('invalid policy/time bounds reject and safe integer provider delays never o
  for(const options of [{unknown:1},null,{retryInitialMs:0},{retryMaxMs:1},{maxRetries:-1},{maxRetries:1.5},{maxRetries:11}])assert.throws(()=>createFailurePolicy(options));
  const p=createFailurePolicy();assert.throws(()=>p.record({kind:'NETWORK'},-1));p.record({kind:'RATE_LIMIT',retryAfterMs:Number.MAX_SAFE_INTEGER},123);assert.equal(p.snapshot().retryAt,Number.MAX_SAFE_INTEGER);
 });
+
+test('session budget exhaustion suspends without automatic retry',()=>{
+ const {createFailurePolicy,classifyFailure}=require('../commander/failure-policy.js');
+ assert.equal(classifyFailure({kind:'BUDGET_EXHAUSTED'}).kind,'BUDGET_EXHAUSTED');
+ const p=createFailurePolicy();p.record({kind:'BUDGET_EXHAUSTED'},0);
+ assert.equal(p.snapshot().suspended,true);assert.equal(p.snapshot().retryAt,null);
+});

@@ -26,22 +26,24 @@ function usageFrom(meta){
  if(meta.totalTokenCount!==undefined)usage.totalTokens=meta.totalTokenCount;
  return Object.keys(usage).length?Object.freeze(usage):undefined;
 }
-function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetchImpl=globalThis.fetch,timeoutMs=30000,maxRequests=6,now=()=>Date.now()}={}){
+function createGeminiProvider({enabled=false,freeTierConfirmed=false,apiKey,fetchImpl=globalThis.fetch,timeoutMs=30000,maxRequests=30,now=()=>Date.now()}={}){
  if(typeof enabled!=='boolean'||typeof freeTierConfirmed!=='boolean'||typeof fetchImpl!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>30000||
-  !Number.isSafeInteger(maxRequests)||maxRequests<1||maxRequests>6||typeof now!=='function'||enabled&&(!freeTierConfirmed||typeof apiKey!=='string'||!apiKey||apiKey.length>512||/[\s\x00-\x1f\x7f]/.test(apiKey)))throw failure('CONFIG');
- let count=0,busy=false,paused=false,lastStart=-Infinity;
+  !Number.isSafeInteger(maxRequests)||maxRequests<1||maxRequests>30||typeof now!=='function'||enabled&&(!freeTierConfirmed||typeof apiKey!=='string'||!apiKey||apiKey.length>512||/[\s\x00-\x1f\x7f]/.test(apiKey)))throw failure('CONFIG');
+ const sessions=new Map();let busy=false,paused=false,lastStart=-Infinity;
  return Object.freeze({decide(context,signal,metadata={}){
-  if(!enabled||!freeTierConfirmed||paused||count>=maxRequests)return Promise.reject(failure('CONFIG'));
+  if(!enabled||!freeTierConfirmed||paused)return Promise.reject(failure('CONFIG'));
   if(signal!==undefined&&(!signal||typeof signal.addEventListener!=='function'||typeof signal.removeEventListener!=='function'||typeof signal.aborted!=='boolean'))return Promise.reject(failure('CONFIG'));
   if(signal?.aborted)return Promise.reject(failure('CANCELLED'));
-  if(busy||now()-lastStart<60000)return Promise.reject(failure('RATE_LIMIT',60000));
   const clean=validateDecisionRequest({requestId:'gemini',context});if(!clean.ok)return Promise.reject(failure('CONFIG'));
+  const session=clean.context.sessionId,count=sessions.get(session)||0;
+  if(count>=maxRequests||!sessions.has(session)&&sessions.size>=128)return Promise.reject(failure('BUDGET_EXHAUSTED'));
+  if(busy||now()-lastStart<10000)return Promise.reject(failure('RATE_LIMIT',Math.max(1,10000-(now()-lastStart))));
   const prompt=createPromptRequest(clean.context);
   const body=JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:JSON.stringify(prompt.context)}]}],
    generationConfig:{candidateCount:1,thinkingConfig:{thinkingLevel:'MINIMAL',includeThoughts:false},maxOutputTokens:4096,responseMimeType:'application/json',responseJsonSchema:DECISION_SCHEMA}});
   // Complete serialized input cap is bytes, not an unsupported token estimate.
   if(Buffer.byteLength(body)>65536)return Promise.reject(failure('CONFIG'));
-  count++;busy=true;lastStart=now();
+  sessions.set(session,count+1);busy=true;lastStart=now();
   return new Promise((resolve,reject)=>{
    const controller=new AbortController();let settled=false,timer,activeReader;
    const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);if(activeReader)Promise.resolve(activeReader.cancel()).catch(()=>{});signal?.removeEventListener('abort',abort);controller.abort();busy=false;if(error)reject(error);else resolve(value);};

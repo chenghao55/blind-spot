@@ -63,7 +63,7 @@ function createCommanderServer({provider=createMockProvider(),readTimeoutMs=5000
    },reason=>{
     if(settled)return;const clean=classifyFailure(reason);
     const status={RATE_LIMIT:429,TIMEOUT:504,MALFORMED_RESPONSE:502}[clean.kind]||503;
-    const code=['AUTH','CONFIG','NETWORK','RATE_LIMIT','TIMEOUT','MALFORMED_RESPONSE','SERVER_ERROR'].includes(clean.kind)?clean.kind:'SERVER_ERROR';
+    const code=['AUTH','CONFIG','BUDGET_EXHAUSTED','NETWORK','RATE_LIMIT','TIMEOUT','MALFORMED_RESPONSE','SERVER_ERROR'].includes(clean.kind)?clean.kind:'SERVER_ERROR';
     error(status,code,clean.retryAfterMs===undefined?{}:{retryAfterMs:clean.retryAfterMs});
    });
   });
