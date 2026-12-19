@@ -15,14 +15,18 @@ test('UI clearly distinguishes offline local, pending HTTP, waiting, server Mock
   // 1. Default offline local mode
   assert.match(run("$('commander-status').textContent"), /關閉（離線本地行為）/);
 
-  // 2. Switch to HTTP before connecting
+  // 1b. Switch to HTTP on main menu before starting game -> must NOT show 連線中
+  run("window.BlindSpotCommander.configure({ mode: 'mock', transport: 'http', automatic: false });");
+  assert.equal(run("$('commander-status').textContent"), 'AI 指揮官：開啟');
+
+  // 2. Start game in HTTP mode before connecting -> shows 連線中
   run(`
     startGame();
     let wall = 1000;
     performance.now = () => wall;
     window.BlindSpotCommander.configure({ mode: 'mock', transport: 'http', automatic: false });
   `);
-  assert.match(run("$('commander-status').textContent"), /開啟 · 待連線/);
+  assert.match(run("$('commander-status').textContent"), /開啟 · 連線中/);
 
   // 3. In-flight decision shows 等待決策
   const p1 = run('window.BlindSpotCommander.decide()');

@@ -1256,8 +1256,12 @@
       const waiting = !!(status?.inFlight || commanderFloor?.isPending());
       let label = commanderMode === 'off' ? 'AI 指揮官：關閉（停用）' : commanderTransport === 'local' ? 'AI 指揮官：關閉（離線本地行為）' : 'AI 指揮官：開啟';
       if (commanderMode !== 'off' && commanderTransport === 'http') {
-        const backend = !commanderConnected ? '待連線' : commanderBackendProvider === 'gemini' ? '後端 Gemini' : commanderBackendProvider === 'mock' ? '後端 Mock' : '已連線（未標示模式）';
-        label += ` · ${backend}`;
+        if (!commanderFloor) {
+          label += '';
+        } else {
+          const backend = !commanderConnected ? '連線中' : commanderBackendProvider === 'gemini' ? '後端 Gemini' : commanderBackendProvider === 'mock' ? '後端 Mock' : '已連線（未標示模式）';
+          label += ` · ${backend}`;
+        }
         if (error === 'BUDGET_EXHAUSTED') label += ' · 本局預算已用完';
         else if (status?.suspended) label += ` · 已暫停（${error}）`;
         else if (waiting) label += ' · 等待決策';
