@@ -1567,7 +1567,7 @@
     }
     // 1. Shell, menus, loop and HUD.
     function showPanel(html) { $('screen').classList.remove('hidden'); $('panel').innerHTML = html; refreshCommanderStatus(); }
-    const controlsHTML = `<div class="manual"><div class="eyebrow">FIELD MANUAL / 操作說明</div><h2>看清，再前進。</h2><div class="controls"><b>W A S D</b><span>移動；Shift 衝刺，中斷換彈與治療</span><b>Space</b><span>朝移動方向突進；中斷換彈與治療，突進中不能攻擊</span><b>滑鼠 / 左鍵</b><span>瞄準 / 單擊攻擊（按住不連射）</span><b>E</b><span>操作最近的門、搜尋家具、使用樓梯或逃出</span><b>R / F</b><span>換彈 1.5 秒 / 治療 2 秒，可正常走路</span><b>V</b><span>切換刀／手槍（需搜尋取得）；切武器中斷動作</span><b>Esc</b><span>暫停 / 恢復</span></div><p class="note">從 ${CONFIG.floors}F 尋找下樓梯，到 1F 綠色出口旁按 E。擊殺不是通關條件。開局房間與每次下樓抵達的房間不生成敵人。<br>主畫面視野之外完全黑暗；家具、牆壁與關門會擋住視線及子彈。守衛不會離開原房。<br>小地圖記錄目前樓層已走過的房間，以及親眼看見的門、樓梯與出口。<br>初始持刀；搜尋書桌與衣櫥可找到手槍、彈藥或補血藥。每件只能搜一次，也可能沒有物資。<br>近戰從敵人視野外命中可一擊必殺。<br>角色周圍的短弧提示視野外腳步的大致方位；守衛移動才出現，家具會減弱提示，牆壁與關門會隔絕。<br>補血藥完成治療才消耗；衝刺會中斷治療。</p><div class="buttons"><button data-do="back">返回 Back</button></div></div>`;
+    const controlsHTML = `<div class="manual"><div class="eyebrow">FIELD MANUAL / 操作說明</div><h2>看清，再前進。</h2><div class="controls"><b>W A S D</b><span>移動；Shift 衝刺，中斷換彈與包紮</span><b>Space</b><span>朝移動方向突進；中斷換彈與包紮，突進中不能攻擊</span><b>滑鼠 / 左鍵</b><span>瞄準 / 單擊攻擊（按住不連射）</span><b>E</b><span>操作最近的門、搜尋家具、使用樓梯或逃出</span><b>R / F</b><span>換彈 1.5 秒 / 繃帶治療 2 秒，可正常走路</span><b>V</b><span>切換刀／手槍（需搜尋取得）；切武器中斷動作</span><b>Esc</b><span>暫停 / 恢復</span></div><p class="note">從 ${CONFIG.floors}F 尋找下樓梯，到 1F 綠色出口旁按 E。擊殺不是通關條件。開局房間與每次下樓抵達的房間不生成敵人。<br>主畫面視野之外完全黑暗；家具、牆壁與關門會擋住視線及子彈。守衛不會離開原房。<br>小地圖記錄目前樓層已走過的房間，以及親眼看見的門、樓梯與出口。<br>初始持刀；搜尋書桌與衣櫥可找到手槍、彈藥或繃帶。每件只能搜一次，也可能沒有物資。<br>近戰從敵人視野外命中可一擊必殺。<br>角色周圍的短弧提示視野外腳步的大致方位；守衛移動才出現，家具會減弱提示，牆壁與關門會隔絕。<br>繃帶完成包紮才消耗；衝刺會中斷包紮。</p><div class="buttons"><button data-do="back">返回 Back</button></div></div>`;
     function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button data-do="controls">操作說明 &nbsp; Controls</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">操作說明 Controls</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
@@ -1711,8 +1711,8 @@
     function startGame() {
       invalidateEnemyRoutes('RESTART'); sound.stopAll();
       const { floors, spawn } = buildBuilding(); game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.footsteps = []; game.toast = null; game.interactable = null;
-      game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, hasPistol: false, weapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0 };
-      game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到下樓梯，前往 1F 逃生出口。');
+      game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, hasPistol: false, weapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
+      game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
       if (commanderConfigured) newCommanderSession();
     }
     // 3. Shared doors, nearest legal interactions, one-time loot and persistent floors.
@@ -1737,8 +1737,8 @@
       if (o.searched) return; o.searched = true; const p = game.player;
       const pistolWeight = p.hasPistol ? 0 : CONFIG.pistolChance;
       const r = Math.random() * (CONFIG.ammoChance + CONFIG.medChance + pistolWeight + CONFIG.emptyChance);
-      if (r < CONFIG.ammoChance) { const n = int(CONFIG.ammoMin, CONFIG.ammoMax); p.reserveAmmo += n; notice(`找到 ${n} 發備用子彈`); }
-      else if (r < CONFIG.ammoChance + CONFIG.medChance) { p.medkits++; notice('找到 1 份補血藥'); }
+      if (r < CONFIG.ammoChance) { const n = int(CONFIG.ammoMin, CONFIG.ammoMax); p.reserveAmmo += n; notice(`找到 ${n} 發子彈`); }
+      else if (r < CONFIG.ammoChance + CONFIG.medChance) { p.medkits++; notice('找到 1 份繃帶'); }
       else if (r < CONFIG.ammoChance + CONFIG.medChance + pistolWeight) { p.hasPistol = true; p.mag = Math.min(CONFIG.magSize, CONFIG.pistolPickupAmmo); notice(`找到手槍（含 ${p.mag} 發子彈）— 按 V 切換`); }
       else notice('沒有找到物資');
     }
@@ -2091,9 +2091,14 @@
         const speed = CONFIG.speed * (p.sprinting ? CONFIG.sprint : 1);
         moveActor(p, direction.x * speed * dt, direction.y * speed * dt, boxes, f.enemies);
       }
-      if (!wasDashing && p.sprinting && distance(beforeMovement, p) > .02 && game.runTime * 1000 >= nextSprintSoundAt) {
+      const moved = distance(beforeMovement, p);
+      if (!wasDashing && p.sprinting && moved > .02 && game.runTime * 1000 >= nextSprintSoundAt) {
         emitPlayerSound('SPRINT'); nextSprintSoundAt = game.runTime * 1000 + HEARING.sprintIntervalMs;
       }
+      // Smooth visual hand/weapon sway scaled by actual movement and sprint state
+      const targetBob = moved > .02 && !p.dash ? (p.sprinting ? 1 : .58) : 0;
+      p.bobAmp = (p.bobAmp || 0) + (targetBob - (p.bobAmp || 0)) * Math.min(1, dt * 12);
+      if (targetBob > 0) p.bobPhase = (p.bobPhase || 0) + dt * (p.sprinting ? 16 : 9.5);
       resetCamera(); updateFacing(); updateAction(dt); p.knifeTimer = Math.max(0, p.knifeTimer - dt); p.pistolTimer = Math.max(0, p.pistolTimer - dt); p.flash = Math.max(0, p.flash - dt); p.hurt = Math.max(0, p.hurt - dt);
       game.stats.visitedRoomIds.add(`${game.currentFloor}:${roomAt(p.x, p.y)}`);
       // Existing effects expire before new shots so even a slow frame shows muzzle flashes.
@@ -2239,19 +2244,76 @@
       // Soft contact shadow under actor (no shoulders oval)
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath(); ctx.arc(0, 1, 9.2, 0, TAU); ctx.fill();
-      // Distinct weapon silhouettes
-      if (player && a.weapon === 'knife') {
+      // Distinct weapon silhouettes (with walk/sprint sway, knife slash, and pistol reload animations)
+      const sway = player ? (a.bobAmp || 0) : 0;
+      const swayX = sway ? Math.cos((a.bobPhase || 0) * .5) * 1.4 * sway : 0;
+      const swayY = sway ? Math.sin(a.bobPhase || 0) * 2.2 * sway : 0;
+      if (player) { ctx.save(); ctx.translate(swayX, swayY); }
+      if (player && a.action?.type === 'heal') {
+        // Bandaging animation: weapon tucked aside, hands looping a white bandage roll across the forearm
+        const hp = a.action.elapsed / a.action.duration;
+        const wrap = Math.sin(hp * TAU * 3);
+        // Subtle tucked bandage wrap strip around front
+        ctx.strokeStyle = '#d9dfd6'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(6, -6); ctx.quadraticCurveTo(13, wrap * 3, 7, 6); ctx.stroke();
+        // Bandage roll circling smoothly
+        const rx = 9 + Math.cos(hp * TAU * 3) * 2.5;
+        const ry = wrap * 5.2;
+        ctx.fillStyle = '#edf1ea'; ctx.strokeStyle = '#8b958e'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(rx, ry, 3.6, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9aa39d'; ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, TAU); ctx.fill();
+        // Both hands wrapping
+        ctx.fillStyle = '#b9cbd2';
+        ctx.beginPath(); ctx.arc(7, -5.2 - wrap * 1.4, 2.5, 0, TAU); ctx.arc(rx - 1, ry + (wrap >= 0 ? 1.8 : -1.8), 2.5, 0, TAU); ctx.fill();
+      } else if (player && a.weapon === 'knife') {
+        const swingAge = a.knifeTimer > 0 ? CONFIG.knifeCooldown - a.knifeTimer : 1;
+        if (swingAge < .26) {
+          let slashRot = 0, lunge = 0;
+          if (swingAge < .05) { const t = swingAge / .05; slashRot = .85 * t; lunge = -1.5 * t; }
+          else if (swingAge < .15) { const t = (swingAge - .05) / .10; slashRot = .85 - 1.90 * t; lunge = -1.5 + 6.5 * Math.sin(t * Math.PI); }
+          else { const t = (swingAge - .15) / .11; slashRot = -1.05 * (1 - t); }
+          ctx.translate(lunge, 0); ctx.rotate(slashRot);
+        }
         ctx.fillStyle = '#2d3b42'; ctx.fillRect(4, 3, 7, 3);
         ctx.fillStyle = '#7e96a1'; ctx.fillRect(10, 1.5, 2, 6);
         ctx.fillStyle = '#dce8ec';
         ctx.beginPath(); ctx.moveTo(12, 2.5); ctx.lineTo(25, 4); ctx.lineTo(12, 6); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#b9cbd2'; ctx.beginPath(); ctx.arc(6, 5, 2.7, 0, TAU); ctx.fill();
       } else if (player) {
+        const reloading = a.action?.type === 'reload';
+        const rp = reloading ? a.action.elapsed / a.action.duration : 0;
+        let gunRot = 0, gunX = 0, gunY = 0, slideBack = 0, offX = 8, offY = 1.2, magVis = false, magX = 11, magY = 5;
+        if (reloading) {
+          if (rp < .22) {
+            const t = rp / .22;
+            gunRot = -.42 * t; gunX = -2 * t; gunY = -1.5 * t;
+            offX = 8 - 3 * t; offY = 1.2 + 4.5 * t;
+          } else if (rp < .52) {
+            const t = (rp - .22) / .30;
+            gunRot = -.42; gunX = -2; gunY = -1.5;
+            offX = 5 - 3 * Math.sin(t * Math.PI); offY = 5.7 + 4.5 * Math.sin(t * Math.PI);
+            if (t < .65) { magVis = true; magX = 10 + t * 5; magY = 6 + t * 9; }
+          } else if (rp < .78) {
+            const t = (rp - .52) / .26;
+            gunRot = -.42; gunX = -2; gunY = -1.5;
+            offX = 5 + 3 * t; offY = 10.2 - 5.5 * t;
+            magVis = true; magX = 10 + (1 - t) * 2; magY = 10 - 5.5 * t;
+          } else {
+            const t = (rp - .78) / .22;
+            const kick = Math.sin(t * Math.PI);
+            gunRot = -.42 * (1 - t); gunX = -2 * (1 - t) - kick * 1.2; gunY = -1.5 * (1 - t);
+            slideBack = kick * 3.5;
+            offX = 8 + kick * 2; offY = 4.7 - 3.5 * t;
+          }
+        }
+        ctx.save(); ctx.translate(gunX, gunY); ctx.rotate(gunRot);
+        if (magVis) { ctx.fillStyle = '#39464d'; ctx.fillRect(magX, magY, 4.5, 6); }
         ctx.fillStyle = '#8fa4ad'; ctx.fillRect(6, 1.5, 16, 4.5);
-        ctx.fillStyle = '#dce8ec'; ctx.fillRect(7, 2.2, 11, 1.6);
+        ctx.fillStyle = '#dce8ec'; ctx.fillRect(7 - slideBack, 2.2, 11, 1.6);
         ctx.fillStyle = '#202b30'; ctx.fillRect(21, 2.6, 3.5, 2.3);
         ctx.fillStyle = '#b9cbd2';
-        ctx.beginPath(); ctx.arc(8, 5.5, 2.6, 0, TAU); ctx.arc(8, 1.2, 2.3, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(8, 5.5, 2.6, 0, TAU); ctx.arc(offX, offY, 2.3, 0, TAU); ctx.fill();
+        ctx.restore();
       } else {
         if (a.state === 'aim') {
           ctx.strokeStyle = 'rgba(226,120,104,0.45)'; ctx.lineWidth = 1;
@@ -2263,6 +2325,7 @@
         ctx.fillStyle = '#b58484';
         ctx.beginPath(); ctx.arc(7, 4.5, 2.5, 0, TAU); ctx.arc(14, 1.0, 2.2, 0, TAU); ctx.fill();
       }
+      if (player) ctx.restore();
       // Clean head silhouette (shoulders + weapon already show facing clearly)
       ctx.fillStyle = headFill; ctx.strokeStyle = player ? '#162d36' : '#2a1315'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.arc(0, 0, 7.2, 0, TAU); ctx.fill(); ctx.stroke();
@@ -2370,11 +2433,11 @@
     function updateHUD() {
       drawMinimap();
       const p = game.player; $('floor').textContent = `${game.currentFloor}F`; $('health').textContent = `HP ${Math.ceil(p.hp)} / ${CONFIG.hp}`; $('hp-fill').style.width = `${p.hp / CONFIG.hp * 100}%`;
-      $('gear').innerHTML = `<span class="small">${p.weapon === 'pistol' ? 'PISTOL / 手槍' : 'KNIFE / 刀'}</span><br><strong>${p.hasPistol ? p.mag.toString().padStart(2, '0') : '—'}</strong> / ${p.reserveAmmo.toString().padStart(2, '0')}<br>補血藥 ${p.medkits} &nbsp; · &nbsp; ${p.hasPistol ? '手槍 ✓ · V 切換' : '手槍未取得'}`;
+      $('gear').innerHTML = `<span class="small">${p.weapon === 'pistol' ? 'PISTOL / 手槍' : 'KNIFE / 刀'}</span><br><strong>${p.hasPistol ? p.mag.toString().padStart(2, '0') : '—'}</strong> / ${p.reserveAmmo.toString().padStart(2, '0')}<br>繃帶 ${p.medkits} &nbsp; · &nbsp; ${p.hasPistol ? '手槍 ✓ · V 切換' : '手槍未取得'}`;
       $('gear').innerHTML += `<br><span class="small">SPACE 突進 · ${p.dash ? '突進中' : p.dashCooldown > 0 ? `${p.dashCooldown.toFixed(1)}s` : '就緒'}</span>`;
       const it = game.interactable; $('prompt').classList.toggle('hidden', !it || game.mode !== 'PLAYING'); if (it) $('prompt').textContent = it.label;
       $('toast').classList.toggle('hidden', !game.toast); if (game.toast) $('toast').textContent = game.toast.text;
-      $('action').classList.toggle('hidden', !p.action); if (p.action) { $('action-label').textContent = p.action.type === 'reload' ? '換彈中 RELOADING' : '治療中 HEALING'; $('action-fill').style.width = `${p.action.elapsed / p.action.duration * 100}%`; }
+      $('action').classList.toggle('hidden', !p.action); if (p.action) { $('action-label').textContent = p.action.type === 'reload' ? '換彈中 RELOADING' : '包紮中 BANDAGING'; $('action-fill').style.width = `${p.action.elapsed / p.action.duration * 100}%`; }
     }
     function resize() { width = window.innerWidth; height = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); const zoom = viewZoom(), menuScale = Math.min(1.5, Math.max(1, zoom / 1.5)); document.documentElement.style.setProperty('--hud-scale', Math.max(1, zoom / 1.25)); document.documentElement.style.setProperty('--corner-scale', Math.min(1.3, Math.max(1, zoom / 1.75))); document.documentElement.style.setProperty('--menu-scale', menuScale); document.documentElement.style.setProperty('--manual-scale', Math.min(menuScale, Math.max(.8, (height - 64) / 770))); if (game.player) resetCamera(); }
     window.addEventListener('resize', resize);
