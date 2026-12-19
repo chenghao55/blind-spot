@@ -5,6 +5,13 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - WORKFLOW-01 (2026-12-19, prior HEAD 052b6c2)
+- User authorized AGENTS.md Token-efficient workflow, progress update and local commit; clean original feature/ai-commander, manual session.
+- Read instructions/latest checkpoint once; targeted specs on demand, reuse unchanged context, expand for dependencies/uncertainty. Centralize task details with short TASKS links; restrict other doc edits to actual contract changes.
+- Bounded searches/tool output and temporary logs; risk-based required verification, expand on failures, no redundant successful reruns. Concise updates and dual-shell runnable commands. Safety/approval/evidence/Supervisor Git ownership retained.
+- Validation: reviewed instruction diff for consistency; documentation-only, no game test run needed. PowerShell: `git diff --check`. Git Bash: `git diff --check`. Exit0; staged check also required before commit.
+- No runtime/config/API/key/live-ledger changes. Next: apply this workflow to subsequent authorized work; exact historical UNREACHABLE attribution still lacks original targets.
+
 ## Manual checkpoint - UNREACHABLE-01 (2026-12-19, prior HEAD a6137cd)
 - User authorized original-project investigation of three UNREACHABLE_TARGET outcomes, necessary fixes, offline tests/progress/local commit. Clean feature/ai-commander outside Supervisor; current seven docs/instructions reviewed and M0 audit reused.
 - All three concern2-e10 on game floor2, requests6/7/8, indexes2/0/0. Exact historical causes blocked by unrecoverable evidence loss: rejected commands/targets were stripped; response-time position is only sampled. Do not infer raw orders from TacticalIntent prose.

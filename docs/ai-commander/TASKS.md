@@ -125,3 +125,6 @@ User requested discussion after specification is ready. Use the tracked task/che
 ## UNREACHABLE-01 bounded investigation
 - [x] Reconstruct seed3527692509 and inspect three rejections; document150 accepted hypothetical center probes and original target loss. Fix diagnostic preservation;21/21 unit/export and6/6 actual-game regressions pass. See UNREACHABLE_INVESTIGATION.md.
 - [ ] Exact attribution of historical three outcomes: BLOCKED_EVIDENCE_MISSING. Raw rejected command types/targets and exact response-time positions cannot be recovered; no claim of confirmed AI/furniture/navigation cause.
+
+## WORKFLOW-01 instruction maintenance
+- [x] Adopt targeted reads/context reuse, centralized records, bounded tool output and risk-based necessary checks in AGENTS.md. Documentation diff checked; see PROGRESS latest checkpoint. No API calls.
