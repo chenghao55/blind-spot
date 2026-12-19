@@ -3,11 +3,13 @@
  const {parseDecision}=typeof module==='object'&&module.exports?require('./order-validator.js'):root.BlindSpotOrderValidator;
  let serial=0;const LIMIT=132096;
  const failure=(kind,retryAfterMs)=>Object.assign(new Error(kind),{name:'CommanderTransportError',kind,...(retryAfterMs===undefined?{}:{retryAfterMs})});
- function createHttpProvider({origin=root.location?.origin,baseUrl=origin,fetchImpl=root.fetch,timeoutMs=30000,
+ function createHttpProvider({origin=root.location?.origin,baseUrl=origin,fetchImpl=root.fetch,timeoutMs=30000,getAccessCode=()=>'',
    setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id),dateNow=()=>Date.now()}={}){
   let endpoint;
   try{const here=new URL(origin),base=new URL(baseUrl);
-   if(here.protocol!=='http:'||!['127.0.0.1','localhost'].includes(here.hostname)||base.origin!==here.origin||
+   const localHttp=here.protocol==='http:'&&['127.0.0.1','localhost'].includes(here.hostname);
+   const remoteHttps=here.protocol==='https:'&&Boolean(here.hostname);
+   if((!localHttp&&!remoteHttps)||base.origin!==here.origin||
     base.username||base.password||base.pathname!=='/'||base.search||base.hash||typeof fetchImpl!=='function'||
     !Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)throw Error();endpoint=base.origin+'/api/commander/decide';
   }catch{throw failure('CONFIG');}
@@ -38,7 +40,9 @@
     if(signal!==undefined&&(!signal||typeof signal.addEventListener!=='function'||typeof signal.removeEventListener!=='function'||typeof signal.aborted!=='boolean')){finish(failure('CONFIG'));return;}
     if(signal?.aborted){abort();return;}signal?.addEventListener('abort',abort,{once:true});
     timer=setTimer(()=>finish(failure('TIMEOUT')),timeoutMs);
-    Promise.resolve().then(()=>settled?null:fetchImpl(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,signal:controller.signal,
+    const headers={'Content-Type':'application/json'};
+    try{const code=typeof getAccessCode==='function'?getAccessCode():'';if(typeof code==='string'&&code)headers['X-Commander-Code']=code;}catch{}
+    Promise.resolve().then(()=>settled?null:fetchImpl(endpoint,{method:'POST',headers,body,signal:controller.signal,
      credentials:'omit',mode:'same-origin',redirect:'error',cache:'no-store'})).then(async response=>{
      if(settled)return;
      const jsonType=/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'');

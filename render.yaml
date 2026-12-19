@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: blind-spot
+    runtime: node
+    plan: free
+    startCommand: node server/commander-server.cjs
+    healthCheckPath: /
+    envVars:
+      - key: COMMANDER_HOST
+        value: "0.0.0.0"
+      - key: COMMANDER_TRUST_PROXY
+        value: "true"
+      - key: COMMANDER_PROVIDER
+        value: "mock"
+      - key: COMMANDER_PUBLIC_ORIGIN
+        sync: false
+      - key: COMMANDER_IP_COOLDOWN_MS
+        value: "10000"
+      - key: COMMANDER_IP_MAX_PER_HOUR
+        value: "30"
+      - key: COMMANDER_GLOBAL_MAX_PER_HOUR
+        value: "120"
+      - key: COMMANDER_GLOBAL_MAX_PER_DAY
+        value: "500"
+      - key: COMMANDER_SESSION_MAX_REQUESTS
+        value: "45"
+      - key: COMMANDER_BYPASS_CODE
+        sync: false

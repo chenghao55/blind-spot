@@ -5,8 +5,9 @@ const {validateDecisionRequest}=require('./request-schema.cjs');
 const {createMockProvider}=require('../commander/mock-provider.js');
 const {parseDecision}=require('../commander/order-validator.js');
 const {classifyFailure}=require('../commander/failure-policy.js');
+const {createRateLimiter}=require('./rate-limiter.cjs');
 const MAX_BODY_BYTES=128*1024;
-function createCommanderServer({provider=createMockProvider(),providerName,readTimeoutMs=5000,providerTimeoutMs=30000}={}){
+function createCommanderServer({provider=createMockProvider(),providerName,readTimeoutMs=5000,providerTimeoutMs=30000,publicOrigin='',trustProxy=false,rateLimiter=null}={}){
  if(typeof provider?.decide!=='function'||(providerName!==undefined&&!['mock','gemini'].includes(providerName))||![readTimeoutMs,providerTimeoutMs].every(n=>Number.isSafeInteger(n)&&n>0&&n<=60000))throw TypeError('server config');
  const repliedSockets=new WeakSet();
  const server=http.createServer({maxHeaderSize:8192,headersTimeout:10000,requestTimeout:Math.max(15000,readTimeoutMs+1000),keepAliveTimeout:1000},(req,res)=>{
@@ -25,8 +26,11 @@ function createCommanderServer({provider=createMockProvider(),providerName,readT
   res.once('close',()=>{if(!settled){settled=true;cleanup();}});
   req.once('aborted',()=>{settled=true;cleanup();});req.on('error',()=>{settled=true;cleanup();});
   const host=req.headers.host;
-  if(![`127.0.0.1:${req.socket.localPort}`,`localhost:${req.socket.localPort}`,...(req.socket.localPort===80?['127.0.0.1','localhost']:[])].includes(host))return error(421,'INVALID_HOST');
-  if(req.headers.origin!==undefined&&req.headers.origin!==`http://${host}`||
+  const pubUrl=publicOrigin?new URL(publicOrigin):null;
+  const allowedHosts=[`127.0.0.1:${req.socket.localPort}`,`localhost:${req.socket.localPort}`,...(req.socket.localPort===80?['127.0.0.1','localhost']:[]),...(pubUrl?[pubUrl.host,pubUrl.hostname]:[])];
+  if(!allowedHosts.includes(host))return error(421,'INVALID_HOST');
+  const allowedOrigins=[`http://${host}`,...(pubUrl?[pubUrl.origin]:[])];
+  if(req.headers.origin!==undefined&&!allowedOrigins.includes(req.headers.origin)||
      req.headers['sec-fetch-site']&& !['same-origin','none'].includes(req.headers['sec-fetch-site']))return error(403,'ORIGIN_REJECTED');
   if(req.url!=='/api/commander/decide'){
    const asset=getPublicAsset(req.url);if(!asset)return error(404,'NOT_FOUND');
@@ -49,6 +53,14 @@ function createCommanderServer({provider=createMockProvider(),providerName,readT
    let input;try{input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{return error(400,'INVALID_JSON');}
    const request=validateDecisionRequest(input);if(!request.ok)return error(400,'INVALID_REQUEST');
    requestId=request.requestId;
+   if(rateLimiter){
+    const xff=trustProxy?req.headers['x-forwarded-for']:undefined;
+    const ip=typeof xff==='string'&&xff.trim()?xff.split(',')[0].trim():(req.socket.remoteAddress||'unknown');
+    const code=typeof req.headers['x-commander-code']==='string'?req.headers['x-commander-code']:'';
+    const sessionId=typeof request.context?.scope?.sessionId==='string'?request.context.scope.sessionId:'';
+    const limit=rateLimiter.check({ip,sessionId,code});
+    if(!limit.ok)return error(limit.code==='RATE_LIMIT'?429:503,limit.code,limit.retryAfterMs===undefined?{}:{retryAfterMs:limit.retryAfterMs});
+   }
    timer=setTimeout(()=>error(504,'TIMEOUT'),providerTimeoutMs);
    let usage;
    Promise.resolve().then(()=>settled?undefined:provider.decide(request.context,abort.signal,{onUsage:value=>{
@@ -77,7 +89,8 @@ function createConfiguredServer(env=process.env,options={}){
  const {createConfiguredProvider}=require('./providers.cjs');
  const config=loadCommanderConfig(env);
  const provider=createConfiguredProvider(config,options);
- return {config,server:createCommanderServer({provider,providerName:config.provider,readTimeoutMs:config.readTimeoutMs,providerTimeoutMs:config.providerTimeoutMs})};
+ const rateLimiter=createRateLimiter(config.rateLimits);
+ return {config,server:createCommanderServer({provider,providerName:config.provider,readTimeoutMs:config.readTimeoutMs,providerTimeoutMs:config.providerTimeoutMs,publicOrigin:config.publicOrigin,trustProxy:config.trustProxy,rateLimiter})};
 }
 if(require.main===module){
  try{
