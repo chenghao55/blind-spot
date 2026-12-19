@@ -555,6 +555,10 @@
     #commander-controls button:disabled { opacity:.45; cursor:default; }
     #commander-code { width:118px; padding:5px 7px; background:#0b1318; border:1px solid #43545b; color:var(--ink); font:12px monospace; }
     #commander-code::placeholder { color:#6c7d82; }
+    #commander-help { width:26px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; font:bold 12px monospace; color:#9fc3ce; background:#142026; border:1px solid #43545b; }
+    #commander-help:hover { color:#fff; border-color:#80bdcf; }
+    .cmd-help-list { margin:14px 0 18px; padding-left:18px; font-size:13px; line-height:1.75; color:#cbd6d9; }
+    .cmd-help-list b { color:#9ed4e4; }
     .seed-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:18px 0 6px; font-size:13px; color:#b3bfc2; }
     .seed-row label { color:var(--blue); white-space:nowrap; }
     .seed-row input { width:260px; max-width:100%; padding:9px 12px; background:#0d1418; border:1px solid #43545b; color:var(--ink); font:13px monospace; }
@@ -616,6 +620,7 @@
     <button id="commander-local" type="button">關閉</button>
     <button id="commander-http" type="button">開啟</button>
     <input id="commander-code" type="password" autocomplete="off" spellcheck="false" placeholder="通行碼（選填）" aria-label="限流通行碼（選填）">
+    <button id="commander-help" type="button" title="什麼是 AI 指揮官？" aria-label="什麼是 AI 指揮官？">?</button>
   </div>
   <script src="commander/room-graph.js"></script>
   <script src="commander/local-navigation.js"></script>
@@ -1485,8 +1490,13 @@
     }
     for (const choice of ['local','http']) $('commander-'+choice).addEventListener('click', () => {
       try { window.BlindSpotCommander.configure({mode: 'mock', transport: choice === 'http' ? 'http' : 'local', automatic: true}); }
-      catch { notice('請從本機伺服器開啟遊戲'); }
+      catch { notice('請從伺服器網址開啟遊戲'); }
     });
+    function showCommanderHelp() {
+      controlsReturn = game.mode === 'PAUSED' ? 'PAUSED' : 'MENU';
+      showPanel(`<div class="eyebrow">AI COMMANDER / 說明</div><h2>什麼是 AI 指揮官？</h2><p class="lead">AI 指揮官負責在背景調度同一層樓的守衛，讓敵人會根據情報分工巡邏、包抄與搜索——而且不會作弊偷看玩家位置。</p><ul class="cmd-help-list"><li><b>公平情報邊界</b>：只會收到守衛真正「看到」或「聽到（槍聲、爆炸、衝刺、突進）」的線索，無法得知玩家隱藏座標。</li><li><b>關閉（離線本地行為）</b>：不連網也能完整遊玩；守衛仍會追擊最後目擊點、開門並調查聲響。</li><li><b>開啟（伺服器 AI）</b>：透過後端呼叫 AI 模型（或後端 Mock）動態下達戰術指令（巡邏、守點、搜索等）；若冷卻中或額度用完，會自動退回本地行為，遊戲不會卡死。</li><li><b>通行碼（選填）</b>：為保護免費額度，公開伺服器設有 IP／全站／單局上限；持有通行碼者可解除這些限流。</li></ul><div class="buttons"><button class="primary" data-do="back">返回</button></div>`);
+    }
+    $('commander-help').addEventListener('click', showCommanderHelp);
     function enableFloorReports(f, scope) {
       if (floorNow() !== f) throw new Error('inactive floor');
       const epoch = navigationEpoch;
