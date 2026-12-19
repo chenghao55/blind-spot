@@ -88,3 +88,29 @@ test('detonation damages nearby enemies and player (self-damage), blocked by fur
   assert.ok(res.heardCount >= 1, 'explosion must emit GUNFIRE hearing event');
   assert.equal(res.hasBlast, true, 'explosion must emit blast visual effect');
 });
+
+test('player spatial audio attenuates grenade and gunshot volume and low-pass cutoff by distance and obstacles', () => {
+  const run = boot(505);
+  run("$('screen').dispatchClick('start');");
+  const out = run(`
+    const p = game.player;
+    const clearFloor = { walls: [], doors: [] };
+    const furn = { x: p.x + 120, y: p.y - 20, w: 20, h: 40 };
+    const walledFloor = { walls: [{ x: p.x + 120, y: p.y - 40, w: 12, h: 80 }], doors: [] };
+    const twoWallFloor = { walls: [{ x: p.x + 80, y: p.y - 40, w: 12, h: 80 }, { x: p.x + 160, y: p.y - 40, w: 12, h: 80 }], doors: [] };
+    ({
+      near: sound.spatial(1, { x: p.x + 20, y: p.y }, clearFloor, []),
+      far: sound.spatial(1, { x: p.x + 900, y: p.y }, clearFloor, []),
+      furn: sound.spatial(1, { x: p.x + 260, y: p.y }, clearFloor, [furn]),
+      open: sound.spatial(1, { x: p.x + 260, y: p.y }, clearFloor, []),
+      oneWall: sound.spatial(1, { x: p.x + 260, y: p.y }, walledFloor, []),
+      twoWalls: sound.spatial(1, { x: p.x + 260, y: p.y }, twoWallFloor, []),
+    })
+  `);
+  assert.ok(out.near.volume > out.far.volume, 'far sound must be quieter than near sound');
+  assert.ok(out.open.volume > out.furn.volume, 'furniture must dampen volume');
+  assert.ok(out.furn.cutoff < out.open.cutoff, 'furniture must muffle cutoff frequency');
+  assert.ok(out.furn.volume > out.oneWall.volume, 'wall must dampen more than furniture');
+  assert.ok(out.oneWall.volume > out.twoWalls.volume, 'two walls must dampen more than one wall');
+  assert.ok(out.twoWalls.cutoff < out.oneWall.cutoff && out.oneWall.cutoff < 3000, 'walls must low-pass muffle audio');
+});

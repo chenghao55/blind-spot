@@ -642,7 +642,7 @@
         furniture: '#686868', furnitureEdge: '#c8c8c8', furnitureDetail: '#a6a6a6'
       }),
       roomFont: 16, stairFont: 26, exitFont: 14, minimapSize: 180,
-      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, maxEffectVoices: 8,
+      shotVolume: .65, enemyShotVolume: .35, reloadVolume: .55, knifeVolume: .6, grenadeVolume: .75, hitVolume: .65, bandageVolume: .6, maxEffectVoices: 8,
       footstepStride: 26, hearingRooms: 1.2, footstepOcclusionStrength: .5,
       footstepHintLife: .7, footstepHintRadius: 62, footstepHintSectors: 8, footstepHintArc: 24 * Math.PI / 180
     });
@@ -651,14 +651,17 @@
     const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
     const GAME_VERSION = 'v1.0.0';
     const TAU = Math.PI * 2, SIZE = CONFIG.grid * CONFIG.room, TOTAL_ROOMS = CONFIG.floors * CONFIG.grid ** 2;
-    const game = { mode: 'MENU', floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null };
+    const game = { mode: 'MENU', floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null, hitMarker: 0, hitKill: false, shake: 0 };
     const keys = new Set(), mouse = { x: 0, y: 0 }, camera = { x: 0, y: 0 };
     // External MP3 files are fetched and decoded after a user gesture. Audio is optional:
     // network, browser, or decode failures never block controls, timers, or combat.
     const AUDIO_FILES = Object.freeze({
       shot: './assets/audio/gun-shot.mp3',
       reload: './assets/audio/reload.mp3',
-      knife: './assets/audio/knife.mp3'
+      knife: './assets/audio/knife.mp3',
+      grenade: './assets/audio/grenade.mp3',
+      hit: './assets/audio/hit.mp3',
+      bandage: './assets/audio/bandage.mp3'
     });
     const sound = {
       context: null, buffers: new Map(), voices: new Set(), reload: null, loading: null,
@@ -680,18 +683,49 @@
           this.context.resume().catch(() => { });
         } catch {/* Sound must never be required for play. */ }
       },
-      play(name, volume) {
+      play(name, volume, cutoff = 22000) {
         const buffer = this.buffers.get(name); if (!buffer || this.context?.state !== 'running') return;
+        if (!(volume > .005)) return;
         try {
-          if (name === 'reload') this.stopReload();
+          const actionSound = name === 'reload' || name === 'bandage';
+          if (actionSound) this.stopReload();
           else { const effects = [...this.voices].filter(v => v !== this.reload); if (effects.length >= CONFIG.maxEffectVoices) this.stop(effects[0]); }
           const source = this.context.createBufferSource(), gain = this.context.createGain();
+          let filter = null;
           source.buffer = buffer; gain.gain.value = volume;
           if (name === 'reload') source.playbackRate.value = buffer.duration / CONFIG.reloadTime;
-          source.connect(gain); gain.connect(this.context.destination);
-          source.onended = () => { this.voices.delete(source); if (this.reload === source) this.reload = null; source.disconnect(); gain.disconnect(); };
-          this.voices.add(source); if (name === 'reload') this.reload = source; source.start();
+          else if (name === 'bandage') source.playbackRate.value = buffer.duration / CONFIG.healTime;
+          if (cutoff < 18000 && typeof this.context.createBiquadFilter === 'function') {
+            filter = this.context.createBiquadFilter();
+            filter.type = 'lowpass'; filter.frequency.value = cutoff;
+            source.connect(filter); filter.connect(gain);
+          } else {
+            source.connect(gain);
+          }
+          gain.connect(this.context.destination);
+          source.onended = () => { this.voices.delete(source); if (this.reload === source) this.reload = null; source.disconnect(); filter?.disconnect(); gain.disconnect(); };
+          this.voices.add(source); if (actionSound) this.reload = source; source.start();
         } catch {/* Decoding or playback failure has no gameplay effect. */ }
+      },
+      spatial(baseVolume, pos, f, boxes) {
+        const p = game.player;
+        if (!p || !pos || !f) return { volume: baseVolume, cutoff: 22000 };
+        const dist = distance(p, pos);
+        const range = SIZE * Math.SQRT2 + 1;
+        const distFactor = Math.max(.06, Math.max(0, 1 - dist / range) ** 1.35);
+        const hard = [...f.walls, ...f.doors.filter(d => !d.open).map(d => d.bounds)];
+        const dir = dist > 0 ? { x: (pos.x - p.x) / dist, y: (pos.y - p.y) / dist } : { x: 1, y: 0 };
+        let hardHits = 0;
+        if (dist > 1) for (const b of hard) if (rectHit(p, dir, b, dist) !== null) hardHits++;
+        const furnBlocked = dist > 1 && hardHits === 0 && boxes && !lineClear(p, pos, boxes);
+        const occFactor = hardHits > 0 ? Math.max(.18, .62 ** hardHits) : furnBlocked ? .8 : 1;
+        const volume = baseVolume * distFactor * occFactor;
+        const cutoff = hardHits > 0 ? Math.max(600, 2200 / hardHits) : furnBlocked ? 5200 : 22000;
+        return { volume, cutoff };
+      },
+      playAt(name, baseVolume, pos, f, boxes) {
+        const { volume, cutoff } = this.spatial(baseVolume, pos, f, boxes);
+        this.play(name, volume, cutoff);
       },
       stop(source) { if (!source) return; try { source.stop(); } catch { } this.voices.delete(source); if (this.reload === source) this.reload = null; },
       stopReload() { this.stop(this.reload); },
@@ -1780,7 +1814,7 @@
       if (!parsed.ok) { showMapSeedError(parsed.error); return false; }
       showMapSeedError('');
       invalidateEnemyRoutes('RESTART'); sound.stopAll();
-      const { floors, spawn, seed } = buildBuilding(parsed.seed); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null;
+      const { floors, spawn, seed } = buildBuilding(parsed.seed); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null; game.hitMarker = 0; game.hitKill = false; game.shake = 0;
       game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, grenades: 0, hasPistol: false, weapon: 'knife', lastWeapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
       game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
       if (commanderConfigured) newCommanderSession();
@@ -1850,8 +1884,9 @@
       if (type === 'heal' && (p.medkits <= 0 || p.hp >= CONFIG.hp)) return;
       p.action = { type, elapsed: 0, duration: type === 'reload' ? CONFIG.reloadTime : CONFIG.healTime };
       if (type === 'reload') sound.play('reload', CONFIG.reloadVolume);
+      else if (type === 'heal') sound.play('bandage', CONFIG.bandageVolume);
     }
-    function cancelAction() { const p = game.player; if (p.action?.type === 'reload') sound.stopReload(); p.action = null; }
+    function cancelAction() { const p = game.player; if (p.action?.type === 'reload' || p.action?.type === 'heal') sound.stopReload(); p.action = null; }
     function switchWeapon(weapon) {
       const p = game.player;
       if (weapon === 'pistol' && !p.hasPistol) { notice('尚未找到手槍 — 搜尋書桌或衣櫥'); return; }
@@ -1866,7 +1901,17 @@
       if (e.hp <= 0) return;
       const previousHp = e.hp;
       e.hp = Math.max(0, e.hp - amount);
-      if (e.hp < previousHp) e.reportChannel?.emit({ type: 'ENEMY_DAMAGED', previousHp, currentHp: e.hp });
+      if (e.hp < previousHp) {
+        e.hurt = .14;
+        const killed = e.hp === 0;
+        game.hitMarker = killed ? .22 : .14;
+        game.hitKill = killed;
+        const fHit = floorNow();
+        sound.playAt('hit', CONFIG.hitVolume * .75, { x: e.x, y: e.y }, fHit, fHit ? blockers(fHit) : null);
+        const hitAngle = Math.atan2(e.y - game.player.y, e.x - game.player.x);
+        game.effects.push({ type: 'hit', x: e.x, y: e.y, angle: hitAngle, time: killed ? .24 : .16, maxTime: killed ? .24 : .16, kill: killed });
+        e.reportChannel?.emit({ type: 'ENEMY_DAMAGED', previousHp, currentHp: e.hp });
+      }
       if (e.hp === 0) {
         e.reportChannel?.emit({ type: 'ENEMY_DIED' });
         if (e.taskExecution) e.taskExecution.dispose();
@@ -1904,6 +1949,8 @@
       if (p.grenades <= 0) p.weapon = p.lastWeapon && p.lastWeapon !== 'grenade' ? p.lastWeapon : 'knife';
     }
     function detonateGrenade(g, f, boxes) {
+      sound.playAt('grenade', CONFIG.grenadeVolume, { x: g.x, y: g.y }, f, boxes);
+      game.shake = Math.max(game.shake, .24);
       game.effects.push({ type: 'blast', x: g.x, y: g.y, range: CONFIG.grenadeBlastRadius, time: .3, maxTime: .3 });
       emitSoundFrom('GUNFIRE', { x: g.x, y: g.y });
       const radius = CONFIG.grenadeBlastRadius;
@@ -1975,7 +2022,7 @@
         }
       }
     }
-    function hurtPlayer(amount) { const p = game.player; p.hp = Math.max(0, p.hp - amount); p.hurt = .18; if (p.hp === 0) finish(false); }
+    function hurtPlayer(amount) { const p = game.player; p.hp = Math.max(0, p.hp - amount); p.hurt = .28; game.shake = Math.max(game.shake, .18); sound.play('hit', CONFIG.hitVolume); if (p.hp === 0) finish(false); }
     function updateAction(dt) {
       const p = game.player, a = p.action; if (!a) return; a.elapsed += dt; if (a.elapsed < a.duration) return;
       if (a.type === 'reload') { const count = Math.min(CONFIG.magSize - p.mag, p.reserveAmmo); p.mag += count; p.reserveAmmo -= count; }
@@ -2161,7 +2208,7 @@
       for (const e of f.enemies) {
         if (e.hp <= 0 && e.hearingSensor) e.hearingSensor.dispose();
         if (e.visualSensor) e.visualSensor.sample(boxes);
-        if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.cooldown = Math.max(0, e.cooldown - dt);
+        if (e.hp <= 0) { if (e.taskExecution) e.taskExecution.dispose(); continue; } e.flash = Math.max(0, e.flash - dt); e.hurt = Math.max(0, (e.hurt || 0) - dt); e.cooldown = Math.max(0, e.cooldown - dt);
         const strictReactions = e.visualSensor?.drives(e.taskExecution);
         const angle = Math.atan2(p.y - e.y, p.x - e.x), sees = inEnemyVision(e, p, boxes) ||
           (!strictReactions && e.alerted && lineClear(e, p, boxes));
@@ -2174,7 +2221,7 @@
           if (aligned) e.aim += dt; else e.aim = 0;
           if (aligned && e.aim >= CONFIG.enemyAimTime && e.cooldown <= 0) {
             e.cooldown = CONFIG.enemyInterval; e.flash = CONFIG.flashLife;
-            sound.play('shot', CONFIG.enemyShotVolume);
+            sound.playAt('shot', CONFIG.enemyShotVolume, { x: e.x, y: e.y }, f, boxes);
             emitSoundFrom('GUNFIRE', { x: e.x, y: e.y }, e);
             const targets = [p, ...f.enemies.filter(a => a !== e && a.hp > 0)], hit = cast(e, angle + rand(-CONFIG.enemySpread, CONFIG.enemySpread), SIZE * 1.5, boxes, targets);
             game.effects.push({ type: 'bullet', x: e.x, y: e.y, tx: hit.x, ty: hit.y, time: CONFIG.bulletLife, enemy: true }); if (hit.target === p) hurtPlayer(CONFIG.enemyDamage);
@@ -2243,7 +2290,7 @@
       const targetBob = moved > .02 && !p.dash ? (p.sprinting ? 1 : .58) : 0;
       p.bobAmp = (p.bobAmp || 0) + (targetBob - (p.bobAmp || 0)) * Math.min(1, dt * 12);
       if (targetBob > 0) p.bobPhase = (p.bobPhase || 0) + dt * (p.sprinting ? 16 : 9.5);
-      resetCamera(); updateFacing(); updateAction(dt); p.knifeTimer = Math.max(0, p.knifeTimer - dt); p.pistolTimer = Math.max(0, p.pistolTimer - dt); p.flash = Math.max(0, p.flash - dt); p.hurt = Math.max(0, p.hurt - dt);
+      resetCamera(); updateFacing(); updateAction(dt); p.knifeTimer = Math.max(0, p.knifeTimer - dt); p.pistolTimer = Math.max(0, p.pistolTimer - dt); p.flash = Math.max(0, p.flash - dt); p.hurt = Math.max(0, p.hurt - dt); game.hitMarker = Math.max(0, game.hitMarker - dt); game.shake = Math.max(0, game.shake - dt);
       game.stats.visitedRoomIds.add(`${game.currentFloor}:${roomAt(p.x, p.y)}`);
       // Existing effects expire before new shots so even a slow frame shows muzzle flashes.
       game.effects = game.effects.filter(e => (e.time -= dt) > 0); game.footsteps = game.footsteps.filter(h => (h.time -= dt) > 0); if (game.toast && (game.toast.time -= dt) <= 0) game.toast = null;
@@ -2384,8 +2431,8 @@
         ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(6, 4); ctx.moveTo(-6, 4); ctx.lineTo(6, -4); ctx.stroke();
         ctx.restore(); return;
       }
-      const hurt = player && a.hurt > 0;
-      const headFill = player ? (hurt ? '#e8b3b3' : '#7cbace') : '#873e44';
+      const hurt = a.hurt > 0;
+      const headFill = player ? (hurt ? '#e8b3b3' : '#7cbace') : (hurt ? '#f2ecec' : '#873e44');
       // Soft contact shadow under actor (no shoulders oval)
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath(); ctx.arc(0, 1, 9.2, 0, TAU); ctx.fill();
@@ -2502,7 +2549,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
       if (!game.player || game.mode === 'MENU') return;
       const p = game.player, f = floorNow(), boxes = blockers(f), poly = visibility(p, boxes), zoom = viewZoom();
-      ctx.save(); ctx.translate(width / 2, height / 2); ctx.scale(zoom, zoom); ctx.translate(-camera.x, -camera.y);
+      const shakeAmt = game.shake > 0 ? game.shake * 22 : 0;
+      const shX = shakeAmt ? Math.sin(game.runTime * 95) * shakeAmt : 0, shY = shakeAmt ? Math.cos(game.runTime * 112) * shakeAmt : 0;
+      ctx.save(); ctx.translate(width / 2 + shX, height / 2 + shY); ctx.scale(zoom, zoom); ctx.translate(-camera.x, -camera.y);
       ctx.save(); ctx.beginPath(); ctx.moveTo(p.x, p.y); for (const pt of poly) ctx.lineTo(pt.x, pt.y); ctx.closePath(); ctx.clip();
       ctx.fillStyle = '#1c2225'; ctx.fillRect(0, 0, SIZE, SIZE);
       ctx.strokeStyle = '#242c2f'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= SIZE; i += 30) { ctx.moveTo(i, 0); ctx.lineTo(i, SIZE); ctx.moveTo(0, i); ctx.lineTo(SIZE, i); } ctx.stroke();
@@ -2547,7 +2596,20 @@
         ctx.beginPath(); ctx.arc(g.x, g.y, g.radius + 4, -Math.PI / 2, -Math.PI / 2 + TAU * pct); ctx.stroke();
       }
       for (const e of game.effects) {
-        if (e.type === 'blast') {
+        if (e.type === 'hit') {
+          const p_ = 1 - Math.max(0, e.time / e.maxTime), a_ = 1 - p_;
+          ctx.strokeStyle = e.kill ? `rgba(240,126,118,${a_.toFixed(3)})` : `rgba(245,232,210,${a_.toFixed(3)})`;
+          ctx.lineWidth = e.kill ? 2 : 1.5;
+          for (let k = -1.5; k <= 1.5; k += 1) {
+            const ang = e.angle + k * .38, r0 = 4 + p_ * 6, r1 = 10 + p_ * (e.kill ? 18 : 13);
+            ctx.beginPath(); ctx.moveTo(e.x + Math.cos(ang) * r0, e.y + Math.sin(ang) * r0);
+            ctx.lineTo(e.x + Math.cos(ang) * r1, e.y + Math.sin(ang) * r1); ctx.stroke();
+          }
+          if (e.kill) {
+            ctx.strokeStyle = `rgba(220,96,96,${(.65 * a_).toFixed(3)})`; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(e.x, e.y, 10 + p_ * 14, 0, TAU); ctx.stroke();
+          }
+        } else if (e.type === 'blast') {
           const p_ = 1 - Math.max(0, e.time / e.maxTime), r_ = Math.max(8, e.range * p_);
           ctx.fillStyle = `rgba(235,178,120,${(.28 * (1 - p_)).toFixed(3)})`;
           ctx.beginPath(); ctx.arc(e.x, e.y, r_, 0, TAU); ctx.fill();
@@ -2605,6 +2667,26 @@
         ctx.fillRect(b.x, b.y, b.w, b.h);
       }
       drawActor(p, true); ctx.restore(); drawFootstepHints();
+      // Subtle screen-space damage vignette and low-HP pulse
+      const hurtAlpha = p.hurt > 0 ? (p.hurt / .28) * .38 : 0;
+      const lowAlpha = p.hp > 0 && p.hp < 35 ? (.10 + .06 * Math.sin(game.runTime * 5)) * (1 - p.hp / 35) : 0;
+      const vigAlpha = Math.max(hurtAlpha, lowAlpha);
+      if (vigAlpha > .01) {
+        const vig = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * .22, width / 2, height / 2, Math.max(width, height) * .72);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, `rgba(170,38,38,${vigAlpha.toFixed(3)})`);
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, width, height);
+      }
+      // Crosshair X hitmarker on confirmed hit/kill
+      if (game.mode === 'PLAYING' && game.hitMarker > 0) {
+        const ha = Math.min(1, game.hitMarker / .14);
+        ctx.strokeStyle = game.hitKill ? `rgba(235,108,100,${ha.toFixed(3)})` : `rgba(238,242,238,${ha.toFixed(3)})`;
+        ctx.lineWidth = game.hitKill ? 2 : 1.5;
+        for (const [sx, sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) {
+          ctx.beginPath(); ctx.moveTo(mouse.x + sx * 4, mouse.y + sy * 4);
+          ctx.lineTo(mouse.x + sx * (game.hitKill ? 10 : 8), mouse.y + sy * (game.hitKill ? 10 : 8)); ctx.stroke();
+        }
+      }
       // Mouse crosshair is input UI, never an indicator of concealed entities.
       if (game.mode === 'PLAYING') { ctx.strokeStyle = '#8cabb3'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mouse.x - 6, mouse.y); ctx.lineTo(mouse.x - 2, mouse.y); ctx.moveTo(mouse.x + 2, mouse.y); ctx.lineTo(mouse.x + 6, mouse.y); ctx.moveTo(mouse.x, mouse.y - 6); ctx.lineTo(mouse.x, mouse.y - 2); ctx.moveTo(mouse.x, mouse.y + 2); ctx.lineTo(mouse.x, mouse.y + 6); ctx.stroke(); }
       updateHUD();
