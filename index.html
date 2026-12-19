@@ -631,7 +631,7 @@
       ammoMin: 1, ammoMax: 2, furnitureMin: 2, furnitureMax: 4, searchableFurnitureChance: .25,
       furniturePlacementAttempts: 50, furnitureGap: 26, furnitureWallMargin: 26,
       furnitureAnchorClearance: 20, doorwayCoverChance: .8, enemySpawnSamples: 48,
-      safeStairArrivalRooms: true, enemyChance: .43, enemyRadius: 11, enemyHp: 50, enemySpeed: 43,
+      safeStairArrivalRooms: true, enemyChance: .43, enemyRadius: 11, enemyHp: 50, enemySpeed: 43, enemyChaseSpeed: 95,
       enemyViewAngle: 120 * Math.PI / 180, enemyViewRooms: 1, enemyAimTime: .5,
       enemyTurnSpeed: 300 * Math.PI / 180, enemyHitTurnSpeed: 600 * Math.PI / 180, enemyAimTolerance: 10 * Math.PI / 180, enemyAlertGrace: .4,
       enemyInterval: 1.5, enemySpread: 6 * Math.PI / 180, enemyDamage: 30,
@@ -746,6 +746,14 @@
       return enemyGeometryNavigation(f, enemy, target, inside, { ...origin, w: CONFIG.room, h: CONFIG.room },
         (start, end, legal, clear) => BlindSpotLocalNavigation.planLocalPath(start, end, origin, legal, clear), arrival);
     }
+    function enemyMoveSpeed(enemy) {
+      const exec = enemy?.taskExecution;
+      if (!exec?.getBehavior) return CONFIG.enemySpeed;
+      const beh = exec.getBehavior();
+      if (beh === 'FALLBACK_PATROL') return CONFIG.enemySpeed;
+      if (beh === 'ASSIGNED_TASK' && exec.getTask?.()?.order?.type === 'PATROL') return CONFIG.enemySpeed;
+      return CONFIG.enemyChaseSpeed;
+    }
     function enemyGeometryNavigation(f, enemy, target, inside, bounds, plan, arrival = BlindSpotLocalNavigation.DEFAULTS.arrival) {
       const legal = p => inside(p) && canStand(p, enemy.radius, blockers(f));
       const clear = (a, b) => {
@@ -761,7 +769,7 @@
       };
       return BlindSpotLocalNavigation.createLocalNavigation(enemy, target, {
         plan: (start, end) => plan(start, end, legal, clear), clear,
-        speed: CONFIG.enemySpeed, arrival,
+        speed: enemyMoveSpeed(enemy), arrival,
         move: (actor, dx, dy, dt) => {
           const heading = Math.atan2(dy, dx);
           actor.angle = turnTowards(actor.angle ?? heading, heading, CONFIG.enemyTurnSpeed * dt);
@@ -1916,11 +1924,14 @@
       furnitureMultiplier: .5, threshold: .1, sigmaMin: 12, sigmaSpan: 78,
       projectionRadius: 60, sprintIntervalMs: 500 });
     // Raw emissions stay in this synchronous engine adapter. Only estimates leave it.
-    function emitPlayerSound(type) {
+    function emitSoundFrom(type, source, ignoreEnemy = null) {
       if (game.mode !== 'PLAYING' || !['SPRINT', 'DASH', 'GUNFIRE'].includes(type)) return;
-      const f = floorNow(), source = { x: game.player.x, y: game.player.y };
+      const f = floorNow();
       const hard = [...f.walls, ...f.doors.filter(d => !d.open).map(d => d.bounds)], boxes = blockers(f);
-      for (const e of f.enemies) if (e.hearingSensor) e.hearingSensor.hear(type, source, hard, boxes);
+      for (const e of f.enemies) if (e !== ignoreEnemy && e.hearingSensor) e.hearingSensor.hear(type, source, hard, boxes);
+    }
+    function emitPlayerSound(type) {
+      emitSoundFrom(type, { x: game.player.x, y: game.player.y });
     }
     function enableEnemyHearing(f, enemy, scope, rng = Math.random, options = {}) {
       if (floorNow() !== f || !f.enemies.includes(enemy) || enemy.hp <= 0) throw new Error('inactive enemy');
@@ -1948,10 +1959,11 @@
         hear(type, source, hard, boxes) {
           if (!live()) { sensor.dispose(); return false; }
           if (game.mode !== 'PLAYING' || !['SPRINT', 'DASH', 'GUNFIRE'].includes(type)) return false;
-          const range = type === 'GUNFIRE' ? config.highRange : config.mediumRange;
+          const gunfire = type === 'GUNFIRE';
+          const range = gunfire ? Math.max(config.highRange, SIZE * Math.SQRT2 + 1) : config.mediumRange;
           const strength = Math.max(0, 1 - distance(enemy, source) / range) ** config.exponent *
             (lineClear(source, enemy, boxes) ? 1 : config.furnitureMultiplier);
-          if (strength < config.threshold || !lineClear(source, enemy, hard)) return false;
+          if (!gunfire && (strength < config.threshold || !lineClear(source, enemy, hard))) return false;
           const sigma = config.sigmaMin + config.sigmaSpan * (1 - clamp(strength, 0, 1));
           const sample = { x: source.x + normal() * sigma, y: source.y + normal() * sigma };
           const legal = p => p.x >= enemy.radius && p.y >= enemy.radius &&
@@ -2094,6 +2106,7 @@
           if (aligned && e.aim >= CONFIG.enemyAimTime && e.cooldown <= 0) {
             e.cooldown = CONFIG.enemyInterval; e.flash = CONFIG.flashLife;
             sound.play('shot', CONFIG.enemyShotVolume);
+            emitSoundFrom('GUNFIRE', { x: e.x, y: e.y }, e);
             const targets = [p, ...f.enemies.filter(a => a !== e && a.hp > 0)], hit = cast(e, angle + rand(-CONFIG.enemySpread, CONFIG.enemySpread), SIZE * 1.5, boxes, targets);
             game.effects.push({ type: 'bullet', x: e.x, y: e.y, tx: hit.x, ty: hit.y, time: CONFIG.bulletLife, enemy: true }); if (hit.target === p) hurtPlayer(CONFIG.enemyDamage);
             if (game.mode !== 'PLAYING') return;
