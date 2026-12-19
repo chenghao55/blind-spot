@@ -627,6 +627,7 @@
   <script src="commander/http-provider.js"></script>
   <script src="commander/session-log.js"></script>
   <script src="commander/settlement-view.js"></script>
+  <script src="assets/js/stairs-cutscene.js"></script>
   <script>
     'use strict';
     // All balance and generation parameters are kept here; units are world pixels / seconds.
@@ -660,7 +661,7 @@
     const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
     const GAME_VERSION = 'v1.0.0';
     const TAU = Math.PI * 2, SIZE = CONFIG.grid * CONFIG.room, TOTAL_ROOMS = CONFIG.floors * CONFIG.grid ** 2;
-    const game = { mode: 'MENU', tutorial: false, floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null, hitMarker: 0, hitKill: false, shake: 0 };
+    const game = { mode: 'MENU', tutorial: false, cutscene: null, arrivalFade: 0, floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null, hitMarker: 0, hitKill: false, shake: 0 };
     const keys = new Set(), mouse = { x: 0, y: 0 }, camera = { x: 0, y: 0 };
     // External MP3 files are fetched and decoded after a user gesture. Audio is optional:
     // network, browser, or decode failures never block controls, timers, or combat.
@@ -1893,7 +1894,7 @@
         }
       } catch { /* unsupported environment */ }
     }
-    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
+    function menu() { invalidateEnemyRoutes('MENU'); commanderSession?.log.close('MENU'); sound.stopAmbience(); game.tutorial = false; game.cutscene = null; game.arrivalFade = 0; game.grenades = []; game.mode = 'MENU'; $('hud').classList.add('hidden'); showPanel(`<div class="eyebrow">A ${CONFIG.floors}-FLOOR SURVIVAL / 01</div><h1>BLIND<br>SPOT<span style="color:#80bdcf">.</span></h1><p class="lead">黑暗裡，活著離開才是目標。<br>你在 ${CONFIG.floors} 樓。找到樓梯，穿過未知的房間，<br>從一樓逃出這棟大樓。</p><div class="seed-row"><label for="map-seed-input">地圖種子碼</label><input id="map-seed-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="留白則隨機生成（0～4294967295）" value="${escapeAttr(configuredMapSeedRaw)}"></div><p class="seed-note">選填；留白時隨機生成，重新開始沿用此設定。相同種子僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）。</p><p id="map-seed-error" class="seed-error hidden" role="alert"></p><div class="buttons"><button class="primary" data-do="start">開始遊戲 &nbsp; Start Game ↗</button><button type="button" data-do="tutorial">教學關 &nbsp; Tutorial</button><button data-do="controls">按鍵設定 &nbsp; Controls</button><button type="button" data-do="fullscreen">全螢幕 &nbsp; Fullscreen</button></div><div class="footer">${TOTAL_ROOMS} ROOMS &nbsp; / &nbsp; ONE WAY OUT &nbsp; / &nbsp; NO SECOND CHANCES</div><div class="menu-version">${GAME_VERSION}</div>`); }
     function pause() { if (game.mode !== 'PLAYING') return; game.mode = 'PAUSED'; commanderFloor?.scheduler.pause(); sound.pause(); keys.clear(); pausePanel(); }
     function pausePanel() { confirmRestart = false; const seedText = Number.isInteger(game.mapSeed) ? String(game.mapSeed) : '—'; showPanel(`<div class="eyebrow">SIGNAL HELD / 遊戲暫停</div><h2>PAUSED</h2><p class="lead">時間已停止。準備好再走。</p><div class="seed-box"><span>本局地圖種子</span><code id="pause-map-seed">${seedText}</code><button type="button" data-do="copy-seed">複製種子</button></div><p id="pause-seed-status" class="seed-note">僅重建初始地圖（不含操作、隨機戰鬥與 AI 回覆）；重新開始沿用主選單設定。</p><div class="buttons"><button class="primary" data-do="resume">繼續 Resume</button><button data-do="controls">按鍵設定 Controls</button><button type="button" data-do="fullscreen">全螢幕</button><button data-do="restart-confirm">重新開始 Restart</button><button data-do="menu">回到主選單 Main Menu</button></div>`); }
     function resume() { game.mode = 'PLAYING'; sound.unlock(); sound.startAmbience(); keys.clear(); $('screen').classList.add('hidden'); lastTime = performance.now(); refreshCommanderStatus(); }
@@ -2132,7 +2133,7 @@
     }
     function startTutorial() {
       invalidateEnemyRoutes('RESTART'); sound.stopAll();
-      game.tutorial = true; game.mapSeed = null;
+      game.tutorial = true; game.cutscene = null; game.arrivalFade = 0; game.mapSeed = null;
       const { floors, spawn } = buildTutorial();
       game.floors = floors; game.currentFloor = 3; game.runTime = 0;
       game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null;
@@ -2174,7 +2175,7 @@
       const parsed = parseMapSeedInput(explicitSeed === undefined ? configuredMapSeedRaw : explicitSeed);
       if (!parsed.ok) { showMapSeedError(parsed.error); return false; }
       showMapSeedError('');
-      invalidateEnemyRoutes('RESTART'); sound.stopAll(); game.tutorial = false;
+      invalidateEnemyRoutes('RESTART'); sound.stopAll(); game.tutorial = false; game.cutscene = null; game.arrivalFade = 0;
       const { floors, spawn, seed } = buildBuilding(parsed.seed); game.mapSeed=seed; game.floors = floors; game.currentFloor = CONFIG.floors; game.runTime = 0; game.effects = []; game.grenades = []; game.footsteps = []; game.toast = null; game.interactable = null; game.hitMarker = 0; game.hitKill = false; game.shake = 0;
       game.player = { x: spawn.x, y: spawn.y, radius: CONFIG.playerRadius, facing: -Math.PI / 2, hp: CONFIG.hp, mag: 0, reserveAmmo: CONFIG.startingAmmo, medkits: 0, grenades: 0, hasPistol: false, weapon: 'knife', lastWeapon: 'knife', action: null, knifeTimer: 0, pistolTimer: 0, flash: 0, hurt: 0, sprinting: false, dash: null, dashCooldown: 0, bobPhase: 0, bobAmp: 0 };
       game.stats = { kills: 0, visitedRoomIds: new Set([`${CONFIG.floors}:${spawn.roomId}`]), lowestFloor: CONFIG.floors }; keys.clear(); resetCamera(); discoverMap(blockers(floorNow())); resume(); $('hud').classList.remove('hidden'); notice('找到樓梯，前往 1F 逃生出口。');
@@ -2229,7 +2230,10 @@
         const landings = [o.toPosition, ...[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(a => ({ x: anchor.x + Math.cos(a) * 28, y: anchor.y + Math.sin(a) * 28 }))];
         const landing = landings.find(q => canStand(q, game.player.radius, boxes, destination.enemies));
         if (!landing) { notice('樓梯另一端有人擋路'); return; }
-        invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.grenades = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); if (!game.tutorial) openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
+        const completeTransition = () => {
+          invalidateEnemyRoutes(); sound.stopAll(); game.currentFloor = o.toFloor; Object.assign(game.player, landing); cancelAction(); game.player.dash = null; game.player.sprinting = false; game.effects = []; game.grenades = []; game.footsteps = []; game.stats.lowestFloor = Math.min(game.stats.lowestFloor, game.currentFloor); resetCamera(); if (!game.tutorial) openCommanderFloor(); notice(`已抵達 ${game.currentFloor}F`);
+        };
+        startStairsCutscene(game.currentFloor, o.toFloor, completeTransition);
       } else if (candidate.type === 'exit') { if (game.tutorial) finishTutorial(); else finish(true); }
     }
     // 4. Actual visibility polygon: uniform rays plus exact blocker corner rays.
@@ -2724,7 +2728,75 @@
       cancelAction(); p.sprinting = false; p.dash = { ...direction, remaining: CONFIG.dashDuration }; p.dashCooldown = CONFIG.dashCooldown;
       emitPlayerSound('DASH'); nextSprintSoundAt = game.runTime * 1000 + HEARING.sprintIntervalMs;
     }
+    // Stair transition cutscene. Presentation only: the floor switch runs in onDone,
+    // simulation and Commander scheduling are paused, and missing WebGL or a missing
+    // stairs-cutscene.js module degrades to a short 2D card.
+    const STAIRS_FALLBACK_DURATION = 2.4;
+    let stairsFx = null, stairsFxFailed = false, stairsCutsceneCount = 0;
+    function stairsFxModule() { return typeof BlindSpotStairsFx !== 'undefined' ? BlindSpotStairsFx : null; }
+    function startStairsCutscene(fromFloor, toFloor, onDone) {
+      keys.clear();
+      cancelAction();
+      if (game.player) { game.player.dash = null; game.player.sprinting = false; }
+      const fx = stairsFxModule(), direction = toFloor > fromFloor ? 'up' : 'down';
+      stairsCutsceneCount++;
+      let timeline = null;
+      try { timeline = fx ? fx.createTimeline({ direction, fromFloor, toFloor, seed: stairsCutsceneCount * 7919 + fromFloor * 131 + toFloor, figure: stairsCutsceneCount === 1 && direction === 'down' ? true : undefined }) : null; } catch { timeline = null; }
+      game.cutscene = { type: direction === 'up' ? 'stairsUp' : 'stairsDown', t: 0, duration: timeline ? timeline.duration : STAIRS_FALLBACK_DURATION, fromFloor, toFloor, onDone, timeline };
+      $('hud').classList.add('hidden');
+      $('prompt').classList.add('hidden');
+      $('toast').classList.add('hidden');
+      const tip = $('tutorial-tip'); if (tip) tip.classList.add('hidden');
+    }
+    function finishCutscene() {
+      const c = game.cutscene;
+      if (!c) return;
+      game.cutscene = null;
+      game.arrivalFade = 0.7;
+      if (game.mode === 'PLAYING') $('hud').classList.remove('hidden');
+      if (typeof c.onDone === 'function') c.onDone();
+    }
+    function renderStairsCutscene(c) {
+      const s = c.timeline ? c.timeline.sample(c.t) : null;
+      let drawn = false;
+      if (s && !stairsFxFailed) {
+        if (!stairsFx) { try { stairsFx = stairsFxModule()?.createRenderer() || null; } catch { stairsFx = null; } if (!stairsFx) stairsFxFailed = true; }
+        if (stairsFx) {
+          try { drawn = stairsFx.render(s, width, height, performance.now()); } catch (error) { console.warn('Stairs cutscene render failed:', error); stairsFxFailed = true; drawn = false; }
+          if (drawn) { ctx.imageSmoothingEnabled = true; ctx.drawImage(stairsFx.canvas, 0, 0, width, height); }
+        }
+      }
+      const rawP = clamp(c.t / c.duration, 0, 1);
+      if (!drawn) {
+        // 2D fallback: a swaying flashlight pool in the dark.
+        ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, width, height);
+        const sway = Math.sin(c.t * 2.6) * width * 0.04, bob = Math.abs(Math.sin(c.t * 5.2)) * height * 0.02;
+        const g = ctx.createRadialGradient(width / 2 + sway, height * 0.58 + bob, 4, width / 2 + sway, height * 0.58 + bob, Math.min(width, height) * 0.42);
+        g.addColorStop(0, 'rgba(190,184,160,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, width, height);
+        const fade = Math.max(1 - clamp(rawP / 0.15, 0, 1), clamp((rawP - 0.82) / 0.18, 0, 1));
+        if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade.toFixed(3)})`; ctx.fillRect(0, 0, width, height); }
+      }
+      // Letterbox + caption.
+      const bar = Math.round(height * 0.075);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, bar); ctx.fillRect(0, height - bar, width, bar);
+      const capAlpha = clamp((c.t - 1.0) / 0.8, 0, 1) * (1 - clamp((rawP - 0.86) / 0.1, 0, 1));
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.font = '12px monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = `rgba(196,214,218,${(0.75 * capAlpha).toFixed(3)})`;
+      ctx.fillText(`${c.toFloor > c.fromFloor ? '▲' : '▼'}  ${c.fromFloor}F  →  ${c.toFloor}F`, 28, height - bar / 2);
+      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(160,178,184,0.38)';
+      ctx.fillText('SPACE / CLICK  SKIP', width - 28, height - bar / 2);
+      ctx.restore();
+    }
     function update(dt) {
+      if (game.cutscene) {
+        game.cutscene.t += dt;
+        if (game.cutscene.t >= game.cutscene.duration) finishCutscene();
+        return;
+      }
+      if (game.arrivalFade > 0) game.arrivalFade = Math.max(0, game.arrivalFade - dt);
       game.runTime += dt; const p = game.player, f = floorNow(), boxes = blockers(f);
       const direction = movementInput(); p.dashCooldown = Math.max(0, p.dashCooldown - dt);
       const beforeMovement = { x: p.x, y: p.y }, wasDashing = !!p.dash;
@@ -3007,6 +3079,7 @@
     }
     function render() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
+      if (game.cutscene) { renderStairsCutscene(game.cutscene); return; }
       if (!game.player || game.mode === 'MENU') return;
       const p = game.player, f = floorNow(), boxes = blockers(f), poly = visibility(p, boxes), zoom = viewZoom();
       const shakeAmt = game.shake > 0 ? game.shake * 22 : 0;
@@ -3172,6 +3245,7 @@
         vig.addColorStop(1, `rgba(195,28,28,${vigAlpha.toFixed(3)})`);
         ctx.fillStyle = vig; ctx.fillRect(0, 0, width, height);
       }
+      if (game.arrivalFade > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(game.arrivalFade / 0.7, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, width, height); }
       // Crosshair X hitmarker on confirmed hit/kill
       if (game.mode === 'PLAYING' && game.hitMarker > 0) {
         const ha = Math.min(1, game.hitMarker / .14);
@@ -3231,6 +3305,10 @@
       const boundCodes = new Set([...Object.values(keybinds), 'Escape']);
       if (keybinds.sprint === 'ShiftLeft') boundCodes.add('ShiftRight');
       if (boundCodes.has(e.code)) e.preventDefault();
+      if (game.cutscene) {
+        if (!e.repeat && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); finishCutscene(); }
+        return;
+      }
       if (e.code === 'Escape' && !e.repeat) { if (game.mode === 'PLAYING') pause(); else if (game.mode === 'PAUSED') resume(); return; }
       if (game.mode !== 'PLAYING') return; keys.add(e.code); if (e.repeat) return;
       if (e.code === keybinds.dash) startDash();
@@ -3241,8 +3319,8 @@
       else if (e.code === keybinds.grenade) switchWeapon(game.player.weapon === 'grenade' ? (game.player.lastWeapon || 'knife') : 'grenade');
     });
     window.addEventListener('keyup', e => keys.delete(e.code)); window.addEventListener('blur', () => { keys.clear(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-    canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }); canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; attack(); } }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-    function frame(now) { commanderFloor?.poll(); const dt = Math.max(0, Math.min((now - lastTime) / 1000, CONFIG.maxFrame)); lastTime = now; if (game.mode === 'PLAYING') update(dt); commanderFloor?.scheduler.tick(); refreshCommanderStatus(); render(); requestAnimationFrame(frame); }
+    canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }); canvas.addEventListener('mousedown', e => { if (game.cutscene) { finishCutscene(); return; } if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; attack(); } }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+    function frame(now) { commanderFloor?.poll(); const dt = Math.max(0, Math.min((now - lastTime) / 1000, CONFIG.maxFrame)); lastTime = now; if (game.mode === 'PLAYING') update(dt); if (!game.cutscene) commanderFloor?.scheduler.tick(); refreshCommanderStatus(); render(); requestAnimationFrame(frame); }
     // Read-only developer entry point, run from the browser console. No assets or test files needed.
     window.BLIND_SPOT = { CONFIG, validate: () => validateBuilding(game.floors), testGeneration(count = 100) { let rooms = 0; for (let i = 0; i < count; i++) { const b = buildBuilding(); const errors = validateBuilding(b.floors, b.spawn); if (errors.length) throw new Error(errors.join(';')); rooms += b.floors.reduce((sum, f) => sum + f.rooms.length, 0); } return { runs: count, rooms, passed: true }; } };
     $('hud-version').textContent = GAME_VERSION; resize(); mouse.x = width / 2; mouse.y = height / 2 - 150; menu(); requestAnimationFrame(frame);

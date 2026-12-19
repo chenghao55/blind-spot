@@ -6,7 +6,7 @@ async function start(t){let calls=0;const server=createCommanderServer({provider
 function get(port,path,method='GET',headers={}){return new Promise((resolve,reject)=>{http.request({hostname:'127.0.0.1',port,path,method,headers},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}));}).on('error',reject).end();});}
 test('static allowlist serves game, every referenced script and local audio with correct MIME and HEAD',async t=>{
  const app=await start(t),page=await get(app.port,'/');assert.equal(page.status,200);assert.ok(page.headers['content-type'].startsWith('text/html'));
- const html=page.body.toString('utf8');assert.ok(html.includes('commander-http'));const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>'/'+m[1]);assert.equal(scripts.length,17);
+ const html=page.body.toString('utf8');assert.ok(html.includes('commander-http'));const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>'/'+m[1]);assert.equal(scripts.length,18);
  for(const route of publicPaths){const r=await get(app.port,route);assert.equal(r.status,200,route);assert.equal(r.headers['cache-control'],'no-store');assert.equal(r.headers['x-content-type-options'],'nosniff');if(route.endsWith('.js')){assert.ok(r.headers['content-type'].startsWith('application/javascript'));assert.equal(r.body.includes(Buffer.from('COMMANDER_MOCK_FIXTURE')),false);}}
  for(const script of scripts)assert.ok(publicPaths.includes(script));
  const head=await get(app.port,'/index.html','HEAD');assert.equal(head.status,200);assert.equal(head.body.length,0);assert.equal(Number(head.headers['content-length']),page.body.length);

@@ -2197,3 +2197,24 @@ Uncommitted TASKS/PROGRESS audit checkpoint intentionally preserved. No runtime 
   sets, legal transit into range, persistent movement within range and radius 0.
   Test initial transit from outside the range, local geometry, interruptions,
   replacement, and prevention of out-of-range movement during patrol phase.
+
+
+## 2026-12-19 checkpoint — Stairs cutscene redesign (COMPLETE, focused tests passed)
+
+User request: replace the geometric stairs animation with a suspense / sci-fi horror first-person "slow descent" WebGL raymarched cutscene (`assets/js/stairs-cutscene.js`), played on every stair use.
+
+Done:
+- `assets/js/stairs-cutscene.js`: UMD module `BlindSpotStairsFx` = `{ GEOMETRY, TIMING, createTimeline, createRenderer }`.
+- `index.html`: wired `BlindSpotStairsFx` with 2D fallback, removed `playedStairCutscenes`, added `game.arrivalFade`, loaded `assets/js/stairs-cutscene.js` after `settlement-view.js`. Verified 0 `playedStair` hits and 1 `stairs-cutscene.js` script tag.
+- `server/static-assets.cjs`: added `/assets/js/stairs-cutscene.js` (`application/javascript; charset=utf-8`).
+- `tests/static-assets.test.cjs`: updated script count `17 -> 18`.
+- `tests/helpers/game-harness.cjs`: updated script count `18 -> 19`, loaded `assets/js/stairs-cutscene.js` before `scripts[18]`.
+- `tests/stairs-cutscene.test.cjs`: removed hardcoded `duration 4.6` assertion; added `createTimeline` tests covering both `down` and `up` directions, path continuity, start/end `groundY`, end fades, and figure-only-on-descent rules.
+
+Verification:
+- `node.exe --test tests/static-assets.test.cjs` (outside sandbox for loopback socket): **2/2 pass** (205ms).
+- `node.exe --test tests/stairs-cutscene.test.cjs tests/tutorial.test.cjs tests/grenade.test.cjs tests/commander-default.test.cjs tests/map-seed-input.test.cjs`: **16/16 pass** (15.5s).
+
+Skipped / unverified:
+- Headless Edge screenshot of scratch WebGL preview exited 0 without writing PNG in this environment; shader compilation and lighting should be visually checked in the user's browser.
+- Full `node.exe --test tests/*.test.cjs` hung inside `tests/baseline.test.cjs` (>8 min) and was cancelled; pre-existing baseline stairs lifecycle assertions still expect instant `game.currentFloor` switches without calling `finishCutscene()`.

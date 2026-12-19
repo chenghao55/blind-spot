@@ -50,8 +50,8 @@ test('3-floor 13-room tutorial covers 20 HP bandage gate, sprint/sound, dash/foo
   assert.equal(run('globalThis.__tutSees'), false, 'solid wall must block guard vision');
   assert.ok(run('globalThis.__tutCue !== null && globalThis.__tutCue.strength > 0'), 'occluded guard must produce footstep cue');
 
-  // 3F Room 4 -> 2F Room 0 stairs
-  run("Object.assign(game.player, { x: 1350, y: 150 }); interact();");
+  // 3F Room 4 -> 2F Room 0 stairs (plays cutscene once, skip with finishCutscene)
+  run("Object.assign(game.player, { x: 1350, y: 150 }); interact(); finishCutscene();");
   assert.equal(run('game.currentFloor'), 2);
   assert.equal(run('commanderFloor'), null);
 
@@ -96,8 +96,8 @@ test('3-floor 13-room tutorial covers 20 HP bandage gate, sprint/sound, dash/foo
   assert.equal(run('game.player.mag'), 0);
   assert.equal(run("floorNow().doors.find(d => d.tutorialGate === 'emptyMag').open"), true, 'emptying mag must auto-open door');
 
-  // 2F Room 4 -> 1F Room 0 stairs
-  run("Object.assign(game.player, { x: 1350, y: 150 }); interact();");
+  // 2F Room 4 -> 1F Room 0 stairs (plays cutscene once, skip with finishCutscene)
+  run("Object.assign(game.player, { x: 1350, y: 150 }); interact(); finishCutscene();");
   assert.equal(run('game.currentFloor'), 1);
   assert.equal(run('commanderFloor'), null);
 
