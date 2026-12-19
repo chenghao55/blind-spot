@@ -5,7 +5,7 @@ const { boot } = require('./helpers/game-harness.cjs');
 
 test('grenade defaults to 0, loot config matches requested odds, and empty G cannot equip', () => {
   const run = boot(101);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   assert.equal(run('game.player.grenades'), 0);
   assert.equal(run('CONFIG.ammoChance'), 0.35);
   assert.equal(run('CONFIG.medChance'), 0.20);
@@ -25,7 +25,7 @@ test('grenade defaults to 0, loot config matches requested odds, and empty G can
 
 test('G equips/toggles grenade, cancels reload, throws, and auto-returns to previous weapon when empty', () => {
   const run = boot(202);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   run("Object.assign(game.player, { hasPistol: true, mag: 0, reserveAmmo: 6, weapon: 'pistol', grenades: 1 });");
   run("beginAction('reload');");
   assert.ok(run('game.player.action !== null'));
@@ -46,7 +46,7 @@ test('G equips/toggles grenade, cancels reload, throws, and auto-returns to prev
 
 test('grenade bounces off solid walls without tunneling and clears on menu/start/floor transitions', () => {
   const run = boot(303);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   run(`
     const f = floorNow();
     const g = { x: 100, y: 100, vx: -200, vy: 0, fuse: 1.6, maxFuse: 1.6, radius: CONFIG.grenadeRadius };
@@ -63,7 +63,7 @@ test('grenade bounces off solid walls without tunneling and clears on menu/start
 
 test('detonation damages nearby enemies and player (self-damage), blocked by furniture/walls, and emits floor-wide gunfire sound', () => {
   const run = boot(404);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   run(`
     const f = floorNow();
     const p = game.player;
@@ -91,7 +91,7 @@ test('detonation damages nearby enemies and player (self-damage), blocked by fur
 
 test('player spatial audio attenuates grenade and gunshot volume and low-pass cutoff by distance and obstacles', () => {
   const run = boot(505);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   const out = run(`
     const p = game.player;
     const clearFloor = { walls: [], doors: [] };
@@ -117,7 +117,7 @@ test('player spatial audio attenuates grenade and gunshot volume and low-pass cu
 
 test('enemy dives away from visible grenade and does not cheat-react through walls', () => {
   const run = boot(606);
-  run("$('screen').dispatchClick('start');");
+  run("$('screen').dispatchClick('start'); finishCutscene();");
   const res = run(`
     const f = floorNow();
     const p = game.player;

@@ -959,14 +959,29 @@
       };
       return BlindSpotLocalNavigation.createLocalNavigation(enemy, target, {
         plan: (start, end) => plan(start, end, legal, clear), clear,
-        speed: enemyMoveSpeed(enemy), arrival,
+        speed: enemyMoveSpeed(enemy), arrival, stuckSeconds: 4,
         move: (actor, dx, dy, dt) => {
           const heading = Math.atan2(dy, dx);
           actor.angle = turnTowards(actor.angle ?? heading, heading, CONFIG.enemyTurnSpeed * dt);
           if (Math.abs(Math.atan2(Math.sin(actor.angle - heading), Math.cos(actor.angle - heading))) > .001) return;
-          moveActor(actor, dx, dy, blockers(f),
-          [...f.enemies, ...(game.player && floorNow() === f ? [game.player] : [])],
-          bounds);
+          const allBoxes = blockers(f);
+          const allActors = [...f.enemies, ...(game.player && floorNow() === f ? [game.player] : [])];
+          const beforeX = actor.x, beforeY = actor.y;
+          moveActor(actor, dx, dy, allBoxes, allActors, bounds);
+          // When deadlocked behind another living enemy (not a wall/door/furniture),
+          // try a small deterministic lateral sidestep to unclog doorway queues.
+          if (Math.hypot(actor.x - beforeX, actor.y - beforeY) < 0.05) {
+            const len = Math.hypot(dx, dy);
+            if (len > 0.01 && canStand({ x: actor.x + dx / len * 2, y: actor.y + dy / len * 2 }, actor.radius, allBoxes)) {
+              const side = (actor.id ? actor.id.charCodeAt(actor.id.length - 1) : 0) % 2 === 0 ? 1 : -1;
+              const sx = (-dy / len) * side * len * 0.75;
+              const sy = (dx / len) * side * len * 0.75;
+              moveActor(actor, sx, sy, allBoxes, allActors, bounds);
+              if (Math.hypot(actor.x - beforeX, actor.y - beforeY) < 0.05) {
+                moveActor(actor, -sx, -sy, allBoxes, allActors, bounds);
+              }
+            }
+          }
         }
       });
     }
