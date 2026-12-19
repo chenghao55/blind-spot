@@ -1359,7 +1359,8 @@ test('PATROL fails boundedly for unknown/disconnected range, geometry, topology 
     assign(1); updateEnemies(.04,blockers(f));
     if(c.getTask().progress.reason!=='UNREACHABLE') return 'disconnected';
     f.rooms.forEach((r,i)=>r.links=links[i]);
-    f.furniture=[{bounds:{x:20,y:20,w:100,h:100}}];
+    // A blocked corner is now valid for PATROL; cover the whole room to test zero reachable points.
+    f.furniture=[{bounds:{x:0,y:0,w:300,h:300}}];
     assign(0); updateEnemies(.04,blockers(f));
     if(c.getTask().progress.reason!=='UNREACHABLE_PATROL_POINTS') return 'geometry';
     f.furniture=[]; assign(0); updateEnemies(.04,blockers(f));

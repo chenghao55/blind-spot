@@ -128,3 +128,6 @@ User requested discussion after specification is ready. Use the tracked task/che
 
 ## WORKFLOW-01 instruction maintenance
 - [x] Adopt targeted reads/context reuse, centralized records, bounded tool output and risk-based necessary checks in AGENTS.md. Documentation diff checked; see PROGRESS latest checkpoint. No API calls.
+
+## PATROL-01
+- [x] PATROL-01: seed1819049803 six PATROL/SEARCH_PLAN rejections reproduced and corrected in both validator/executor. Four reachable points suffice for patrol; SEARCH retains full five-point coverage.33 distinct scoped checks pass in batches; details/limits in PATROL_VALIDATION.md.

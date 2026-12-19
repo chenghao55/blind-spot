@@ -5,6 +5,13 @@ M2/M3/M4/M5/M6 COMPLETE;
 M7/M8/M9 COMPLETE; M11 COMPLETE; M12 IN_PROGRESS (M12.1/M12.2/M12.3 COMPLETE; M12.4 APPROVAL_GATED);
 M10.1/M10.2 COMPLETE; M10.3 COMPLETE_BOUNDED_TEST (2 successes/6 attempts, no remaining allowance); M13 APPROVAL_GATED.
 
+## Manual checkpoint - PATROL-01 (2026-12-19, prior HEAD 6b296ba)
+- Reproduced all6 original source positions/orders on seed1819049803. Cause: validator AND executor required complete five-point SEARCH for PATROL; original furniture permits4 candidates, removing furniture restores5.
+- PATROL now skips unreachable candidates (nonempty required); SEARCH unchanged. Both planner consumers updated, PATROL_PLAN diagnostic added. Exact fixtures and cause/commands/results centralized in PATROL_VALIDATION.md.
+- Scoped tests:2 exact-case/zero-point tests +1 telemetry test +21 boundary/export +9 game regression passed. No full-suite claim or API calls. Old single-corner-failure fixture updated to fully blocked room; other assertions retained.
+- Began with user's dirty index/keybinding/grenade changes at cec0ab4. Preserved them; concurrent external commit6b296ba already captured the index patrol patch. Follow-up commit contains only remaining diagnostic/tests/docs; do not rewrite prior history.
+- Next: reload and validate in a fresh game/export; no new live API testing performed or granted.
+
 ## Manual checkpoint - SEED-UI-01 (2026-12-19, prior HEAD 02297d3)
 - Implemented optional map seed input + blank-for-random using existing `buildBuilding(seed)`, `game.mapSeed`, and JSON `metadata.mapSeed` (no parallel seed system, no backend/AI/prompt/generation-rule changes).
 - Main menu adds `#map-seed-input` (`0`–`4294967295` decimal integer only; `0` valid; blank/whitespace = random) with `#map-seed-error` blocking start on invalid input, plus concise replay-scope note. `keydown` ignores events targeting `#map-seed-input`.

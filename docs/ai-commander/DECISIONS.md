@@ -636,3 +636,6 @@ User authorized isolated map seed/version metadata, enemy-position/task-progress
 
 ## UNREACHABLE-01 diagnostic evidence preservation
 Historical targets were stripped, preventing exact causal attribution. Preserve fixed geometry stage and exact own-enemy validation position; narrowly retain canonical MOVE/GUARD/SEARCH/PATROL for staged known-enemy UNREACHABLE_TARGET, marked invalid:true. Other rejected/raw content stays redacted. No relaxation of validator/navigation or new model context; report distinguishes150 hypothetical successes from unknown historical causes.
+
+## PATROL-01
+PATROL-01: confirmed six layout-triggered false rejections against the patrol contract. Separate patrol coverage from mandatory five-point SEARCH in validation and execution; keep all physical navigation constraints. Detailed cause/verification/concurrent-commit handling: PATROL_VALIDATION.md.

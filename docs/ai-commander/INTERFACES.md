@@ -899,3 +899,6 @@ User authorized isolated map seed/version metadata, enemy-position/task-progress
 
 ## UNREACHABLE-01 additive diagnostics
 Trusted checkTarget may return {code,geometry:{stage,sourcePosition}} instead of a code string. validateDecision preserves the fixed code and geometry on the rejected outcome; dispatcher forwards it. SessionLog whitelists nine stages and finite room-local source coordinates for known-enemy UNREACHABLE_TARGET. These staged rejected orders may retain canonical in-map MOVE/GUARD/SEARCH/PATROL with invalid:true. Unknown shapes/stages/enemies and clue-ID orders remain redacted. Existing schemaVersion1, model context and rejection semantics unchanged. See UNREACHABLE_INVESTIGATION.md.
+
+## PATROL-01
+PATROL-01: enemyPatrolPlan shares legal-point planning with SEARCH but skips unreachable candidate points and requires a nonempty route-point set. Validator/executor both use it; SEARCH still requires all five. New UNREACHABLE_TARGET geometry stage PATROL_PLAN is whitelisted in JSON. Radius/portals/collision/speed and context unchanged. Evidence: PATROL_VALIDATION.md.

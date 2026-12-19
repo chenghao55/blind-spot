@@ -58,7 +58,7 @@
           if(!Number.isSafeInteger(o.index)||o.index<0||o.index>=128||!['APPLIED','UNCHANGED','REJECTED'].includes(o.status)||o.code!==undefined&&!code(o.code))throw TypeError('order outcome');
           let geometry;
           const g=o.geometry,p=g?.sourcePosition;
-          if(o.status==='REJECTED'&&enemies.has(o.enemyId)&&o.code==='UNREACHABLE_TARGET'&&['PATROL_GRAPH','ROOM_GRAPH','START_PORTAL_MISSING','START_PORTAL','DOOR_MISSING','LOCAL_APPROACH','PORTAL_CROSSING','SEARCH_PLAN','LOCAL_TARGET'].includes(g?.stage)&&typeof p?.roomId==='string'&&/^(0|[1-9]\d*)$/.test(p.roomId)&&[p.x,p.y].every(Number.isFinite))geometry={stage:g.stage,sourcePosition:{roomId:p.roomId,x:p.x,y:p.y}};
+          if(o.status==='REJECTED'&&enemies.has(o.enemyId)&&o.code==='UNREACHABLE_TARGET'&&['PATROL_GRAPH','ROOM_GRAPH','START_PORTAL_MISSING','START_PORTAL','DOOR_MISSING','LOCAL_APPROACH','PORTAL_CROSSING','SEARCH_PLAN','PATROL_PLAN','LOCAL_TARGET'].includes(g?.stage)&&typeof p?.roomId==='string'&&/^(0|[1-9]\d*)$/.test(p.roomId)&&[p.x,p.y].every(Number.isFinite))geometry={stage:g.stage,sourcePosition:{roomId:p.roomId,x:p.x,y:p.y}};
           return {index:o.index,status:o.status,...(geometry?{geometry}:{}),...(enemies.has(o.enemyId)?{enemyId:o.enemyId}:{}),
             ...(longId(o.taskId)?{taskId:o.taskId}:{}),...(o.code===undefined?{}:{code:o.code})};
         });

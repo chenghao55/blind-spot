@@ -1,0 +1,159 @@
+{
+  "seed": 1819049803,
+  "cases": [
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",124]",
+      "enemyId": "1-e19",
+      "position": {
+        "roomId": "19",
+        "x": 129.5187675516986,
+        "y": 170.46112184668664
+      },
+      "order": {
+        "enemyId": "1-e19",
+        "type": "PATROL",
+        "target": {
+          "roomId": "19",
+          "radius": 1
+        }
+      }
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",124]",
+      "enemyId": "1-e23",
+      "position": {
+        "roomId": "23",
+        "x": 133.83026194565355,
+        "y": 51.669604732052676
+      },
+      "order": {
+        "enemyId": "1-e23",
+        "type": "PATROL",
+        "target": {
+          "roomId": "23",
+          "radius": 1
+        }
+      }
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",125]",
+      "enemyId": "1-e19",
+      "position": {
+        "roomId": "19",
+        "x": 184.79485501916247,
+        "y": 133.06055932798063
+      },
+      "order": {
+        "enemyId": "1-e19",
+        "type": "PATROL",
+        "target": {
+          "roomId": "19",
+          "radius": 1
+        }
+      }
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",125]",
+      "enemyId": "1-e23",
+      "position": {
+        "roomId": "23",
+        "x": 91.5250315424862,
+        "y": 74.59757236005953
+      },
+      "order": {
+        "enemyId": "1-e23",
+        "type": "PATROL",
+        "target": {
+          "roomId": "23",
+          "radius": 1
+        }
+      }
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",126]",
+      "enemyId": "1-e19",
+      "position": {
+        "roomId": "19",
+        "x": 135.004469443561,
+        "y": 213.66002222187876
+      },
+      "order": {
+        "enemyId": "1-e19",
+        "type": "PATROL",
+        "target": {
+          "roomId": "19",
+          "radius": 1
+        }
+      }
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",126]",
+      "enemyId": "1-e23",
+      "position": {
+        "roomId": "23",
+        "x": 90,
+        "y": 75
+      },
+      "order": {
+        "enemyId": "1-e23",
+        "type": "PATROL",
+        "target": {
+          "roomId": "23",
+          "radius": 1
+        }
+      }
+    }
+  ],
+  "source": "blind-spot-20261219T103723351Z-commander-9.json",
+  "sourceSha256": "657d4ba84f8e0bb3ff4a3080e0aa8ca3bf38475e4466233f207d0ca59fff42c8",
+  "before": [
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",124]",
+      "enemyId": "1-e19",
+      "rejected": "SEARCH_PLAN",
+      "searchPointCount": 0,
+      "centerReachable": true,
+      "doorsUnchanged": true
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",124]",
+      "enemyId": "1-e23",
+      "rejected": "SEARCH_PLAN",
+      "searchPointCount": 0,
+      "centerReachable": true,
+      "doorsUnchanged": true
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",125]",
+      "enemyId": "1-e19",
+      "rejected": "SEARCH_PLAN",
+      "searchPointCount": 0,
+      "centerReachable": true,
+      "doorsUnchanged": true
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",125]",
+      "enemyId": "1-e23",
+      "rejected": "SEARCH_PLAN",
+      "searchPointCount": 0,
+      "centerReachable": true,
+      "doorsUnchanged": true
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",126]",
+      "enemyId": "1-e19",
+      "rejected": "SEARCH_PLAN",
+      "searchPointCount": 0,
+      "centerReachable": true,
+      "doorsUnchanged": true
+    },
+    {
+      "requestId": "[\"commander-9\",\"floor-14\",126]",
+      "enemyId": "1-e23",
+      "rejected": "SEARCH_PLAN",
+      "searchPointCount": 0,
+      "centerReachable": true,
+      "doorsUnchanged": true
+    }
+  ]
+}
