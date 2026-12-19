@@ -26,8 +26,8 @@
 
   // Seconds. `step` is the pace of one stair step; it dominates the length.
   const TIMING = Object.freeze({
-    intro: 1.0, step: 0.38, landWalkIn: 1.1, landWalkOut: 1.0, holdDown: 0.9,
-    holdFigure: 1.45, holdUp: 1.0, outro: 1.5, fadeIn: 0.9, fadeOut: 0.9
+    intro: 1.0, step: 0.38, landWalkIn: 1.1, landWalkOut: 1.0, holdDown: 0.25,
+    holdFigure: 1.45, holdUp: 0.25, outro: 1.5, fadeIn: 0.9, fadeOut: 0.9
   });
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -59,7 +59,7 @@
       { kind: 'walk', dur: T.intro, a: [-LANE, -2.15], c: [-LANE, -1.8], b: [-LANE, -FL - 0.1], y: 0, ease: 'in' },
       { kind: 'stairs', dur: stairs, x: -LANE, z0: -FL - 0.1, dz: 1, y0: 0, dy: -1 },
       { kind: 'walk', dur: T.landWalkIn, a: [-LANE, FL - 0.1], c: [-LANE + 0.15, FL + 0.75], b: [-0.02, FL + 0.42], y: -H / 2, ease: 'out' },
-      { kind: 'hold', dur: hold, at: [-0.02, FL + 0.42], lean: [0, -0.16], dip: -0.06, y: -H / 2 },
+      { kind: 'hold', dur: hold, at: [-0.02, FL + 0.42], lean: [0, 0], dip: 0.0, y: -H / 2 },
       { kind: 'walk', dur: T.landWalkOut, a: [-0.02, FL + 0.42], c: [LANE - 0.15, FL + 0.7], b: [LANE, FL + 0.1], y: -H / 2, ease: 'in' },
       { kind: 'stairs', dur: stairs, x: LANE, z0: FL + 0.1, dz: -1, y0: -H / 2, dy: -1 },
       { kind: 'walk', dur: T.outro, a: [LANE, -FL + 0.1], c: [LANE - 0.15, -1.6], b: [0.35, -1.75], y: -H, ease: 'out' }
@@ -68,7 +68,7 @@
       { kind: 'walk', dur: T.intro, a: [0.4, -2.2], c: [LANE - 0.1, -1.9], b: [LANE, -FL + 0.1], y: -H, ease: 'in' },
       { kind: 'stairs', dur: stairs, x: LANE, z0: -FL + 0.1, dz: 1, y0: -H, dy: 1 },
       { kind: 'walk', dur: T.landWalkIn, a: [LANE, FL + 0.1], c: [LANE - 0.15, FL + 0.75], b: [0.02, FL + 0.42], y: -H / 2, ease: 'out' },
-      { kind: 'hold', dur: hold, at: [0.02, FL + 0.42], lean: [0, 0.05], dip: 0.0, y: -H / 2 },
+      { kind: 'hold', dur: hold, at: [0.02, FL + 0.42], lean: [0, 0], dip: 0.0, y: -H / 2 },
       { kind: 'walk', dur: T.landWalkOut, a: [0.02, FL + 0.42], c: [-LANE + 0.15, FL + 0.7], b: [-LANE, FL - 0.1], y: -H / 2, ease: 'in' },
       { kind: 'stairs', dur: stairs, x: -LANE, z0: FL - 0.1, dz: -1, y0: -H / 2, dy: 1 },
       { kind: 'walk', dur: T.outro, a: [-LANE, -FL - 0.1], c: [-LANE + 0.2, -1.75], b: [0.35, -1.75], y: 0, ease: 'out' }
@@ -80,19 +80,19 @@
   function lookKeys(direction) {
     const P = Math.PI;
     if (direction === 'down') return [
-      [0, 0, 0.0, -0.06], [0, 0.75, 0.04, -0.3],
-      [1, 0, 0.0, -0.5], [1, 0.42, 0.42, -0.58], [1, 0.68, 0.12, -0.42], [1, 1, 0.42, 0.05],
-      [2, 0.55, 1.55, -0.22], [3, 0, 2.9, -0.8], [3, 0.3, P, -1.08], [3, 1, P - 0.04, -0.98],
-      [4, 0.5, P + 0.2, -0.36],
-      [5, 0, P, -0.5], [5, 0.48, P + 0.42, -0.58], [5, 0.74, P + 0.06, -0.42], [5, 1, P, -0.1],
+      [0, 0, 0.0, -0.06], [0, 0.75, 0.04, -0.26],
+      [1, 0, 0.0, -0.38], [1, 0.42, 0.25, -0.42], [1, 0.68, 0.08, -0.34], [1, 1, 0.35, -0.12],
+      [2, 0.55, 1.55, -0.14], [3, 0, 2.35, -0.16], [3, 1, P - 0.15, -0.22],
+      [4, 0.5, P + 0.12, -0.28],
+      [5, 0, P, -0.38], [5, 0.48, P + 0.24, -0.42], [5, 0.74, P + 0.04, -0.34], [5, 1, P, -0.1],
       [6, 1, 3.0, -0.02]
     ];
     return [
-      [0, 0, 0.55, -0.08], [0, 0.8, 0.08, 0.06],
-      [1, 0, 0.0, 0.18], [1, 0.45, -0.38, 0.08], [1, 0.75, 0.0, 0.22], [1, 1, -0.4, 0.26],
-      [2, 0.55, -1.55, 0.02], [3, 0, -2.85, 0.6], [3, 0.35, -P, 1.08], [3, 1, -P + 0.04, 0.9],
-      [4, 0.5, -P - 0.2, 0.16],
-      [5, 0, -P, 0.2], [5, 0.48, -P - 0.42, 0.12], [5, 0.78, -P - 0.06, 0.2], [5, 1, -P, 0.0],
+      [0, 0, 0.55, -0.08], [0, 0.8, 0.08, 0.04],
+      [1, 0, 0.0, 0.14], [1, 0.45, -0.24, 0.08], [1, 0.75, 0.0, 0.16], [1, 1, -0.32, 0.10],
+      [2, 0.55, -1.55, 0.04], [3, 0, -2.35, 0.06], [3, 1, -P + 0.15, 0.10],
+      [4, 0.5, -P - 0.12, 0.12],
+      [5, 0, -P, 0.16], [5, 0.48, -P - 0.24, 0.10], [5, 0.78, -P - 0.04, 0.16], [5, 1, -P, 0.0],
       [6, 1, 3.0 - 2 * P, -0.02]
     ];
   }
@@ -121,7 +121,7 @@
     const direction = options.direction === 'up' ? 'up' : 'down';
     const fromFloor = Number(options.fromFloor) || 0, toFloor = Number(options.toFloor) || 0;
     const roll = hashSeed(options.seed);
-    const figure = direction === 'down' && (options.figure === true || (options.figure !== false && roll < 0.45));
+    const figure = false;
     const hold = direction === 'up' ? TIMING.holdUp : figure ? TIMING.holdFigure : TIMING.holdDown;
     const segs = buildSegments(direction, hold);
     let time = 0, phase = 0;
@@ -291,7 +291,11 @@ float baluster(vec2 q, float dx){
 
 vec2 cellMap(vec3 p){
   float w = min(WX - abs(p.x), WZ - abs(p.z));
+  w = min(w, 2.68 - p.y);
+  w = min(w, p.y + H);
+  // Both connected floors have a doorway at the north wall (-WZ).
   w = max(w, -sdBox(p - vec3(0.0, 1.05, -WZ), vec3(0.52, 1.05, 0.1)));
+  w = max(w, -sdBox(p - vec3(0.0, -H + 1.05, -WZ), vec3(0.52, 1.05, 0.1)));
   vec2 res = vec2(w, 1.0);
   float top = sdBox(p - vec3(0.0, -TH*0.5, -(WZ+FL)*0.5), vec3(WX+0.05, TH*0.5, (WZ-FL)*0.5));
   float mid = sdBox(p - vec3(0.0, -H*0.5 - TH*0.5, (WZ+FL)*0.5), vec3(WX+0.05, TH*0.5, (WZ-FL)*0.5));
@@ -317,6 +321,7 @@ vec2 cellMap(vec3 p){
   res = opU(res, vec2(rl, 3.0));
   res = opU(res, vec2(sdBox(p - vec3(0.0, -H*0.5 + 2.25, WZ - 0.05), vec3(0.2, 0.06, 0.05)), 5.0));
   res = opU(res, vec2(sdBox(p - vec3(0.0, 2.24, -WZ + 0.04), vec3(0.2, 0.07, 0.04)), 6.0));
+  res = opU(res, vec2(sdBox(p - vec3(0.0, -H + 2.24, -WZ + 0.04), vec3(0.2, 0.07, 0.04)), 6.0));
   return res;
 }
 
@@ -333,11 +338,8 @@ float figureSdf(vec3 p){
 }
 
 vec2 map(vec3 p){
-  float k = floor((p.y + 0.57)/H);
-  vec3 q = vec3(p.x, p.y - H*k, p.z);
-  vec2 r = opU(cellMap(q), cellMap(q - vec3(0.0, H, 0.0)));
-  if (uFigure > 0.5) r = opU(r, vec2(figureSdf(p), 7.0));
-  return r;
+  // Enclosed two-floor stairwell connecting only highFloor (y = 0) and lowFloor (y = -H).
+  return cellMap(p);
 }
 
 vec3 calcNormal(vec3 p){
@@ -347,7 +349,7 @@ vec3 calcNormal(vec3 p){
 
 vec2 march(vec3 ro, vec3 rd){
   float t = 0.03, m = -1.0;
-  for (int i = 0; i < 128; i++){
+  for (int i = 0; i < 96; i++){
     vec2 h = map(ro + rd*t);
     if (h.x < 0.0006 + 0.0012*t){ m = h.y; break; }
     t += h.x*0.88;
@@ -668,7 +670,7 @@ void main(){
     let labelsFor = null, sceneW = 0, sceneH = 0;
     // Adaptive internal resolution: the raymarch runs at a fraction of the
     // output size and is upscaled by the post pass (soft, film-like).
-    const scales = [0.34, 0.42, 0.5, 0.6];
+    const scales = [0.34, 0.42, 0.5];
     let scaleIndex = 2, lastNow = 0, avg = 16, lastChange = 0;
 
     function ensureLabels(high) {

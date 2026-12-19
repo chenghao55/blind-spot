@@ -75,7 +75,6 @@ test('createTimeline produces continuous paths, correct endpoints, fades, and fi
       if (s.figure > 0) sawFigure = true;
       prev = s;
     }
-    if (direction === 'up') assert.equal(sawFigure, false, 'figure must never appear on ascent');
-    else assert.equal(sawFigure, forceFig, 'figure must match forced flag on descent');
+    assert.equal(sawFigure, false, 'figure is disabled in enclosed two-floor stairwell');
   }
 });
