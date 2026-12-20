@@ -15,8 +15,14 @@
 
 ## 遊戲畫面
 
-<!-- 將截圖放到 docs/images/ 後，取消下方註解並調整檔名。 -->
-<!-- ![BLIND SPOT 遊戲畫面](docs/images/gameplay.png) -->
+### 主選單
+![BLIND SPOT 主選單](docs/images/menu.png)
+
+### 實機遊玩（120° 視野與遮蔽）
+![BLIND SPOT 實機遊玩畫面](docs/images/gameplay.png)
+
+### 教學關（低血量紅邊警告與目標提示）
+![BLIND SPOT 教學關畫面](docs/images/tutorial.png)
 
 ## 遊戲特色
 
