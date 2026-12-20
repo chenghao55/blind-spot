@@ -9,6 +9,8 @@
   （免費方案閒置 15 分鐘會休眠，首次開啟若等待 30–50 秒喚醒屬正常現象。）
 - **純離線版（GitHub Pages）**：[https://chenghao55.github.io/blind-spot/](https://chenghao55.github.io/blind-spot/)
 
+🎬 **官方預告片（YouTube）**：[https://youtu.be/iNVft36AYwM](https://youtu.be/iNVft36AYwM)
+
 > 建議使用桌面瀏覽器，透過鍵盤與滑鼠遊玩。
 
 ## 遊戲畫面
