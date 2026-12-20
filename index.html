@@ -675,7 +675,7 @@
     const COMMANDER_TUNING = Object.freeze({ visionUpdateIntervalMs: 250,
       reactionLimits: Object.freeze({ pursuitSeconds: 20, searchSeconds: 4, soundSeconds: 20, soundObservationSeconds: 3 }) });
     const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
-    const GAME_VERSION = 'v1.0.0';
+    const GAME_VERSION = 'v1.2.0';
     const TAU = Math.PI * 2, SIZE = CONFIG.grid * CONFIG.room, TOTAL_ROOMS = CONFIG.floors * CONFIG.grid ** 2;
     const game = { mode: 'MENU', tutorial: false, cutscene: null, arrivalFade: 0, floors: [], currentFloor: CONFIG.floors, runTime: 0, player: null, stats: null, effects: [], grenades: [], footsteps: [], toast: null, interactable: null, hitMarker: 0, hitKill: false, shake: 0 };
     const keys = new Set(), mouse = { x: 0, y: 0 }, camera = { x: 0, y: 0 };
